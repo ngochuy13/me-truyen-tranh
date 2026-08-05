@@ -23,6 +23,7 @@
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "start": "electron .",
+    "icon": "node scripts/build-icon.mjs",
     "test": "jest"
   },
   "dependencies": {

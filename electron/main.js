@@ -1,5 +1,5 @@
 const fs = require('fs');
-const { app, BrowserWindow, ipcMain, dialog, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, nativeImage, session, shell } = require('electron');
 const path = require('path');
 
 function loadProjectEnvFile() {
@@ -420,6 +420,14 @@ function createWindow() {
   const appIconPath = isDev
     ? path.join(__dirname, '..', 'public', 'data', 'icon.png')
     : path.join(__dirname, '..', 'dist', 'data', 'icon.png');
+
+  // macOS bỏ qua `icon:` của BrowserWindow — icon lấy từ bundle .app, mà lúc dev bundle đó
+  // là Electron.app nên dock hiện hình nguyên tử. Phải set dock icon thủ công.
+  if (process.platform === 'darwin' && app.dock && fs.existsSync(appIconPath)) {
+    const dockIcon = nativeImage.createFromPath(appIconPath);
+    if (!dockIcon.isEmpty()) app.dock.setIcon(dockIcon);
+  }
+
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,

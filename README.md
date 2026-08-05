@@ -22,7 +22,20 @@ pnpm typecheck        # tsc --noEmit — cổng bắt buộc trước khi commit
 pnpm build            # typecheck + vite build → dist/
 pnpm start            # chạy Electron với bản dist đã build
 pnpm test             # jest — 191 test của backend
+pnpm icon             # sinh lại icon từ public/data/icon.svg
 ```
+
+## Icon
+
+Nguồn duy nhất là [public/data/icon.svg](public/data/icon.svg) — sửa file đó rồi chạy `pnpm icon`,
+script [scripts/build-icon.mjs](scripts/build-icon.mjs) sinh ra:
+
+| File | Dùng ở đâu |
+|---|---|
+| `public/data/icon.png` (1024) | icon cửa sổ (`electron/main.js`) + logo trên title bar |
+| `build/icon.icns` | khâu đóng gói macOS (cần cặp @1x/@2x đủ 16→512, thiếu là `iconutil` từ chối) |
+
+Trên Windows/Linux script bỏ qua bước `.icns` vì `iconutil` chỉ có trên macOS.
 
 > **Chạy trong terminal của VS Code / Claude Code**: biến `ELECTRON_RUN_AS_NODE=1` có sẵn trong môi
 > trường sẽ khiến `electron .` chạy như Node và crash ở `app.whenReady()`. Chạy bằng

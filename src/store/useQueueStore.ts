@@ -3,6 +3,7 @@ import { errorOf, getApi, isOk } from '@/api/client'
 import { logLocal } from './useLogStore'
 import { useSettingsStore } from './useSettingsStore'
 import type { ChapterInfo, MangaInfo, PersistedQueueItem } from '@/types/domain'
+import { sortChaptersAsc } from '@/utils/chapterOrder'
 
 export type QueueStatus = 'pending' | 'downloading' | 'done' | 'skipped' | 'failed' | 'aborted'
 
@@ -86,7 +87,9 @@ export const useQueueStore = create<QueueState>((set, get) => ({
 
   enqueue: (manga, siteId, chapters) => {
     const existing = new Set(get().items.map((i) => i.id))
-    const fresh = chapters
+    // Site trả danh sách mới-nhất-trước; tải phải đi từ chương 1 lên.
+    // Chỉ sắp trong lô vừa thêm để không xáo trộn các truyện đã nằm sẵn trong hàng đợi.
+    const fresh = sortChaptersAsc(chapters)
       .filter((c) => !existing.has(c.url))
       .map<QueueItem>((c) => ({
         id: c.url,

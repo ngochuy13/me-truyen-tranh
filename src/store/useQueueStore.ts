@@ -76,8 +76,10 @@ export const useQueueStore = create<QueueState>((set, get) => ({
     if (!baseSaveDir || get().items.length) return
     try {
       const res = await getApi().loadDownloadQueue(baseSaveDir)
-      if (!isOk(res) || !res.items.length) return
-      const items = res.items.map<QueueItem>((i) => ({ ...i, status: 'pending', current: 0, total: 0 }))
+      // Không tin `items` luôn là mảng — file trên đĩa có thể hỏng/ghi dở.
+      const saved = isOk(res) && Array.isArray(res.items) ? res.items : []
+      if (!saved.length) return
+      const items = saved.map<QueueItem>((i) => ({ ...i, status: 'pending', current: 0, total: 0 }))
       set({ items })
       logLocal(`Khôi phục ${items.length} chương trong hàng đợi từ lần trước.`, 'info')
     } catch (e) {

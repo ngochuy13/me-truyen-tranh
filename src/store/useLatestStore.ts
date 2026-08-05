@@ -7,6 +7,12 @@ export interface LatestRow extends LatestUpdateItem {
   siteId: string
 }
 
+/** Site trả lỗi trong mẻ vừa lấy — hiện thẳng lên UI thay vì chôn trong Nhật ký. */
+export interface LatestSiteError {
+  siteId: string
+  error: string
+}
+
 const SITES_KEY = 'manga-crawler-latest-sites'
 const PAGE_KEY = 'manga-crawler-latest-page'
 
@@ -37,6 +43,7 @@ interface LatestState {
   picked: string[]
   page: number
   rows: LatestRow[]
+  siteErrors: LatestSiteError[]
   loading: boolean
   fetchedAt: number | null
   toggleSite: (siteId: string) => void
@@ -54,6 +61,7 @@ export const useLatestStore = create<LatestState>((set, get) => ({
   picked: readPickedSites(),
   page: readPage(),
   rows: [],
+  siteErrors: [],
   loading: false,
   fetchedAt: null,
 
@@ -81,21 +89,32 @@ export const useLatestStore = create<LatestState>((set, get) => ({
     const { picked, page, loading } = get()
     if (loading || !picked.length) return
 
-    set({ loading: true })
+    set({ loading: true, siteErrors: [] })
     try {
       const res = await getApi().fetchLatestUpdates({ siteIds: picked, page })
       if (!isOk(res)) {
-        logLocal(errorOf(res, 'Không lấy được danh sách mới cập nhật.'), 'error')
+        const error = errorOf(res, 'Không lấy được danh sách mới cập nhật.')
+        logLocal(error, 'error')
+        set({ siteErrors: picked.map((siteId) => ({ siteId, error })) })
         return
       }
       const rows = res.results.flatMap((r) =>
         r.ok ? r.items.map<LatestRow>((item) => ({ ...item, siteId: r.siteId })) : []
       )
-      res.results.filter((r) => !r.ok).forEach((r) => logLocal(`${r.siteId}: ${r.error ?? 'lỗi không rõ'}`, 'warn'))
-      set({ rows, fetchedAt: Date.now() })
+      // Site "ok" nhưng 0 truyện cũng là bất thường — báo luôn để khỏi tưởng app hỏng.
+      const siteErrors = res.results
+        .filter((r) => !r.ok || !r.items.length)
+        .map<LatestSiteError>((r) => ({
+          siteId: r.siteId,
+          error: r.error ?? (r.ok ? 'Site trả về 0 truyện.' : 'Lỗi không rõ.'),
+        }))
+      siteErrors.forEach((e) => logLocal(`${e.siteId}: ${e.error}`, 'warn'))
+      set({ rows, siteErrors, fetchedAt: Date.now() })
       logLocal(`Mới cập nhật: ${rows.length} truyện từ ${picked.length} site.`, 'success')
     } catch (e) {
-      logLocal(errorOf(e), 'error')
+      const error = errorOf(e)
+      logLocal(error, 'error')
+      set({ siteErrors: picked.map((siteId) => ({ siteId, error })) })
     } finally {
       set({ loading: false })
     }

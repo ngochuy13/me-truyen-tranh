@@ -16,6 +16,7 @@ export function LatestUpdatesScreen() {
   const picked = useLatestStore((s) => s.picked)
   const page = useLatestStore((s) => s.page)
   const rows = useLatestStore((s) => s.rows)
+  const siteErrors = useLatestStore((s) => s.siteErrors)
   const loading = useLatestStore((s) => s.loading)
   const fetchedAt = useLatestStore((s) => s.fetchedAt)
   const toggleSite = useLatestStore((s) => s.toggleSite)
@@ -29,6 +30,7 @@ export function LatestUpdatesScreen() {
   const setScreen = useUiStore((s) => s.setScreen)
 
   const supported = useMemo(() => connectors.filter((c) => c.supportsLatestUpdates), [connectors])
+  const failedIds = useMemo(() => new Set(siteErrors.map((e) => e.siteId)), [siteErrors])
 
   const openManga = (row: LatestRow) => {
     if (!row.mangaUrl) {
@@ -84,14 +86,42 @@ export function LatestUpdatesScreen() {
           {supported.map((c) => (
             <button
               key={c.id}
-              className={`${styles.chip} ${picked.includes(c.id) ? styles.chipOn : ''}`}
+              className={[
+                styles.chip,
+                picked.includes(c.id) ? styles.chipOn : '',
+                failedIds.has(c.id) ? styles.chipFailed : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
               onClick={() => toggleSite(c.id)}
+              title={c.requiresVpn ? 'Site này chặn IP Việt Nam — cần bật VPN hoặc Cloudflare WARP' : c.label}
             >
               <img className={styles.icon} src={connectorIconSrc(c.id)} alt="" />
               {c.label}
+              {c.requiresVpn && <span className={styles.vpnTag}>VPN</span>}
             </button>
           ))}
         </div>
+
+        {siteErrors.length > 0 && (
+          <div className={styles.errors}>
+            {siteErrors.map((e) => {
+              const connector = connectors.find((c) => c.id === e.siteId)
+              return (
+                <div key={e.siteId} className={styles.errorRow}>
+                  <img className={styles.errorIcon} src={connectorIconSrc(e.siteId)} alt="" />
+                  <div>
+                    <div className={styles.errorSite}>
+                      {connector?.label ?? e.siteId}
+                      {connector?.requiresVpn && <span className={styles.vpnTag}>CẦN VPN</span>}
+                    </div>
+                    <div className={styles.errorMsg}>{e.error}</div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
 
         {rows.length === 0 ? (
           <EmptyState
@@ -107,7 +137,13 @@ export function LatestUpdatesScreen() {
                 className={styles.card}
                 onClick={() => openManga(row)}
               >
-                <img className={styles.cover} src={row.coverUrl || connectorIconSrc(row.siteId)} alt="" />
+                {row.coverUrl ? (
+                  <img className={styles.cover} src={row.coverUrl} alt="" />
+                ) : (
+                  <div className={styles.coverFallback}>
+                    <img className={styles.fallbackIcon} src={connectorIconSrc(row.siteId)} alt="" />
+                  </div>
+                )}
                 <div className={styles.meta}>
                   <div className={styles.name}>{row.title}</div>
                   <div className={styles.sub}>{row.latestChapterLabel || row.siteId}</div>

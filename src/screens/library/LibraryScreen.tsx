@@ -4,21 +4,31 @@ import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Icon } from '@/components/common/Icon'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
+import { useLibraryStore } from '@/store/useLibraryStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import type { ChapterInfo } from '@/types/domain'
 import screen from '../Screen.module.css'
 import styles from './LibraryScreen.module.css'
 import { Reader } from './Reader'
-import { useOfflineManga } from './useOfflineManga'
 
 export function LibraryScreen() {
   const baseSaveDir = useSettingsStore((s) => s.baseSaveDir)
-  const { entries, manga, chapters, loading, refresh, open, back } = useOfflineManga()
+  const entries = useLibraryStore((s) => s.entries)
+  const manga = useLibraryStore((s) => s.manga)
+  const chapters = useLibraryStore((s) => s.chapters)
+  const loading = useLibraryStore((s) => s.loading)
+  const ensureLoaded = useLibraryStore((s) => s.ensureLoaded)
+  const refresh = useLibraryStore((s) => s.refresh)
+  const open = useLibraryStore((s) => s.open)
+  const back = useLibraryStore((s) => s.back)
+
+  // Trình đọc cố tình KHÔNG lưu ở store: mở lại tab mà tự bật overlay toàn màn hình
+  // rồi nạp lại vài trăm ảnh thì phiền hơn là tiện.
   const [reading, setReading] = useState<ChapterInfo | null>(null)
 
   useEffect(() => {
-    void refresh(baseSaveDir)
-  }, [baseSaveDir, refresh])
+    void ensureLoaded(baseSaveDir)
+  }, [baseSaveDir, ensureLoaded])
 
   return (
     <div className={screen.screen}>

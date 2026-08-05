@@ -1,80 +1,38 @@
-import { useEffect, useState } from 'react'
-import { errorOf, getApi, isOk } from '@/api/client'
 import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ProgressBar } from '@/components/common/ProgressBar'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
-import { logLocal } from '@/store/useLogStore'
-import type { DuplicateGroup } from '@/types/domain'
-import { basename, formatBytes } from '@/utils/format'
+import { useDuplicateStore } from '@/store/useDuplicateStore'
+import { formatBytes, formatTime } from '@/utils/format'
 import screen from '../Screen.module.css'
 import styles from './DuplicatesScreen.module.css'
 
 export function DuplicatesScreen() {
-  const [roots, setRoots] = useState<string[]>([])
-  const [groups, setGroups] = useState<DuplicateGroup[]>([])
-  const [marked, setMarked] = useState<Set<string>>(new Set())
-  const [scanning, setScanning] = useState(false)
-  const [progress, setProgress] = useState({ processed: 0, total: 0 })
+  const roots = useDuplicateStore((s) => s.roots)
+  const groups = useDuplicateStore((s) => s.groups)
+  const marked = useDuplicateStore((s) => s.marked)
+  const scanning = useDuplicateStore((s) => s.scanning)
+  const progress = useDuplicateStore((s) => s.progress)
+  const scannedAt = useDuplicateStore((s) => s.scannedAt)
+  const pickFolders = useDuplicateStore((s) => s.pickFolders)
+  const scan = useDuplicateStore((s) => s.scan)
+  const cancel = useDuplicateStore((s) => s.cancel)
+  const toggleFile = useDuplicateStore((s) => s.toggleFile)
+  const markExtras = useDuplicateStore((s) => s.markExtras)
+  const deleteMarked = useDuplicateStore((s) => s.deleteMarked)
 
-  useEffect(() => getApi().onDuplicateScanProgress((p) => setProgress(p)), [])
-
-  const pickFolders = async () => {
-    const picked = await getApi().duplicateSelectFolders()
-    if (picked?.length) setRoots(picked)
-  }
-
-  const scan = async () => {
-    if (!roots.length) return
-    setScanning(true)
-    setGroups([])
-    setMarked(new Set())
-    try {
-      const res = await getApi().duplicateScan({ roots, recursive: true })
-      if (!res.ok) {
-        logLocal(errorOf(res, 'Quét thất bại.'), 'error')
-        return
-      }
-      setGroups(res.groups)
-      logLocal(`Tìm thấy ${res.groups.length} nhóm ảnh trùng.`, res.groups.length ? 'warn' : 'success')
-    } catch (e) {
-      logLocal(errorOf(e), 'error')
-    } finally {
-      setScanning(false)
-    }
-  }
-
-  const toggleFile = (path: string) =>
-    setMarked((prev) => {
-      const next = new Set(prev)
-      if (next.has(path)) next.delete(path)
-      else next.add(path)
-      return next
-    })
-
-  /** Giữ lại file đầu mỗi nhóm, đánh dấu phần còn lại — thao tác hay dùng nhất. */
-  const markExtras = () =>
-    setMarked(new Set(groups.flatMap((g) => g.files.slice(1).map((f) => f.path))))
-
-  const deleteMarked = async () => {
-    if (!marked.size) return
-    const res = await getApi().duplicateDeleteFiles(roots, [...marked])
-    if (!isOk(res)) {
-      logLocal(errorOf(res, 'Xoá thất bại.'), 'error')
-      return
-    }
-    logLocal(`Đã chuyển ${res.deleted.length} file vào Thùng rác.`, 'success')
-    res.errors.forEach((e) => logLocal(`${basename(e.path)}: ${e.error}`, 'warn'))
-    setMarked(new Set())
-    void scan()
-  }
+  const subtitle = scannedAt
+    ? `${groups.length} nhóm · quét lúc ${formatTime(scannedAt)}`
+    : roots.length
+      ? `${roots.length} thư mục đã chọn`
+      : 'Chưa chọn thư mục'
 
   return (
     <div className={screen.screen}>
       <ScreenHeader
         icon="content_copy"
         title="Ảnh trùng"
-        subtitle={roots.length ? `${roots.length} thư mục đã chọn` : 'Chưa chọn thư mục'}
+        subtitle={subtitle}
         actions={
           <>
             <Button icon="create_new_folder" onClick={() => void pickFolders()}>
@@ -89,7 +47,7 @@ export function DuplicatesScreen() {
               {scanning ? 'Đang quét…' : 'Quét'}
             </Button>
             {scanning && (
-              <Button variant="danger" icon="stop" onClick={() => void getApi().duplicateCancelScan()}>
+              <Button variant="danger" icon="stop" onClick={() => void cancel()}>
                 Huỷ
               </Button>
             )}

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { errorOf, getApi, isOk } from '@/api/client'
 import { Button } from '@/components/common/Button'
 import { Icon } from '@/components/common/Icon'
@@ -6,8 +6,9 @@ import { ProgressBar } from '@/components/common/ProgressBar'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { describeProgress, useStepProgress } from '@/hooks/useStepProgress'
 import { logLocal } from '@/store/useLogStore'
+import { usePackageStore } from '@/store/usePackageStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
-import type { ApiResult, LocalMangaEntry } from '@/types/domain'
+import type { ApiResult } from '@/types/domain'
 import screen from '../Screen.module.css'
 import styles from './PackageScreen.module.css'
 
@@ -15,11 +16,16 @@ const api = () => getApi()
 
 export function PackageScreen() {
   const baseSaveDir = useSettingsStore((s) => s.baseSaveDir)
-  const [entries, setEntries] = useState<LocalMangaEntry[]>([])
-  const [target, setTarget] = useState('')
-  const [perChapter, setPerChapter] = useState(true)
-  const [rotate, setRotate] = useState(false)
-  const [busy, setBusy] = useState('')
+  const entries = usePackageStore((s) => s.entries)
+  const target = usePackageStore((s) => s.target)
+  const perChapter = usePackageStore((s) => s.perChapter)
+  const rotate = usePackageStore((s) => s.rotate)
+  const busy = usePackageStore((s) => s.busy)
+  const ensureLoaded = usePackageStore((s) => s.ensureLoaded)
+  const setTarget = usePackageStore((s) => s.setTarget)
+  const setPerChapter = usePackageStore((s) => s.setPerChapter)
+  const setRotate = usePackageStore((s) => s.setRotate)
+  const setBusy = usePackageStore((s) => s.setBusy)
 
   const cbzProgress = useStepProgress(api().subscribeExportCbzProgress)
   const pdfProgress = useStepProgress(api().subscribeExportPdfFromDirProgress)
@@ -27,14 +33,8 @@ export function PackageScreen() {
   const splitProgress = useStepProgress(api().subscribeSplitCbzProgress)
 
   useEffect(() => {
-    if (!baseSaveDir) return
-    void api()
-      .listLocalMangaLibrary(baseSaveDir)
-      .then((list) => {
-        setEntries(list)
-        setTarget((prev) => prev || list[0]?.mangaTitle || '')
-      })
-  }, [baseSaveDir])
+    void ensureLoaded(baseSaveDir)
+  }, [baseSaveDir, ensureLoaded])
 
   const run = async (label: string, fn: () => Promise<ApiResult<unknown>>) => {
     setBusy(label)

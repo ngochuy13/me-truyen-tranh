@@ -106,6 +106,7 @@ const connectors = require('./lib/connectors');
 const googleAuth = require('./lib/api-clients/googleAuthService');
 
 const cookieManager = require('./lib/utils/storage/cookieManager');
+const readProgressStore = require('./lib/utils/storage/readProgressStore');
 const cuuTruyenClient = require('./lib/api-clients/cuuTruyenClient');
 const updater = require('./lib/api-clients/updater');
 const { openLoginPopupAndGetCookies } = require('./lib/utils/cookieExtractor');
@@ -990,6 +991,32 @@ function registerIpcHandlers() {
       const payload = { version: 1, savedAt: new Date().toISOString(), items: list };
       fs.writeFileSync(file, JSON.stringify(payload, null, 2), 'utf8');
       return { ok: true };
+    } catch (e) {
+      return { ok: false, error: String(e?.message || e) };
+    }
+  });
+
+  // ── Tiến độ đọc (tab Thư viện) → <userData>/read-chapters.json ──────────────
+  ipcMain.handle('readProgress:get', (_event, { mangaKey }) => {
+    try {
+      const entry = readProgressStore.getManga(app.getPath('userData'), mangaKey);
+      return { ok: true, entry, filePath: readProgressStore.storePath(app.getPath('userData')) };
+    } catch (e) {
+      return { ok: false, error: String(e?.message || e) };
+    }
+  });
+
+  ipcMain.handle('readProgress:set', (_event, payload) => {
+    try {
+      return readProgressStore.setChapterRead(app.getPath('userData'), payload || {});
+    } catch (e) {
+      return { ok: false, error: String(e?.message || e) };
+    }
+  });
+
+  ipcMain.handle('readProgress:clear', (_event, { mangaKey }) => {
+    try {
+      return readProgressStore.clearManga(app.getPath('userData'), mangaKey);
     } catch (e) {
       return { ok: false, error: String(e?.message || e) };
     }

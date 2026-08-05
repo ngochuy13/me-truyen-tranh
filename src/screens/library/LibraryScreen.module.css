@@ -66,3 +66,28 @@
 .chapterRow:hover {
   background: var(--surface-hover);
 }
+
+.chapterName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Đã đọc thì lùi về sau một bậc, chương chưa đọc mới là thứ mắt cần bắt được. */
+.chapterRead {
+  color: var(--text-faint);
+  border-color: color-mix(in srgb, var(--border) 60%, transparent);
+}
+
+.chapterRead .chapterName {
+  font-weight: 400;
+}
+
+.readAt {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}

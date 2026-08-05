@@ -57,6 +57,16 @@
   box-shadow: var(--shadow);
 }
 
+.footerNav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(920px, 100%);
+  padding: 18px 2px 8px;
+  flex-wrap: wrap;
+}
+
 .loading {
   display: grid;
   place-items: center;

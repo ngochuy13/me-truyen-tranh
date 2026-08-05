@@ -174,6 +174,32 @@ export interface LocalMangaEntry {
 }
 
 /**
+ * electron/lib/utils/storage/readProgressStore.js → `<userData>/read-chapters.json`.
+ * `chapters` khoá theo **tên chương** (giống download_db.json) vì chương offline
+ * thường không còn URL.
+ */
+export interface ReadChapterRecord {
+  readAt: string
+  url?: string
+}
+
+export interface ReadProgressEntry {
+  mangaTitle: string
+  lastReadChapter: string
+  lastReadAt: string
+  chapters: Record<string, ReadChapterRecord>
+}
+
+export interface SetChapterReadPayload {
+  mangaKey: string
+  chapterTitle: string
+  mangaTitle?: string
+  chapterUrl?: string
+  /** Bỏ trống = đánh dấu đã đọc; `false` = bỏ đánh dấu. */
+  read?: boolean
+}
+
+/**
  * electron/lib/utils/image/duplicateImageScanner.js → scanDuplicateImages().
  * Kết quả gom theo **bucket** (mỗi thư mục chương là một bucket, cộng thêm bucket ảo
  * `__cross_bucket__` cho ảnh trùng giữa các chương), KHÔNG phải mảng group phẳng.

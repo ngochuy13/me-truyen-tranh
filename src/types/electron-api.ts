@@ -23,6 +23,8 @@ import type {
   PersistedQueueItem,
   PluginConsoleMessage,
   PluginInfo,
+  ReadProgressEntry,
+  SetChapterReadPayload,
   StepProgress,
   StreamingChapterEvent,
   UpdateInfo,
@@ -187,6 +189,13 @@ export interface ElectronAPI {
   ): Promise<ApiResult<{ newChapters: ChapterInfo[] }>>
   findFirstImageInDirectory(dir: string): Promise<ApiResult<{ filePath: string }>>
   fetchRemoteImageAsDataUrl(imageUrl: string): Promise<ApiResult<{ dataUrl: string }>>
+
+  // ── Tiến độ đọc (read-chapters.json) ───────────────────────────────────────
+  getReadProgress(
+    mangaKey: string
+  ): Promise<ApiResult<{ entry: ReadProgressEntry; filePath: string }>>
+  setChapterRead(payload: SetChapterReadPayload): Promise<ApiResult<{ entry: ReadProgressEntry }>>
+  clearReadProgress(mangaKey: string): Promise<ApiResult<{ entry: ReadProgressEntry }>>
 
   // ── Archive / CBZ ──────────────────────────────────────────────────────────
   pickAndLoadCbz(): Promise<ApiResult<{ manga: MangaInfo; chapters: ChapterInfo[] }>>

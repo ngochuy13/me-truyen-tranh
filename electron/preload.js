@@ -139,6 +139,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
   loadDownloadQueue: (baseSaveDir) => ipcRenderer.invoke('queue:load', { baseSaveDir }),
   saveDownloadQueue: (baseSaveDir, items) => ipcRenderer.invoke('queue:save', { baseSaveDir, items }),
 
+  /** Chương đã đọc lưu ở `<userData>/read-chapters.json`. */
+  getReadProgress: (mangaKey) => ipcRenderer.invoke('readProgress:get', { mangaKey }),
+  setChapterRead: (payload) => ipcRenderer.invoke('readProgress:set', payload),
+  clearReadProgress: (mangaKey) => ipcRenderer.invoke('readProgress:clear', { mangaKey }),
+
   subscribeMangaLog: (callback) => {
     const listener = (_event, data) => callback(data);
     ipcRenderer.on('manga:log', listener);

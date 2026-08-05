@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { errorOf, getApi, isOk } from '@/api/client'
 import { Button } from '@/components/common/Button'
 import { logLocal } from '@/store/useLogStore'
@@ -8,7 +8,10 @@ import styles from './Reader.module.css'
 interface ReaderProps {
   manga: MangaInfo
   chapter: ChapterInfo
+  /** Toàn bộ chương đang hiện ở danh sách — thứ tự nút trước/sau bám đúng thứ tự user thấy. */
+  chapters: ChapterInfo[]
   baseSaveDir: string
+  onNavigate: (chapter: ChapterInfo) => void
   onClose: () => void
 }
 
@@ -16,9 +19,32 @@ interface ReaderProps {
  * Đọc từng trang qua `manga:readLocalChapterImage` (trả data URL) thay vì nạp cả
  * chương vào RAM — giống cách bản gốc phục vụ chương vài trăm ảnh.
  */
-export function Reader({ manga, chapter, baseSaveDir, onClose }: ReaderProps) {
+export function Reader({
+  manga,
+  chapter,
+  chapters,
+  baseSaveDir,
+  onNavigate,
+  onClose,
+}: ReaderProps) {
   const [pages, setPages] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
+  const stageRef = useRef<HTMLDivElement>(null)
+
+  const index = useMemo(
+    () => chapters.findIndex((c) => (c.url || c.title) === (chapter.url || chapter.title)),
+    [chapters, chapter]
+  )
+  const previous = index > 0 ? chapters[index - 1] : null
+  const next = index >= 0 && index < chapters.length - 1 ? chapters[index + 1] : null
+
+  const goPrevious = useCallback(() => {
+    if (previous) onNavigate(previous)
+  }, [previous, onNavigate])
+
+  const goNext = useCallback(() => {
+    if (next) onNavigate(next)
+  }, [next, onNavigate])
 
   useEffect(() => {
     let cancelled = false
@@ -29,6 +55,8 @@ export function Reader({ manga, chapter, baseSaveDir, onClose }: ReaderProps) {
     async function loadPages(): Promise<void> {
       setLoading(true)
       setPages([])
+      // Đổi chương mà giữ nguyên scroll thì rơi vào giữa chương mới.
+      stageRef.current?.scrollTo({ top: 0 })
       const listed = await api.listChapterImageFiles(
         baseSaveDir,
         manga.title,
@@ -66,10 +94,12 @@ export function Reader({ manga, chapter, baseSaveDir, onClose }: ReaderProps) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
+      else if (e.key === 'ArrowLeft') goPrevious()
+      else if (e.key === 'ArrowRight') goNext()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, goPrevious, goNext])
 
   return (
     <div className={styles.overlay}>
@@ -82,9 +112,28 @@ export function Reader({ manga, chapter, baseSaveDir, onClose }: ReaderProps) {
         </div>
         <div className={styles.spacer} />
         <span className={styles.counter}>{pages.length} trang</span>
+        <Button
+          variant="ghost"
+          small
+          icon="chevron_left"
+          onClick={goPrevious}
+          disabled={!previous}
+          title={previous ? `Chương trước: ${previous.title}` : 'Đã là chương đầu'}
+        >
+          Chương trước
+        </Button>
+        <Button
+          small
+          icon="chevron_right"
+          onClick={goNext}
+          disabled={!next}
+          title={next ? `Chương sau: ${next.title}` : 'Đã là chương cuối'}
+        >
+          Chương sau
+        </Button>
       </div>
 
-      <div className={styles.stage}>
+      <div className={styles.stage} ref={stageRef}>
         {pages.map((src, i) => (
           <img key={i} className={styles.page} src={src} alt={`Trang ${i + 1}`} />
         ))}
@@ -92,6 +141,18 @@ export function Reader({ manga, chapter, baseSaveDir, onClose }: ReaderProps) {
           <div className={styles.loading}>
             <div className={styles.spinner} />
             Đang nạp ảnh…
+          </div>
+        )}
+
+        {/* Đọc hết chương thì nút chuyển đã ở ngay dưới tay, khỏi cuộn ngược lên. */}
+        {!loading && (previous || next) && (
+          <div className={styles.footerNav}>
+            <Button icon="chevron_left" onClick={goPrevious} disabled={!previous}>
+              {previous ? previous.title : 'Chương đầu'}
+            </Button>
+            <Button icon="chevron_right" onClick={goNext} disabled={!next}>
+              {next ? next.title : 'Chương cuối'}
+            </Button>
           </div>
         )}
       </div>

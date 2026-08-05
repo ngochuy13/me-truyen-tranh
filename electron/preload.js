@@ -135,6 +135,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   downloadChapter: (payload) => ipcRenderer.invoke('manga:downloadChapter', payload),
   abortDownload: () => ipcRenderer.send('manga:abortDownload'),
 
+  /** Hàng đợi tải lưu ở `<thư mục lưu>/download_queue.json` để sống qua lần mở app sau. */
+  loadDownloadQueue: (baseSaveDir) => ipcRenderer.invoke('queue:load', { baseSaveDir }),
+  saveDownloadQueue: (baseSaveDir, items) => ipcRenderer.invoke('queue:save', { baseSaveDir, items }),
+
   subscribeMangaLog: (callback) => {
     const listener = (_event, data) => callback(data);
     ipcRenderer.on('manga:log', listener);

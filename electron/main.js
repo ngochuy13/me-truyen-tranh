@@ -402,6 +402,15 @@ function getChapterFolderSettings() {
   });
 }
 
+const DOWNLOAD_QUEUE_FILENAME = 'download_queue.json';
+
+/** Đường dẫn file hàng đợi trong thư mục lưu; rỗng nếu chưa chọn thư mục. */
+function downloadQueueFilePath(baseSaveDir) {
+  const base = String(baseSaveDir || '').trim();
+  if (!base) return '';
+  return path.join(path.resolve(base), DOWNLOAD_QUEUE_FILENAME);
+}
+
 /** Thư mục mặc định: <Downloads của OS>/Manga — đa nền tảng qua Electron (Windows, macOS, Linux). */
 function getDefaultMangaSaveDir() {
   return path.join(app.getPath('downloads'), 'Manga');
@@ -937,6 +946,42 @@ function registerIpcHandlers() {
       fs.mkdirSync(path.dirname(p), { recursive: true });
       fs.writeFileSync(p, String(jsonText ?? ''), 'utf8');
       return { ok: true, path: p };
+    } catch (e) {
+      return { ok: false, error: String(e?.message || e) };
+    }
+  });
+
+  /**
+   * Hàng đợi tải nằm ở `<thư mục lưu>/download_queue.json` — KHÔNG dùng chung
+   * `download_db.json` vì file đó thuộc về BaseConnectorService (theo dõi từng trang
+   * để resume) và sẽ bị ghi đè ở lần tải kế tiếp.
+   */
+  ipcMain.handle('queue:load', (_event, { baseSaveDir }) => {
+    const file = downloadQueueFilePath(baseSaveDir);
+    if (!file) return { ok: false, error: 'Thiếu thư mục lưu.', items: [] };
+    try {
+      if (!fs.existsSync(file)) return { ok: true, items: [] };
+      const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+      return { ok: true, items: Array.isArray(parsed?.items) ? parsed.items : [] };
+    } catch (e) {
+      return { ok: false, error: String(e?.message || e), items: [] };
+    }
+  });
+
+  ipcMain.handle('queue:save', (_event, { baseSaveDir, items }) => {
+    const file = downloadQueueFilePath(baseSaveDir);
+    if (!file) return { ok: false, error: 'Thiếu thư mục lưu.' };
+    const list = Array.isArray(items) ? items : [];
+    try {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      if (!list.length) {
+        // Hàng đợi rỗng thì xoá file luôn cho sạch thư mục.
+        if (fs.existsSync(file)) fs.unlinkSync(file);
+        return { ok: true };
+      }
+      const payload = { version: 1, savedAt: new Date().toISOString(), items: list };
+      fs.writeFileSync(file, JSON.stringify(payload, null, 2), 'utf8');
+      return { ok: true };
     } catch (e) {
       return { ok: false, error: String(e?.message || e) };
     }

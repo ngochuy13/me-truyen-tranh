@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { errorOf, getApi } from '@/api/client'
+import { errorOf, getApi, isOk } from '@/api/client'
 import { logLocal } from './useLogStore'
 import type { LocalMangaEntry } from '@/types/domain'
 
@@ -47,9 +47,14 @@ export const usePackageStore = create<PackageState>((set, get) => ({
     const { scannedDir } = get()
     if (!baseSaveDir || scannedDir === baseSaveDir) return
     try {
-      const entries = await getApi().listLocalMangaLibrary(baseSaveDir)
-      const target = get().target || entries[0]?.mangaTitle || ''
-      set({ entries, target, scannedDir: baseSaveDir })
+      const res = await getApi().listLocalMangaLibrary(baseSaveDir)
+      if (!isOk(res)) {
+        logLocal(errorOf(res, 'Không đọc được thư viện.'), 'error')
+        set({ entries: [], scannedDir: baseSaveDir })
+        return
+      }
+      const target = get().target || res.items[0]?.mangaTitle || ''
+      set({ entries: res.items, target, scannedDir: baseSaveDir })
     } catch (e) {
       logLocal(errorOf(e, 'Không đọc được thư viện.'), 'error')
     }

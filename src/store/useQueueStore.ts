@@ -1,8 +1,8 @@
 import { create } from 'zustand'
-import { errorOf, getApi } from '@/api/client'
+import { errorOf, getApi, isOk } from '@/api/client'
 import { logLocal } from './useLogStore'
 import { useSettingsStore } from './useSettingsStore'
-import type { ChapterInfo, MangaInfo } from '@/types/domain'
+import type { ChapterInfo, MangaInfo, PersistedQueueItem } from '@/types/domain'
 
 export type QueueStatus = 'pending' | 'downloading' | 'done' | 'skipped' | 'failed' | 'aborted'
 
@@ -26,12 +26,38 @@ interface QueueState {
   items: QueueItem[]
   running: boolean
   abortRequested: boolean
+  restore: (baseSaveDir: string) => Promise<void>
   enqueue: (manga: MangaInfo, siteId: string, chapters: ChapterInfo[]) => number
   start: () => Promise<void>
   abort: () => void
   remove: (id: string) => void
   clearFinished: () => void
   applyProgress: (chapterUrl: string, current: number, total: number) => void
+}
+
+/**
+ * Ghi hàng đợi xuống đĩa. Chỉ giữ mục chưa xong — mục `done`/`skipped` bỏ đi để file
+ * không phình, và bản thân backend đã ghi `download_db.json` cho phần đã tải.
+ * Fire-and-forget: lỗi ghi file không được phép chặn luồng tải.
+ */
+function persistQueue(items: QueueItem[]): void {
+  const { baseSaveDir } = useSettingsStore.getState()
+  if (!baseSaveDir) return
+
+  const pending: PersistedQueueItem[] = items
+    .filter((i) => !isFinished(i.status) || i.status === 'failed' || i.status === 'aborted')
+    .map(({ id, siteId, mangaTitle, mangaUrl, coverUrl, chapterTitle }) => ({
+      id,
+      siteId,
+      mangaTitle,
+      mangaUrl,
+      coverUrl,
+      chapterTitle,
+    }))
+
+  void getApi()
+    .saveDownloadQueue(baseSaveDir, pending)
+    .catch((e: unknown) => logLocal(`Không lưu được hàng đợi: ${errorOf(e)}`, 'warn'))
 }
 
 /**
@@ -43,6 +69,20 @@ export const useQueueStore = create<QueueState>((set, get) => ({
   items: [],
   running: false,
   abortRequested: false,
+
+  /** Nạp lại hàng đợi đã lưu khi mở app. Chỉ chạy khi hàng đợi trong RAM còn rỗng. */
+  restore: async (baseSaveDir) => {
+    if (!baseSaveDir || get().items.length) return
+    try {
+      const res = await getApi().loadDownloadQueue(baseSaveDir)
+      if (!isOk(res) || !res.items.length) return
+      const items = res.items.map<QueueItem>((i) => ({ ...i, status: 'pending', current: 0, total: 0 }))
+      set({ items })
+      logLocal(`Khôi phục ${items.length} chương trong hàng đợi từ lần trước.`, 'info')
+    } catch (e) {
+      logLocal(`Không đọc được hàng đợi đã lưu: ${errorOf(e)}`, 'warn')
+    }
+  },
 
   enqueue: (manga, siteId, chapters) => {
     const existing = new Set(get().items.map((i) => i.id))
@@ -59,7 +99,11 @@ export const useQueueStore = create<QueueState>((set, get) => ({
         current: 0,
         total: 0,
       }))
-    if (fresh.length) set((s) => ({ items: [...s.items, ...fresh] }))
+    if (fresh.length) {
+      const items = [...get().items, ...fresh]
+      set({ items })
+      persistQueue(items)
+    }
     return fresh.length
   },
 
@@ -118,6 +162,8 @@ export const useQueueStore = create<QueueState>((set, get) => ({
     }
 
     set({ running: false, abortRequested: false })
+    // Ghi lại sau mỗi phiên: mục đã xong biến mất, mục lỗi/dừng dở còn nguyên để lần sau tải tiếp.
+    persistQueue(get().items)
   },
 
   abort: () => {
@@ -127,10 +173,17 @@ export const useQueueStore = create<QueueState>((set, get) => ({
     logLocal('Đã gửi yêu cầu dừng — sẽ dừng sau trang đang tải.', 'warn')
   },
 
-  remove: (id) =>
-    set((s) => ({ items: s.items.filter((i) => i.id !== id || i.status === 'downloading') })),
+  remove: (id) => {
+    const items = get().items.filter((i) => i.id !== id || i.status === 'downloading')
+    set({ items })
+    persistQueue(items)
+  },
 
-  clearFinished: () => set((s) => ({ items: s.items.filter((i) => !FINISHED.includes(i.status)) })),
+  clearFinished: () => {
+    const items = get().items.filter((i) => !FINISHED.includes(i.status))
+    set({ items })
+    persistQueue(items)
+  },
 
   applyProgress: (chapterUrl, current, total) =>
     set((s) => ({

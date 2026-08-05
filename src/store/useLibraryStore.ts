@@ -27,7 +27,13 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     if (!baseSaveDir) return
     set({ loading: true })
     try {
-      set({ entries: await getApi().listLocalMangaLibrary(baseSaveDir), scannedDir: baseSaveDir })
+      const res = await getApi().listLocalMangaLibrary(baseSaveDir)
+      if (!isOk(res)) {
+        logLocal(errorOf(res, 'Không đọc được thư viện.'), 'error')
+        set({ entries: [], scannedDir: baseSaveDir })
+        return
+      }
+      set({ entries: res.items, scannedDir: baseSaveDir })
     } catch (e) {
       logLocal(errorOf(e, 'Không đọc được thư viện.'), 'error')
     } finally {

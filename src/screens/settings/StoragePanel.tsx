@@ -18,12 +18,12 @@ export function StoragePanel() {
 
   useEffect(() => {
     void getApi()
-      .getReadCacheSummary({ baseSaveDir })
-      .then((res) => setCacheSize(isOk(res) ? res.sizeBytes : null))
-  }, [baseSaveDir])
+      .getReadCacheSummary()
+      .then((res) => setCacheSize(isOk(res) ? res.bytes : null))
+  }, [])
 
   const clearCache = async () => {
-    const res = await getApi().clearReadCache({ baseSaveDir })
+    const res = await getApi().clearReadCache()
     logLocal(isOk(res) ? 'Đã xoá cache đọc.' : 'Xoá cache thất bại.', isOk(res) ? 'success' : 'error')
     setCacheSize(0)
   }

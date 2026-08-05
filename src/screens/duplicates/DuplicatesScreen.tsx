@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ProgressBar } from '@/components/common/ProgressBar'
@@ -9,7 +10,7 @@ import styles from './DuplicatesScreen.module.css'
 
 export function DuplicatesScreen() {
   const roots = useDuplicateStore((s) => s.roots)
-  const groups = useDuplicateStore((s) => s.groups)
+  const buckets = useDuplicateStore((s) => s.buckets)
   const marked = useDuplicateStore((s) => s.marked)
   const scanning = useDuplicateStore((s) => s.scanning)
   const progress = useDuplicateStore((s) => s.progress)
@@ -21,8 +22,15 @@ export function DuplicatesScreen() {
   const markExtras = useDuplicateStore((s) => s.markExtras)
   const deleteMarked = useDuplicateStore((s) => s.deleteMarked)
 
+  // Bucket không có nhóm trùng nào thì không cần hiện.
+  const visible = useMemo(() => buckets.filter((b) => b.duplicateGroups.length > 0), [buckets])
+  const groupCount = useMemo(
+    () => visible.reduce((n, b) => n + b.duplicateGroups.length, 0),
+    [visible]
+  )
+
   const subtitle = scannedAt
-    ? `${groups.length} nhóm · quét lúc ${formatTime(scannedAt)}`
+    ? `${groupCount} nhóm trùng · quét lúc ${formatTime(scannedAt)}`
     : roots.length
       ? `${roots.length} thư mục đã chọn`
       : 'Chưa chọn thư mục'
@@ -66,10 +74,10 @@ export function DuplicatesScreen() {
           </div>
         )}
 
-        {groups.length === 0 ? (
+        {groupCount === 0 ? (
           <EmptyState
             icon="content_copy"
-            title="Chưa có kết quả"
+            title={scannedAt ? 'Không có ảnh trùng' : 'Chưa có kết quả'}
             hint="Chọn thư mục rồi bấm Quét. Xoá chỉ chuyển file vào Thùng rác và chỉ áp dụng cho file nằm trong thư mục đã quét."
           />
         ) : (
@@ -90,19 +98,26 @@ export function DuplicatesScreen() {
             </div>
 
             <div className={styles.groups}>
-              {groups.map((group) => (
-                <div key={group.hash} className={screen.panel}>
-                  <div className={screen.label}>{group.files.length} file giống nhau</div>
-                  {group.files.map((file) => (
-                    <label key={file.path} className={styles.file}>
-                      <input
-                        type="checkbox"
-                        checked={marked.has(file.path)}
-                        onChange={() => toggleFile(file.path)}
-                      />
-                      <span className={screen.mono}>{file.path}</span>
-                      <span className={styles.size}>{formatBytes(file.size)}</span>
-                    </label>
+              {visible.map((bucket) => (
+                <div key={bucket.id} className={screen.panel}>
+                  <div className={screen.sectionTitle}>{bucket.label}</div>
+                  {bucket.duplicateGroups.map((group) => (
+                    <div key={group.hash} className={styles.group}>
+                      <div className={screen.label}>{group.files.length} file giống nhau</div>
+                      {group.files.map((file) => (
+                        <label key={file.fullPath} className={styles.file}>
+                          <input
+                            type="checkbox"
+                            checked={marked.has(file.fullPath)}
+                            onChange={() => toggleFile(file.fullPath)}
+                          />
+                          <span className={screen.mono}>{file.fullPath}</span>
+                          <span className={styles.size}>
+                            {file.width}×{file.height} · {formatBytes(file.sizeBytes)}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
                   ))}
                 </div>
               ))}

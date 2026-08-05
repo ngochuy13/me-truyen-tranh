@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { errorOf, getApi, isOk } from '@/api/client'
 import { logLocal } from './useLogStore'
-import type { DuplicateGroup } from '@/types/domain'
+import type { DuplicateBucket } from '@/types/domain'
 import type { DuplicateScanProgress } from '@/types/electron-api'
 import { basename } from '@/utils/format'
 
@@ -27,7 +27,7 @@ function persistRoots(roots: string[]): void {
 
 interface DuplicateState {
   roots: string[]
-  groups: DuplicateGroup[]
+  buckets: DuplicateBucket[]
   marked: Set<string>
   scanning: boolean
   progress: DuplicateScanProgress
@@ -48,32 +48,33 @@ interface DuplicateState {
  */
 export const useDuplicateStore = create<DuplicateState>((set, get) => ({
   roots: readRoots(),
-  groups: [],
+  buckets: [],
   marked: new Set<string>(),
   scanning: false,
   progress: { processed: 0, total: 0, currentFile: '' },
   scannedAt: null,
 
   pickFolders: async () => {
-    const picked = await getApi().duplicateSelectFolders()
-    if (!picked?.length) return
-    persistRoots(picked)
-    set({ roots: picked })
+    const res = await getApi().duplicateSelectFolders()
+    if (!isOk(res) || !res.folders.length) return
+    persistRoots(res.folders)
+    set({ roots: res.folders })
   },
 
   scan: async () => {
     const { roots, scanning } = get()
     if (scanning || !roots.length) return
 
-    set({ scanning: true, groups: [], marked: new Set(), progress: { processed: 0, total: 0, currentFile: '' } })
+    set({ scanning: true, buckets: [], marked: new Set(), progress: { processed: 0, total: 0, currentFile: '' } })
     try {
       const res = await getApi().duplicateScan({ roots, recursive: true })
-      if (!res.ok) {
+      if (!isOk(res)) {
         logLocal(errorOf(res, 'Quét thất bại.'), 'error')
         return
       }
-      set({ groups: res.groups, scannedAt: Date.now() })
-      logLocal(`Tìm thấy ${res.groups.length} nhóm ảnh trùng.`, res.groups.length ? 'warn' : 'success')
+      const groupCount = res.buckets.reduce((n, b) => n + b.duplicateGroups.length, 0)
+      set({ buckets: res.buckets, scannedAt: Date.now() })
+      logLocal(`Tìm thấy ${groupCount} nhóm ảnh trùng trong ${res.buckets.length} thư mục.`, groupCount ? 'warn' : 'success')
     } catch (e) {
       logLocal(errorOf(e), 'error')
     } finally {
@@ -98,7 +99,13 @@ export const useDuplicateStore = create<DuplicateState>((set, get) => ({
 
   /** Giữ file đầu mỗi nhóm, đánh dấu phần còn lại — thao tác hay dùng nhất. */
   markExtras: () =>
-    set((s) => ({ marked: new Set(s.groups.flatMap((g) => g.files.slice(1).map((f) => f.path))) })),
+    set((s) => ({
+      marked: new Set(
+        s.buckets.flatMap((b) =>
+          b.duplicateGroups.flatMap((g) => g.files.slice(1).map((f) => f.fullPath))
+        )
+      ),
+    })),
 
   deleteMarked: async () => {
     const { marked, roots } = get()

@@ -80,6 +80,20 @@ export interface DownloadChapterResult {
   error?: string
 }
 
+/**
+ * Một mục hàng đợi được ghi xuống `<thư mục lưu>/download_queue.json`.
+ * Chỉ giữ thứ đủ để dựng lại lệnh tải — số trang đã tải không lưu vì lần chạy sau
+ * backend tự đọc `download_db.json` của từng truyện để resume.
+ */
+export interface PersistedQueueItem {
+  id: string
+  siteId: string
+  mangaTitle: string
+  mangaUrl: string
+  coverUrl: string
+  chapterTitle: string
+}
+
 export interface DownloadProgress {
   mangaTitle: string
   chapterTitle: string
@@ -159,17 +173,30 @@ export interface LocalMangaEntry {
   absolutePath: string
 }
 
-/** electron/lib/utils/image/duplicateImageScanner.js */
-export interface DuplicateGroup {
-  hash: string
-  files: { path: string; size: number }[]
+/**
+ * electron/lib/utils/image/duplicateImageScanner.js → scanDuplicateImages().
+ * Kết quả gom theo **bucket** (mỗi thư mục chương là một bucket, cộng thêm bucket ảo
+ * `__cross_bucket__` cho ảnh trùng giữa các chương), KHÔNG phải mảng group phẳng.
+ */
+export interface DuplicateFile {
+  name: string
+  fullPath: string
+  sizeBytes: number
+  width: number
+  height: number
 }
 
-export interface DuplicateScanResult {
-  ok: boolean
-  groups: DuplicateGroup[]
-  scanned?: number
-  error?: string
+export interface DuplicateGroup {
+  hash: string
+  sizeBytes: number
+  files: DuplicateFile[]
+}
+
+export interface DuplicateBucket {
+  id: string
+  label: string
+  dirPath: string
+  duplicateGroups: DuplicateGroup[]
 }
 
 /** electron/lib/plugins/JsPluginManager.js → getInstalledPlugins() */

@@ -13,13 +13,14 @@ import type {
   DownloadChapterPayload,
   DownloadChapterResult,
   DownloadProgress,
-  DuplicateScanResult,
+  DuplicateBucket,
   LatestUpdateSiteResult,
   LoadMangaOptions,
   LoadMangaResult,
   LocalMangaEntry,
   LogMessage,
   MangaInfo,
+  PersistedQueueItem,
   PluginConsoleMessage,
   PluginInfo,
   StepProgress,
@@ -89,7 +90,8 @@ export interface ElectronAPI {
 
   // ── Cấu hình ───────────────────────────────────────────────────────────────
   getDefaultDownloadPath(): Promise<string>
-  getSavedDownloadPath(): Promise<string>
+  /** `null` khi user chưa từng chọn thư mục lưu. */
+  getSavedDownloadPath(): Promise<string | null>
   setSavedDownloadPath(dir: string): Promise<ApiResult>
   getChapterFolderSettings(): Promise<ChapterFolderSettings>
   setChapterFolderSettings(partial: Partial<ChapterFolderSettings>): Promise<ChapterFolderSettings>
@@ -97,8 +99,8 @@ export interface ElectronAPI {
   selectCbzFiles(): Promise<string[]>
 
   // ── Ảnh trùng ──────────────────────────────────────────────────────────────
-  duplicateSelectFolders(): Promise<string[]>
-  duplicateScan(payload: DuplicateScanPayload): Promise<DuplicateScanResult>
+  duplicateSelectFolders(): Promise<ApiResult<{ folders: string[] }>>
+  duplicateScan(payload: DuplicateScanPayload): Promise<ApiResult<{ buckets: DuplicateBucket[] }>>
   duplicateCancelScan(): Promise<ApiResult>
   onDuplicateScanProgress(cb: (p: DuplicateScanProgress) => void): Unsubscribe
   duplicateReadPreview(filePath: string): Promise<ApiResult<{ dataUrl: string }>>
@@ -144,6 +146,8 @@ export interface ElectronAPI {
   // ── Tải chương ─────────────────────────────────────────────────────────────
   downloadChapter(payload: DownloadChapterPayload): Promise<DownloadChapterResult>
   abortDownload(): void
+  loadDownloadQueue(baseSaveDir: string): Promise<ApiResult<{ items: PersistedQueueItem[] }>>
+  saveDownloadQueue(baseSaveDir: string, items: PersistedQueueItem[]): Promise<ApiResult>
 
   // ── Thư viện offline ───────────────────────────────────────────────────────
   loadMangaOfflineFromDisk(
@@ -153,7 +157,7 @@ export interface ElectronAPI {
   loadMangaOfflineFromAbsolutePath(
     absoluteMangaDir: string
   ): Promise<ApiResult<{ manga: MangaInfo; chapters: ChapterInfo[] }>>
-  listLocalMangaLibrary(baseSaveDir: string): Promise<LocalMangaEntry[]>
+  listLocalMangaLibrary(baseSaveDir: string): Promise<ApiResult<{ items: LocalMangaEntry[] }>>
   listChapterImageFiles(
     baseSaveDir: string,
     mangaTitle: string,
@@ -175,7 +179,7 @@ export interface ElectronAPI {
     chapters: ChapterInfo[],
     absoluteMangaDir?: string
   ): Promise<ApiResult<{ chapters: ChapterInfo[] }>>
-  countLocalChapters(baseSaveDir: string, mangaTitle: string): Promise<number>
+  countLocalChapters(baseSaveDir: string, mangaTitle: string): Promise<ApiResult<{ count: number }>>
   computeFavoriteChapterSync(
     baseSaveDir: string,
     mangaTitle: string,
@@ -225,10 +229,11 @@ export interface ElectronAPI {
   cancelRename(): Promise<ApiResult>
 
   // ── Hệ thống ───────────────────────────────────────────────────────────────
-  getFileSize(filePath: string): Promise<number>
-  getFolderSize(dir: string): Promise<number>
-  getReadCacheSummary(payload?: { baseSaveDir?: string }): Promise<ApiResult<{ sizeBytes: number; files: number }>>
-  clearReadCache(payload?: { baseSaveDir?: string }): Promise<ApiResult>
+  getFileSize(filePath: string): Promise<ApiResult<{ size: number }>>
+  /** Không theo dạng ApiResult — trả thẳng `{ bytes, files }`, lỗi nằm ở field `error`. */
+  getFolderSize(dir: string): Promise<{ bytes: number; files: number; error?: string }>
+  getReadCacheSummary(payload?: { hiddenAbsolutePaths?: string[] }): Promise<ApiResult<{ bytes: number }>>
+  clearReadCache(payload?: { hiddenAbsolutePaths?: string[] }): Promise<ApiResult>
   getAutoBackupPath(): Promise<string>
   writeAutoBackupFile(jsonText: string): Promise<ApiResult>
 
@@ -266,7 +271,7 @@ export interface ElectronAPI {
   disablePlugin(pluginId: string): Promise<ApiResult>
   deletePlugin(pluginId: string): Promise<ApiResult>
   updatePlugin(pluginId: string, source: string, sourceUrl?: string): Promise<ApiResult>
-  exportAllPlugins(): Promise<ApiResult<{ filePath: string }>>
+  exportAllPlugins(): Promise<ApiResult<{ zipPath: string }>>
   restorePluginsFromBackup(zipPath: string): Promise<ApiResult<{ restored: number }>>
   getPluginSource(pluginId: string): Promise<ApiResult<{ source: string }>>
   analyzeMangaPage(url: string): Promise<ApiResult<{ detected: Record<string, unknown> }>>

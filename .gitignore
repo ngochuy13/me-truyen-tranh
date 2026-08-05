@@ -118,3 +118,12 @@ app.*.symbols
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 !/dev/ci/**/Gemfile.lock
 Manga Crawler-3.0.14-arm64.dmg
+
+# Node / Electron (source giải nén từ app.asar)
+node_modules/
+.env
+*.dmg
+*.log
+release/
+out/
+dist/

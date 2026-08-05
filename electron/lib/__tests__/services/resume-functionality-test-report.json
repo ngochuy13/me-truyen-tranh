@@ -1,0 +1,83 @@
+{
+  "timestamp": "2026-07-27T14:25:32.905Z",
+  "summary": {
+    "total": 2,
+    "passed": 1,
+    "failed": 1,
+    "successRate": "50.0"
+  },
+  "details": [
+    {
+      "connector": "mangaplus",
+      "label": "MangaPlus",
+      "success": true,
+      "steps": [
+        {
+          "step": "load",
+          "success": true,
+          "chaptersFound": 8
+        },
+        {
+          "step": "firstDownload",
+          "success": true,
+          "totalPages": 53,
+          "successCount": 53
+        },
+        {
+          "step": "findFiles",
+          "success": true,
+          "filesFound": 53,
+          "mangaDir": "/var/folders/cz/9r3_k4f50tddwx_zkkw49hcw0000gn/T/resume-integration-test/One Piece",
+          "chapterDir": "/var/folders/cz/9r3_k4f50tddwx_zkkw49hcw0000gn/T/resume-integration-test/One Piece/Chap 001"
+        },
+        {
+          "step": "verifyDbAfterFirst",
+          "success": true,
+          "chapterStatus": "completed"
+        },
+        {
+          "step": "simulateInterruption",
+          "success": true,
+          "keptFiles": 26,
+          "deletedFiles": 27
+        },
+        {
+          "step": "resumeDownload",
+          "success": true,
+          "pagesDownloaded": 27
+        },
+        {
+          "step": "verifyRestore",
+          "success": true,
+          "filesRestored": 53
+        },
+        {
+          "step": "verifyDbAfterResume",
+          "success": true,
+          "chapterStatus": "completed"
+        },
+        {
+          "step": "testSkip",
+          "success": true,
+          "skipped": true
+        }
+      ],
+      "errors": []
+    },
+    {
+      "connector": "otruyen",
+      "label": "OTruyen",
+      "success": false,
+      "steps": [
+        {
+          "step": "load",
+          "success": false,
+          "error": "HTTP 404"
+        }
+      ],
+      "errors": [
+        "Load failed: HTTP 404"
+      ]
+    }
+  ]
+}

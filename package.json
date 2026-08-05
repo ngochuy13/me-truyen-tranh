@@ -1,0 +1,47 @@
+{
+  "name": "manga-crawler",
+  "version": "3.0.14",
+  "description": "Sưu Tầm Ebook Truyện Tranh — tải truyện tranh",
+  "main": "electron/main.js",
+  "supportedArchitectures": {
+    "os": [
+      "current",
+      "win32"
+    ],
+    "cpu": [
+      "current",
+      "x64"
+    ]
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@img/sharp-libvips-win32-x64": "^1.2.4",
+    "@img/sharp-win32-x64": "^0.34.5",
+    "@napi-rs/canvas-win32-x64-msvc": "^1.0.0",
+    "@supabase/supabase-js": "^2.104.1",
+    "archiver": "^7.0.1",
+    "axios": "^1.13.5",
+    "cheerio": "^1.0.0",
+    "epub2": "^3.0.2",
+    "extract-zip": "^2.0.1",
+    "fast-glob": "^3.3.3",
+    "jimp": "^0.22.12",
+    "kindleunpack": "^1.0.5",
+    "node-unrar-js": "^2.0.2",
+    "p-limit": "^3.1.0",
+    "pdf-to-png-converter": "^3.18.0",
+    "pdfkit": "^0.15.2",
+    "protobufjs": "^8.7.1",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "sharp": "^0.34.5"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/*.test.js",
+      "**/*.test.mjs"
+    ]
+  }
+}

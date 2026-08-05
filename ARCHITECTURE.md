@@ -3,8 +3,8 @@
 > **Nguồn tài liệu này:** backend trong repo được giải nén từ `Manga Crawler-3.0.14-arm64.dmg`
 > → `Manga Crawler.app/Contents/Resources/app.asar` (137 MB).
 > - `electron/` — backend, **không minify**, còn nguyên JSDoc + comment tiếng Việt → đọc/sửa được 100%.
-> - `src/` — renderer **đã được viết lại** (React 19 + TS + Vite + Zustand); bản build gốc đã minify
->   nằm ở `reference/original-build/` để đối chiếu. Xem [README.md](README.md).
+> - `src/` — renderer **đã được viết lại** (React 19 + TS + Vite + Zustand). Bundle đã minify của bản
+>   gốc không giữ trong repo — cần đối chiếu thì extract lại từ DMG. Xem [README.md](README.md).
 > - `public/data` — icon app + 61 icon site, Vite copy lại vào `dist/` khi build.
 > - `docs/help-screenshots/` — ảnh chụp từng màn hình của bản gốc, dùng làm spec khi dựng nốt các
 >   màn hình còn thiếu (để ngoài `public/` để không bị đóng gói vào `dist/`).
@@ -101,7 +101,7 @@ electron/
 
 ## 5. Tầng Renderer
 
-Bản gốc chỉ đóng gói bundle đã minify (giữ ở `reference/original-build/`), source `src/` không có
+Bản gốc chỉ đóng gói bundle đã minify (extract lại từ DMG nếu cần đối chiếu), source `src/` không có
 trong asar → **renderer đã được viết lại**. Ràng buộc kế thừa từ bản gốc phải giữ nguyên:
 
 - Entry `index.html` ở thư mục gốc, Vite build ra `dist/` với `base: './'` — bản đóng gói nạp bằng
@@ -420,7 +420,7 @@ Chạy: `pnpm install && npx jest`.
 ## 18. Lưu ý & rủi ro khi tiếp quản codebase này
 
 - **Source renderer gốc không tồn tại** — đã viết lại ở `src/` (xem [README.md](README.md)). Bản gốc
-  minify giữ ở `reference/original-build/`. Manh mối còn sót về cấu trúc cũ: `docs/help-screenshots/README.txt`
+  minify chỉ còn trong file DMG. Manh mối về cấu trúc cũ: `docs/help-screenshots/README.txt`
   nhắc file `src/content/helpArticles.js`.
 - **`package.json` gốc thiếu 5 dependency runtime** mà backend `require` trực tiếp (`yauzl`,
   `iconv-lite`, `adm-zip`, `crypto-js`, `@napi-rs/canvas`) — bản gốc sống nhờ npm hoisting, với pnpm

@@ -7,7 +7,7 @@ out/
 release/
 *.tsbuildinfo
 
-# Artifact gốc: 178MB, đã giải nén ra electron/ + reference/
+# Artifact gốc: 178MB, đã giải nén ra electron/ — giữ để extract lại khi cần
 *.dmg
 
 # Môi trường (SUPABASE_URL, SUPABASE_ANON_KEY, FLARESOLVERR_URL…)

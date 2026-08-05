@@ -41,7 +41,7 @@ src/                 Renderer viết lại
 └── screens/             download, latest, library, package, duplicates, plugins, settings
 public/              data/ (icon + 61 site-icon) và help/ — Vite copy nguyên vào dist/
 dist/                Output của vite build
-reference/           Bản build gốc đã minify, giữ để đối chiếu
+docs/                help-screenshots/ — ảnh từng màn hình bản gốc, dùng làm spec
 ```
 
 ## Màn hình đã dựng

@@ -5,7 +5,9 @@
 > - `electron/` — backend, **không minify**, còn nguyên JSDoc + comment tiếng Việt → đọc/sửa được 100%.
 > - `src/` — renderer **đã được viết lại** (React 19 + TS + Vite + Zustand); bản build gốc đã minify
 >   nằm ở `reference/original-build/` để đối chiếu. Xem [README.md](README.md).
-> - `public/data`, `public/help` — asset lấy từ `dist/` gốc, Vite copy lại vào `dist/` khi build.
+> - `public/data` — icon app + 61 icon site, Vite copy lại vào `dist/` khi build.
+> - `docs/help-screenshots/` — ảnh chụp từng màn hình của bản gốc, dùng làm spec khi dựng nốt các
+>   màn hình còn thiếu (để ngoài `public/` để không bị đóng gói vào `dist/`).
 > - `node_modules/` không được copy (chạy `pnpm install` để tái tạo). Trong DMG có thêm
 >   `app.asar.unpacked/` chỉ chứa native binary của `sharp` và `pdf-to-png-converter`.
 >
@@ -23,8 +25,8 @@ lưu thành thư mục ảnh, đóng gói CBZ/PDF, đọc offline trong app, và
 Đăng nhập Google chỉ còn là tuỳ chọn để mở Danh sách truyện / Review. Có hệ thống **plugin JS** cho
 phép người dùng tự thêm site mới mà không cần build lại app.
 
-Muốn hiểu app làm gì trong 5 phút: xem 19 ảnh trong [public/help/](public/help/) — tên file map đúng
-từng màn hình (xem [public/help/README.txt](public/help/README.txt)).
+Muốn hiểu app làm gì trong 5 phút: xem 19 ảnh trong [docs/help-screenshots/](docs/help-screenshots/) —
+tên file map đúng từng màn hình (xem [docs/help-screenshots/README.txt](docs/help-screenshots/README.txt)).
 
 ## 2. Stack
 
@@ -418,7 +420,7 @@ Chạy: `pnpm install && npx jest`.
 ## 18. Lưu ý & rủi ro khi tiếp quản codebase này
 
 - **Source renderer gốc không tồn tại** — đã viết lại ở `src/` (xem [README.md](README.md)). Bản gốc
-  minify giữ ở `reference/original-build/`. Manh mối còn sót về cấu trúc cũ: `public/help/README.txt`
+  minify giữ ở `reference/original-build/`. Manh mối còn sót về cấu trúc cũ: `docs/help-screenshots/README.txt`
   nhắc file `src/content/helpArticles.js`.
 - **`package.json` gốc thiếu 5 dependency runtime** mà backend `require` trực tiếp (`yauzl`,
   `iconv-lite`, `adm-zip`, `crypto-js`, `@napi-rs/canvas`) — bản gốc sống nhờ npm hoisting, với pnpm

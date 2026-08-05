@@ -1,9 +1,11 @@
 # Manga Crawler 3.0.14 — Kiến trúc & Cách hoạt động
 
-> **Nguồn tài liệu này:** toàn bộ code trong repo được giải nén từ `Manga Crawler-3.0.14-arm64.dmg`
+> **Nguồn tài liệu này:** backend trong repo được giải nén từ `Manga Crawler-3.0.14-arm64.dmg`
 > → `Manga Crawler.app/Contents/Resources/app.asar` (137 MB).
 > - `electron/` — backend, **không minify**, còn nguyên JSDoc + comment tiếng Việt → đọc/sửa được 100%.
-> - `dist/` — frontend đã build bằng Vite, **đã minify** → chỉ chạy được, không đọc được logic.
+> - `src/` — renderer **đã được viết lại** (React 19 + TS + Vite + Zustand); bản build gốc đã minify
+>   nằm ở `reference/original-build/` để đối chiếu. Xem [README.md](README.md).
+> - `public/data`, `public/help` — asset lấy từ `dist/` gốc, Vite copy lại vào `dist/` khi build.
 > - `node_modules/` không được copy (chạy `pnpm install` để tái tạo). Trong DMG có thêm
 >   `app.asar.unpacked/` chỉ chứa native binary của `sharp` và `pdf-to-png-converter`.
 >
@@ -17,12 +19,12 @@
 lưu thành thư mục ảnh, đóng gói CBZ/PDF, đọc offline trong app, và quản lý thư viện local
 (đổi tên hàng loạt, quét ảnh trùng, gộp/tách CBZ).
 
-Có tài khoản (Google OAuth qua Supabase) với 2 hạng: **free** (giới hạn credit tải) và
-**member/premium** (mở khoá Danh sách truyện + Review). Có hệ thống **plugin JS** cho phép người dùng
-tự thêm site mới mà không cần build lại app.
+**Không cần đăng nhập** — cổng credit và kiểm tra hạng thành viên của bản gốc đã được gỡ (xem mục 10.2).
+Đăng nhập Google chỉ còn là tuỳ chọn để mở Danh sách truyện / Review. Có hệ thống **plugin JS** cho
+phép người dùng tự thêm site mới mà không cần build lại app.
 
-Muốn hiểu app làm gì trong 5 phút: xem 19 ảnh trong [dist/help/](dist/help/) — tên file map đúng từng
-màn hình (xem [dist/help/README.txt](dist/help/README.txt)).
+Muốn hiểu app làm gì trong 5 phút: xem 19 ảnh trong [public/help/](public/help/) — tên file map đúng
+từng màn hình (xem [public/help/README.txt](public/help/README.txt)).
 
 ## 2. Stack
 
@@ -97,14 +99,20 @@ electron/
 
 ## 5. Tầng Renderer
 
-Bundle đã minify nên **không đọc được logic UI**. Những gì suy ra được:
+Bản gốc chỉ đóng gói bundle đã minify (giữ ở `reference/original-build/`), source `src/` không có
+trong asar → **renderer đã được viết lại**. Ràng buộc kế thừa từ bản gốc phải giữ nguyên:
 
-- Entry: [dist/index.html](dist/index.html) → `./assets/index-*.js` (ESM, crossorigin).
-- Theme dark/light đọc từ `localStorage` **trước khi** React mount (tránh nháy trắng).
+- Entry `index.html` ở thư mục gốc, Vite build ra `dist/` với `base: './'` — bản đóng gói nạp bằng
+  `loadFile()` (protocol `file://`), đường dẫn tuyệt đối sẽ hỏng.
+- Dev server phải chạy cổng **5173** vì `main.js` hard-code `loadURL('http://localhost:5173')`.
+- Theme dark/light đọc `localStorage['manga-crawler-theme']` **trước khi** React mount (tránh nháy trắng).
 - Font Google Fonts nạp từ CDN → **app cần mạng để hiển thị đúng font**.
-- Renderer **không có quyền Node**; mọi thao tác file/mạng đều phải đi qua IPC.
-- Renderer source (`src/`) không được đóng gói trong asar — chỉ có `dist/`. Muốn sửa UI phải viết lại
-  hoặc reverse từ bundle.
+- Renderer **không có quyền Node** (`contextIsolation: true`); mọi thao tác file/mạng đi qua IPC.
+- Cửa sổ `frame: false` → title bar tự vẽ, vùng kéo bằng `-webkit-app-region: drag`.
+
+Kiến trúc bản viết lại (chi tiết ở [README.md](README.md)): React 19 + TypeScript strict + Vite +
+Zustand + CSS Modules. `src/types/electron-api.ts` khai báo đủ 106 kênh IPC; `src/api/client.ts` là
+cổng duy nhất chạm `window.electronAPI`.
 
 ## 6. Cầu IPC — `window.electronAPI`
 
@@ -126,9 +134,8 @@ Bundle đã minify nên **không đọc được logic UI**. Những gì suy ra 
 | **Đổi tên** | `manga:renameScan` → `renamePreview` → `renameApply` → `renameUndo` (+ `cancelRename`) |
 | **Ảnh trùng** | `duplicate:selectFolders`, `duplicate:scan`, `duplicate:cancel-scan`, `duplicate:readPreview`, `duplicate:deleteFiles` |
 | **Cookie** | `cookie:set|delete|getStatus|setSendEnabled`, `cookie:set/deleteAuthToken`, `cookie:extractCloudflare` |
-| **Tài khoản** | `auth:loginGoogle`, `auth:getSession`, `auth:logout` |
+| **Tài khoản** (tuỳ chọn) | `auth:loginGoogle`, `auth:getSession`, `auth:logout` |
 | **Nội dung member** | `sheets:fetchCatalog`, `sheets:fetchCatalog2`, `sheets:fetchReviews` |
-| **Credit** | `trial:ensureFreeUserCreditsByEmail`, `trial:consumeFreeUserDownloadCredit` |
 | **Plugin** | 17 kênh `plugin:*` (list/import/export/enable/disable/delete/update/generate/analyze/restore…) |
 | **Cập nhật** | `update:check`, `update:download`, `update:install` |
 | **Hệ thống** | `shell:openExternal|openPath|showItemInFolder|openMangaFolder|openChapterFolder`, `fs:getFileSize|getFolderSize`, `cache:getSummary|clear`, `backup:getAutoBackupPath|writeAutoBackup`, `dialog:selectDirectory|selectCbzFiles` |
@@ -292,16 +299,26 @@ Sandbox chỉ mở đúng 5 API: `console`, `http` (`get`/`post` qua axios, time
 
 ## 10. Backend dịch vụ — [electron/lib/api-clients/](electron/lib/api-clients/)
 
-### 10.1 Đăng nhập (Supabase + Google OAuth PKCE)
+### 10.1 Đăng nhập (Supabase + Google OAuth PKCE) — **tuỳ chọn**
 [googleAuthService.js](electron/lib/api-clients/googleAuthService.js): mở HTTP server loopback
 `http://127.0.0.1:<port>/oauth2callback`, đẩy user ra browser hệ thống, nhận code → đổi token.
 Session lưu ở `google-auth-session.json`, tự refresh trước hạn 60 s.
-`validateMembershipSession()` throttle 10 phút, gọi edge function lấy profile → `userType`.
+Hàm `validateMembershipSession()` vẫn còn trong module nhưng **không còn call site nào** — app không
+kiểm tra hạng thành viên nữa.
 
-### 10.2 Credit tải cho user free
-[supabaseGuestCredits.js](electron/lib/api-clients/supabaseGuestCredits.js): gọi edge function
-`consume-free-credit`. **Membership và số credit do server quyết định**, renderer không tự phán;
-`MEMBER_TYPES` = member / super member / premium member / admin; free mặc định tối đa 100 token.
+### 10.2 Credit tải — **đã gỡ**
+Bản gốc chặn user free bằng `supabaseGuestCredits.js` (edge function `consume-free-credit`, tối đa
+100 token) và bắn `auth:sessionInvalidated` khi hạng hết hiệu lực. Toàn bộ đã xoá:
+
+| Đã gỡ | Vị trí cũ |
+|---|---|
+| `lib/api-clients/supabaseGuestCredits.js` + test | xoá hẳn file |
+| IPC `trial:ensureFreeUserCreditsByEmail`, `trial:consumeFreeUserDownloadCredit` | `main.js`, `preload.js` |
+| `runMembershipValidationAndNotify` + `broadcastSessionInvalidated` + kênh `auth:sessionInvalidated` | `main.js` |
+| Kiểm tra hạng khi focus cửa sổ / sau `did-finish-load` / interval 30 phút | `createWindow`, `app.whenReady` |
+
+Hệ quả: **tải đầy đủ, không cần tài khoản**. Backend `manga:downloadChapter` vốn đã không kiểm tra
+credit — cổng nằm ở renderer, nên gỡ xong không còn đường chặn nào.
 
 ### 10.3 Nội dung member
 `sheets:fetchCatalog|fetchCatalog2|fetchReviews` → edge function đọc Google Sheets, **có kèm access
@@ -382,7 +399,8 @@ COMICVN_COOKIE=          # cookie cứng cho comicvn (tuỳ chọn)
    `ApiConnectorService` (inject apiClient). Chỉ cần `load()` + `fetchChapterImages()`.
 2. `electron/lib/connectors/<site>.js` — khai `{ id, label, domain, icon, imageReferer, … }` + uỷ quyền.
 3. Đăng ký vào `REGISTRY` trong [connectors/index.js](electron/lib/connectors/index.js).
-4. Thêm icon `dist/data/site-icons/<id>.png` và URL test mặc định trong `connectors/defaultTestUrls.js`.
+4. Thêm icon `public/data/site-icons/<id>.png` (Vite copy sang `dist/`) và URL test mặc định trong
+   `connectors/defaultTestUrls.js`.
 5. Nếu CDN chặn hotlink → thêm mapping trong `utils/connector/connectorReferer.js`.
 6. Viết test trong `electron/lib/__tests__/services/<site>/`.
 
@@ -399,13 +417,19 @@ Chạy: `pnpm install && npx jest`.
 
 ## 18. Lưu ý & rủi ro khi tiếp quản codebase này
 
-- **Không có source renderer.** `dist/` đã minify; muốn phát triển UI phải dựng lại project Vite/React.
-  Manh mối còn sót: `dist/help/README.txt` nhắc file `src/content/helpArticles.js`.
+- **Source renderer gốc không tồn tại** — đã viết lại ở `src/` (xem [README.md](README.md)). Bản gốc
+  minify giữ ở `reference/original-build/`. Manh mối còn sót về cấu trúc cũ: `public/help/README.txt`
+  nhắc file `src/content/helpArticles.js`.
+- **`package.json` gốc thiếu 5 dependency runtime** mà backend `require` trực tiếp (`yauzl`,
+  `iconv-lite`, `adm-zip`, `crypto-js`, `@napi-rs/canvas`) — bản gốc sống nhờ npm hoisting, với pnpm
+  thì app crash lúc khởi động. Đã bổ sung.
 - **`package.json` nghiêng về Windows**: khai `@img/sharp-win32-x64`, `@napi-rs/canvas-win32-x64-msvc`,
-  `supportedArchitectures.os: [current, win32]` — cài trên macOS ARM sẽ phải bổ sung binary `darwin-arm64`.
-  Ngoài ra `checkSharp.js` còn cơ chế tự cài sharp khi chạy trên Windows.
-- **Không có script `dev`/`build`** trong package.json (bị lược khi đóng gói). Chạy thử:
-  `pnpm install && npx electron .`
+  `supportedArchitectures.os: [current, win32]`. Đã chuyển sang `optionalDependencies` để cài được trên
+  macOS/Linux. Ngoài ra `checkSharp.js` còn cơ chế tự cài sharp khi chạy trên Windows.
+- **`ELECTRON_RUN_AS_NODE=1`** (có sẵn trong terminal của VS Code) khiến `electron .` chạy như Node và
+  crash tại `app.whenReady()`. Dùng `env -u ELECTRON_RUN_AS_NODE pnpm dev`.
+- **Cảnh báo `Failed to copy bundled plugin nettruyenar.js`** khi khởi động: thư mục `plugins/` không có
+  trong asar gốc — lỗi tồn tại từ bản phát hành, không ảnh hưởng chạy.
 - **Domain site thay đổi liên tục** (`goctruyentranhvui31`, `nettruyenviet10`, `cmangax17`,
   `luottruyen12`…). Đây là nợ bảo trì thường trực — có `extraDomains` + `activeDomain` trong
   `testConnector` để giảm đau, nhưng vẫn phải cập nhật tay.

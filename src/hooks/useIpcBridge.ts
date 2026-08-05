@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { getApi, hasApi } from '@/api/client'
-import { useLogStore, logLocal } from '@/store/useLogStore'
+import { useLogStore } from '@/store/useLogStore'
 import { useQueueStore } from '@/store/useQueueStore'
 
 /**
@@ -19,9 +19,6 @@ export function useIpcBridge(): void {
       api.subscribeDownloadProgress((p) => applyProgress(p.chapterUrl, p.current, p.total)),
       api.subscribePluginConsole((m) =>
         append({ msg: `[plugin:${m.pluginId}] ${m.message}`, level: m.level, t: Date.now() })
-      ),
-      api.subscribeAuthSessionInvalidated(() =>
-        logLocal('Phiên đăng nhập hết hạn — hãy đăng nhập lại.', 'warn')
       ),
     ]
     return () => unsubs.forEach((fn) => fn())

@@ -39,12 +39,10 @@ export interface MangaInfo {
   genres?: string[]
 }
 
+/** Services chỉ trả đúng 2 field này: `chapters.push({ url, title })`. */
 export interface ChapterInfo {
   url: string
   title: string
-  /** Một số site trả thêm ngày đăng / trạng thái khoá. */
-  updatedAt?: string
-  isLocked?: boolean
 }
 
 export type LoadMangaResult = ApiResult<{ manga: MangaInfo; chapters: ChapterInfo[] }>
@@ -123,13 +121,16 @@ export interface ChapterFolderSettings {
   layout: string
 }
 
-/** electron/lib/connectors/index.js → fetchLatestUpdates() */
+/**
+ * electron/lib/connectors/index.js → fetchLatestUpdates().
+ * Tên field lấy từ chính parser của services (`items.push({ title, mangaUrl, coverUrl,
+ * latestChapterLabel })`) — KHÔNG phải `url`/`latestChapter`.
+ */
 export interface LatestUpdateItem {
   title: string
-  url: string
+  mangaUrl: string
   coverUrl?: string
-  latestChapter?: string
-  updatedAt?: string
+  latestChapterLabel?: string
 }
 
 export interface LatestUpdateSiteResult {
@@ -192,12 +193,13 @@ export interface PluginInfo {
   errorCount: number
 }
 
-/** electron/lib/api-clients/googleAuthService.js → normalizeProfileSession() */
+/**
+ * electron/lib/api-clients/googleAuthService.js → normalizeProfileSession().
+ * Đăng nhập giờ là tuỳ chọn (chỉ mở Danh sách truyện / Review) — tải truyện KHÔNG cần session.
+ */
 export interface AuthSession {
   email: string
   userType: string
-  impliedSupabaseFree: boolean
-  remainingTokens?: number
   accessToken: string
   expiresAt: number | null
   createdAt: string | null

@@ -236,16 +236,9 @@ export interface ElectronAPI {
   getAuthSession(): Promise<AuthSession | null>
   loginGoogle(): Promise<ApiResult<{ session: AuthSession }>>
   logout(): Promise<ApiResult>
-  subscribeAuthSessionInvalidated(cb: (data: { reason?: string }) => void): Unsubscribe
   fetchCatalogSheet(): Promise<ApiResult<{ rows: Record<string, string>[] }>>
   fetchCatalog2Sheet(): Promise<ApiResult<{ rows: Record<string, string>[] }>>
   fetchReviewSheet(): Promise<ApiResult<{ rows: Record<string, string>[] }>>
-  ensureFreeUserCreditsByEmail(payload: { email: string }): Promise<ApiResult<{ remainingTokens: number }>>
-  consumeFreeUserDownloadCredit(payload: {
-    email?: string
-    mangaUrl?: string
-    chapterUrl?: string
-  }): Promise<ApiResult<{ remainingTokens: number }>>
 
   // ── Cookie site ────────────────────────────────────────────────────────────
   getCookieStatus(): Promise<CookieStatus>

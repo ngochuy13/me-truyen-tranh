@@ -1,81 +1,70 @@
-import { useMemo, useState } from 'react'
-import { errorOf, getApi, isOk } from '@/api/client'
+import { useMemo } from 'react'
 import { Button } from '@/components/common/Button'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { connectorIconSrc, useConnectorStore } from '@/store/useConnectorStore'
+import { useLatestStore, type LatestRow } from '@/store/useLatestStore'
 import { logLocal } from '@/store/useLogStore'
 import { useMangaStore } from '@/store/useMangaStore'
 import { useUiStore } from '@/store/useUiStore'
-import type { LatestUpdateItem } from '@/types/domain'
+import { formatTime } from '@/utils/format'
 import screen from '../Screen.module.css'
 import styles from './LatestUpdatesScreen.module.css'
 
-interface Row extends LatestUpdateItem {
-  siteId: string
-}
-
 export function LatestUpdatesScreen() {
   const connectors = useConnectorStore((s) => s.connectors)
+  const picked = useLatestStore((s) => s.picked)
+  const page = useLatestStore((s) => s.page)
+  const rows = useLatestStore((s) => s.rows)
+  const loading = useLatestStore((s) => s.loading)
+  const fetchedAt = useLatestStore((s) => s.fetchedAt)
+  const toggleSite = useLatestStore((s) => s.toggleSite)
+  const clearSites = useLatestStore((s) => s.clearSites)
+  const setPage = useLatestStore((s) => s.setPage)
+  const fetchLatest = useLatestStore((s) => s.fetch)
+
   const setUrl = useMangaStore((s) => s.setUrl)
   const setSiteId = useMangaStore((s) => s.setSiteId)
   const load = useMangaStore((s) => s.load)
   const setScreen = useUiStore((s) => s.setScreen)
 
   const supported = useMemo(() => connectors.filter((c) => c.supportsLatestUpdates), [connectors])
-  const [picked, setPicked] = useState<string[]>([])
-  const [page, setPage] = useState(1)
-  const [rows, setRows] = useState<Row[]>([])
-  const [loading, setLoading] = useState(false)
 
-  const toggleSite = (id: string) =>
-    setPicked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
-
-  const fetchLatest = async () => {
-    if (!picked.length) return
-    setLoading(true)
-    try {
-      const res = await getApi().fetchLatestUpdates({ siteIds: picked, page })
-      if (!isOk(res)) {
-        logLocal(errorOf(res, 'Không lấy được danh sách mới cập nhật.'), 'error')
-        return
-      }
-      const merged = res.results.flatMap((r) =>
-        r.ok ? r.items.map<Row>((item) => ({ ...item, siteId: r.siteId })) : []
-      )
-      setRows(merged)
-      const failed = res.results.filter((r) => !r.ok)
-      failed.forEach((r) => logLocal(`${r.siteId}: ${r.error ?? 'lỗi không rõ'}`, 'warn'))
-      logLocal(`Mới cập nhật: ${merged.length} truyện từ ${picked.length} site.`, 'success')
-    } catch (e) {
-      logLocal(errorOf(e), 'error')
-    } finally {
-      setLoading(false)
+  const openManga = (row: LatestRow) => {
+    if (!row.mangaUrl) {
+      logLocal(`"${row.title}" không có mangaUrl — bỏ qua.`, 'warn')
+      return
     }
-  }
-
-  const openManga = (row: Row) => {
     setSiteId(row.siteId)
-    setUrl(row.url)
+    setUrl(row.mangaUrl)
     setScreen('download')
     void load()
   }
+
+  const subtitle = fetchedAt
+    ? `${rows.length} truyện · lấy lúc ${formatTime(fetchedAt)}`
+    : `${supported.length} site hỗ trợ danh sách mới cập nhật`
 
   return (
     <div className={screen.screen}>
       <ScreenHeader
         icon="auto_awesome"
         title="Mới cập nhật"
-        subtitle={`${supported.length} site hỗ trợ danh sách mới cập nhật`}
+        subtitle={subtitle}
         actions={
           <>
+            {picked.length > 0 && (
+              <Button small icon="backspace" onClick={clearSites} title="Bỏ chọn tất cả site">
+                Bỏ chọn ({picked.length})
+              </Button>
+            )}
             <input
               className={screen.input}
               style={{ width: 78 }}
               type="number"
               min={1}
               value={page}
-              onChange={(e) => setPage(Math.max(1, Number(e.target.value) || 1))}
+              onChange={(e) => setPage(Number(e.target.value))}
               title="Trang"
             />
             <Button
@@ -113,13 +102,15 @@ export function LatestUpdatesScreen() {
         ) : (
           <div className={screen.grid}>
             {rows.map((row) => (
-              <button key={`${row.siteId}-${row.url}`} className={styles.card} onClick={() => openManga(row)}>
+              <button
+                key={`${row.siteId}-${row.mangaUrl}`}
+                className={styles.card}
+                onClick={() => openManga(row)}
+              >
                 <img className={styles.cover} src={row.coverUrl || connectorIconSrc(row.siteId)} alt="" />
                 <div className={styles.meta}>
                   <div className={styles.name}>{row.title}</div>
-                  <div className={styles.sub}>
-                    {row.latestChapter || row.updatedAt || row.siteId}
-                  </div>
+                  <div className={styles.sub}>{row.latestChapterLabel || row.siteId}</div>
                 </div>
               </button>
             ))}

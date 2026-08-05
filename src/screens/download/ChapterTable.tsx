@@ -85,7 +85,6 @@ export function ChapterTable() {
             >
               <input type="checkbox" checked={isSelected} readOnly tabIndex={-1} />
               <span className={styles.rowTitle}>{chapter.title}</span>
-              {chapter.updatedAt && <span className={styles.rowMeta}>{chapter.updatedAt}</span>}
               {queued.has(chapter.url) && (
                 <Icon name="check_circle" size={16} className={styles.queued} />
               )}

@@ -104,7 +104,6 @@ function registerConnectorImageRefererHeaders() {
 
 const connectors = require('./lib/connectors');
 const googleAuth = require('./lib/api-clients/googleAuthService');
-const supabaseGuestCredits = require('./lib/api-clients/supabaseGuestCredits');
 
 const cookieManager = require('./lib/utils/storage/cookieManager');
 const cuuTruyenClient = require('./lib/api-clients/cuuTruyenClient');
@@ -120,8 +119,6 @@ let mangaDownloadAbortRequested = false;
 const isDev = !app.isPackaged;
 
 let mainWindow = null;
-let membershipValidateIntervalId = null;
-let membershipFocusDebounceId = null;
 
 /** Thư mục giải nén CBZ tạm (dưới temp); dọn khi mở CBZ khác hoặc renderer gọi release.
  *  Còn dùng cho các định dạng khác (ZIP/RAR/EPUB/PDF/MOBI) vẫn cần extract thật. */
@@ -373,23 +370,6 @@ async function runLoadArchiveFromFile(filePath) {
   return { ...result, sourceFile: filePath };
 }
 
-function broadcastSessionInvalidated(reason) {
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send('auth:sessionInvalidated', { reason });
-  }
-}
-
-async function runMembershipValidationAndNotify() {
-  try {
-    const r = await googleAuth.validateMembershipSession(app.getPath('userData'));
-    if (!r.ok && r.reason) {
-      broadcastSessionInvalidated(r.reason);
-    }
-  } catch {
-    /* ignore */
-  }
-}
-
 function settingsPath() {
   return path.join(app.getPath('userData'), 'settings.json');
 }
@@ -445,18 +425,6 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
     },
-  });
-
-  mainWindow.on('focus', () => {
-    if (membershipFocusDebounceId) clearTimeout(membershipFocusDebounceId);
-    membershipFocusDebounceId = setTimeout(() => {
-      membershipFocusDebounceId = null;
-      runMembershipValidationAndNotify();
-    }, 1500);
-  });
-
-  mainWindow.webContents.once('did-finish-load', () => {
-    setTimeout(() => runMembershipValidationAndNotify(), 4000);
   });
 
   if (isDev) {
@@ -1320,30 +1288,6 @@ function registerIpcHandlers() {
   ipcMain.handle('sheets:fetchReviews', async () => {
     return googleAuth.fetchReviewSheetAsUser(app.getPath('userData'));
   });
-
-  ipcMain.handle('trial:ensureFreeUserCreditsByEmail', async (_event, payload) => {
-    const session = await googleAuth.getSessionEnriched(app.getPath('userData'));
-    return supabaseGuestCredits.ensureFreeUserCreditsByEmail({
-      email: session?.email || payload?.email,
-      userType: session?.userType,
-      impliedSupabaseFree: session?.impliedSupabaseFree,
-      accessToken: session?.accessToken,
-    });
-  });
-
-  ipcMain.handle('trial:consumeFreeUserDownloadCredit', async (_event, payload) => {
-    const session = await googleAuth.getSessionEnriched(app.getPath('userData'));
-    return supabaseGuestCredits.consumeFreeUserDownloadCredit({
-      email: session?.email || payload?.email,
-      userType: session?.userType,
-      impliedSupabaseFree: session?.impliedSupabaseFree,
-      accessToken: session?.accessToken,
-      mangaUrl: payload?.mangaUrl,
-      chapterUrl: payload?.chapterUrl,
-    });
-  });
-
-
 
   ipcMain.handle('shell:openExternal', async (_event, url) => {
     const u = String(url || '').trim();
@@ -2663,9 +2607,6 @@ app.whenReady().then(() => {
   } catch (e) {
     console.error('createWindow failed:', e);
   }
-  membershipValidateIntervalId = setInterval(() => {
-    runMembershipValidationAndNotify();
-  }, 30 * 60 * 1000);
 });
 
 app.on('window-all-closed', () => {

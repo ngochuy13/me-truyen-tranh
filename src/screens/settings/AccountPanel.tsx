@@ -51,7 +51,6 @@ export function AccountPanel() {
           <div className={screen.label}>{session.email}</div>
           <div className={screen.hint}>
             Hạng: <b>{session.userType}</b>
-            {typeof session.remainingTokens === 'number' && ` · còn ${session.remainingTokens} credit`}
           </div>
           <div className={screen.row} style={{ marginTop: 10 }}>
             <Button icon="refresh" small onClick={refresh}>
@@ -65,7 +64,8 @@ export function AccountPanel() {
       ) : (
         <>
           <p className={screen.hint}>
-            Đăng nhập Google (OAuth PKCE qua Supabase). Cửa sổ đăng nhập mở ở trình duyệt hệ thống,
+            <b>Không bắt buộc</b> — tải truyện không cần đăng nhập. Chỉ dùng khi muốn mở Danh sách
+            truyện / Review. Đăng nhập Google (OAuth PKCE qua Supabase) mở ở trình duyệt hệ thống,
             app nhận callback qua server loopback 127.0.0.1.
           </p>
           <Button variant="primary" icon="login" onClick={() => void login()} disabled={busy}>

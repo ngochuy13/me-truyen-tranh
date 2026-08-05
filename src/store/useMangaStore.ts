@@ -30,11 +30,13 @@ export const useMangaStore = create<MangaState>((set, get) => ({
   loading: false,
   error: '',
 
-  setUrl: (url) => set({ url }),
-  setSiteId: (siteId) => set({ siteId }),
+  // Ép String: dữ liệu từ backend có thể thiếu field, `undefined.trim()` sẽ ném
+  // ngay trong onClick và làm click chết im lặng (không có UI báo lỗi).
+  setUrl: (url) => set({ url: String(url ?? '') }),
+  setSiteId: (siteId) => set({ siteId: String(siteId ?? '') }),
 
   detectSite: async (url) => {
-    if (!url.trim()) return
+    if (!String(url ?? '').trim()) return
     try {
       const siteId = await getApi().detectSiteFromUrl(url)
       if (siteId) set({ siteId })
@@ -45,7 +47,7 @@ export const useMangaStore = create<MangaState>((set, get) => ({
 
   load: async () => {
     const { url, siteId } = get()
-    const trimmed = url.trim()
+    const trimmed = String(url ?? '').trim()
     if (!trimmed) {
       set({ error: 'Chưa nhập URL truyện.' })
       return

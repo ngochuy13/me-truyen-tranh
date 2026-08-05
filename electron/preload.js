@@ -211,16 +211,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getAuthSession: () => ipcRenderer.invoke('auth:getSession'),
   loginGoogle: () => ipcRenderer.invoke('auth:loginGoogle'),
   logout: () => ipcRenderer.invoke('auth:logout'),
-  subscribeAuthSessionInvalidated: (callback) => {
-    const listener = (_event, data) => callback(data);
-    ipcRenderer.on('auth:sessionInvalidated', listener);
-    return () => ipcRenderer.removeListener('auth:sessionInvalidated', listener);
-  },
   fetchCatalogSheet: () => ipcRenderer.invoke('sheets:fetchCatalog'),
   fetchCatalog2Sheet: () => ipcRenderer.invoke('sheets:fetchCatalog2'),
   fetchReviewSheet: () => ipcRenderer.invoke('sheets:fetchReviews'),
-  ensureFreeUserCreditsByEmail: (payload) => ipcRenderer.invoke('trial:ensureFreeUserCreditsByEmail', payload),
-  consumeFreeUserDownloadCredit: (payload) => ipcRenderer.invoke('trial:consumeFreeUserDownloadCredit', payload),
   openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
 
 

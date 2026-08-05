@@ -1,0 +1,62 @@
+/* Design tokens — một nguồn duy nhất cho màu/độ mờ/bo góc/animation. */
+:root {
+  --bg-base: #f4f5f7;
+  --bg-deep: #e9ebef;
+  --surface: rgba(255, 255, 255, 0.72);
+  --surface-strong: rgba(255, 255, 255, 0.88);
+  --surface-hover: rgba(255, 255, 255, 0.95);
+  --border: rgba(15, 18, 26, 0.1);
+  --border-strong: rgba(15, 18, 26, 0.18);
+  --text: #14161c;
+  --text-dim: #5c6270;
+  --text-faint: #8b909c;
+
+  --accent: #6d5efc;
+  --accent-soft: rgba(109, 94, 252, 0.14);
+  --success: #12a15a;
+  --warn: #d08700;
+  --danger: #dc3b48;
+
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 22px;
+
+  --blur: 22px;
+  --shadow: 0 10px 34px rgba(12, 14, 22, 0.1);
+  --shadow-lift: 0 18px 48px rgba(12, 14, 22, 0.18);
+
+  --ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 260ms;
+
+  --titlebar-h: 40px;
+  --rail-w: 78px;
+  --console-h: 190px;
+}
+
+:root.dark {
+  --bg-base: #0e0e0e;
+  --bg-deep: #08080a;
+  --surface: rgba(28, 30, 38, 0.62);
+  --surface-strong: rgba(32, 34, 44, 0.86);
+  --surface-hover: rgba(44, 47, 60, 0.9);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --text: #eef0f5;
+  --text-dim: #a2a8b8;
+  --text-faint: #6f7688;
+
+  --accent: #8b7dff;
+  --accent-soft: rgba(139, 125, 255, 0.18);
+  --success: #35d08a;
+  --warn: #ffbb3d;
+  --danger: #ff6b78;
+
+  --shadow: 0 10px 34px rgba(0, 0, 0, 0.44);
+  --shadow-lift: 0 20px 54px rgba(0, 0, 0, 0.58);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur: 1ms;
+  }
+}

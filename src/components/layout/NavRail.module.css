@@ -1,0 +1,75 @@
+.rail {
+  width: var(--rail-w);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  backdrop-filter: blur(var(--blur)) saturate(150%);
+  overflow-y: auto;
+}
+
+.item {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 2px 7px;
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  font-size: 10.5px;
+  font-weight: 560;
+  text-align: center;
+  line-height: 1.2;
+  transition:
+    background var(--dur) var(--ease-glass),
+    color var(--dur) var(--ease-glass),
+    transform 140ms var(--ease-glass);
+}
+
+.item:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.item:active {
+  transform: scale(0.96);
+}
+
+.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.active::before {
+  content: '';
+  position: absolute;
+  left: -8px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 3px;
+  height: 22px;
+  border-radius: 99px;
+  background: var(--accent);
+}
+
+.badge {
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}

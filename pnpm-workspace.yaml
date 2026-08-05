@@ -1,0 +1,6 @@
+# pnpm ≥ 10 đọc cấu hình ở đây thay vì field "pnpm" trong package.json.
+# Ba gói này cần chạy script cài đặt: electron tải binary, esbuild + sharp build native.
+allowBuilds:
+  electron: true
+  esbuild: true
+  sharp: true

@@ -1,0 +1,220 @@
+/**
+ * Kiểu dữ liệu nghiệp vụ — suy ra từ backend thật trong `electron/lib/**`.
+ * Nguồn tham chiếu ghi kèm từng nhóm để sau này đối chiếu khi backend đổi.
+ */
+
+/** Mọi IPC handler đều trả về hình dạng này (xem `__tests__/utils/responseContract.test.js`). */
+export type ApiResult<T = unknown> = { ok: true } & T | { ok: false; error: string; code?: string }
+
+/** electron/lib/connectors/index.js → listConnectors() */
+export interface ConnectorInfo {
+  id: string
+  label: string
+  domain: string
+  icon: string | null
+  imageReferer: string | null
+  supportsApiFetch: boolean
+  requiresCookie: boolean
+  requiresAuthToken: boolean
+  requiresVpn: boolean
+  suggestsVpn: boolean
+  hasLockedChapters: boolean
+  hostIncludes: string[]
+  supportsLatestUpdates: boolean
+  supportsLatestUpdatesSearch: boolean
+  supportsBulkScan: boolean
+  isJsPlugin: boolean
+}
+
+/** electron/lib/services/*Service.js → load() */
+export interface MangaInfo {
+  title: string
+  coverUrl?: string
+  mangaUrl: string
+  siteId?: string
+  sourceLabel?: string
+  description?: string
+  author?: string
+  status?: string
+  genres?: string[]
+}
+
+export interface ChapterInfo {
+  url: string
+  title: string
+  /** Một số site trả thêm ngày đăng / trạng thái khoá. */
+  updatedAt?: string
+  isLocked?: boolean
+}
+
+export type LoadMangaResult = ApiResult<{ manga: MangaInfo; chapters: ChapterInfo[] }>
+
+export interface LoadMangaOptions {
+  mangadexLanguage?: string
+  comickLanguage?: string
+  mangaballLanguage?: string
+}
+
+/** electron/lib/base/BaseConnectorService.js → downloadChapter() */
+export interface DownloadChapterPayload {
+  site: string
+  mangaTitle: string
+  mangaUrl: string
+  chapterUrl: string
+  chapterTitle: string
+  baseSaveDir: string
+  numberOfThreads?: number
+  coverUrl?: string
+  /** Bật kênh `manga:streamingChapterEvent` cho chế độ vừa tải vừa đọc. */
+  streamRequestId?: string
+  mangadexLanguage?: string
+  comickLanguage?: string
+  mangaballLanguage?: string
+}
+
+export interface DownloadChapterResult {
+  ok: boolean
+  skipped?: boolean
+  aborted?: boolean
+  successCount?: number
+  totalPages?: number
+  failedPageIndices?: number[]
+  error?: string
+}
+
+export interface DownloadProgress {
+  mangaTitle: string
+  chapterTitle: string
+  chapterUrl: string
+  current: number
+  total: number
+}
+
+export type StreamingChapterEvent =
+  | { streamRequestId: string; type: 'total'; total: number }
+  | { streamRequestId: string; type: 'page'; fileName: string; pageIndex: number; total: number }
+
+export type LogLevel = 'info' | 'success' | 'warn' | 'error'
+export interface LogMessage {
+  msg: string
+  level: LogLevel
+  t: number
+}
+
+export interface PluginConsoleMessage {
+  pluginId: string
+  level: LogLevel
+  message: string
+}
+
+/** Tiến độ dùng chung cho export/convert/rename/scan. */
+export interface StepProgress {
+  current?: number
+  total?: number
+  message?: string
+  phase?: string
+}
+
+/** electron/main.js → getChapterFolderSettings() */
+export interface ChapterFolderSettings {
+  mode: string
+  prefix: string
+  padDigits: number
+  layout: string
+}
+
+/** electron/lib/connectors/index.js → fetchLatestUpdates() */
+export interface LatestUpdateItem {
+  title: string
+  url: string
+  coverUrl?: string
+  latestChapter?: string
+  updatedAt?: string
+}
+
+export interface LatestUpdateSiteResult {
+  ok: boolean
+  siteId: string
+  items: LatestUpdateItem[]
+  page?: number
+  totalPages?: number
+  error?: string
+}
+
+export interface BulkScanResult {
+  ok: boolean
+  siteId?: string
+  pagesFetched: number
+  totalPagesDetected: number
+  items: LatestUpdateItem[]
+  error?: string
+}
+
+/** electron/lib/utils/local-library/listLocalMangaLibrary.js */
+export interface LocalMangaEntry {
+  mangaTitle: string
+  chapterCount: number
+  hasDb: boolean
+  absolutePath: string
+}
+
+/** electron/lib/utils/image/duplicateImageScanner.js */
+export interface DuplicateGroup {
+  hash: string
+  files: { path: string; size: number }[]
+}
+
+export interface DuplicateScanResult {
+  ok: boolean
+  groups: DuplicateGroup[]
+  scanned?: number
+  error?: string
+}
+
+/** electron/lib/plugins/JsPluginManager.js → getInstalledPlugins() */
+export interface PluginMetadata {
+  id: string
+  name: string
+  version: string
+  author: string
+  description: string
+  baseUrl: string
+  icon?: string | null
+  allowedDomains?: string[]
+}
+
+export interface PluginInfo {
+  metadata: PluginMetadata
+  filePath: string
+  isEnabled: boolean
+  installedAt: string
+  sourceUrl: string | null
+  errorCount: number
+}
+
+/** electron/lib/api-clients/googleAuthService.js → normalizeProfileSession() */
+export interface AuthSession {
+  email: string
+  userType: string
+  impliedSupabaseFree: boolean
+  remainingTokens?: number
+  accessToken: string
+  expiresAt: number | null
+  createdAt: string | null
+  savedAt: string
+}
+
+/** cookieManager.getStatus(): `<siteId>` → độ dài cookie | false, kèm khoá `_cookieSend` / `_auth`. */
+export type CookieStatus = Record<string, number | boolean>
+
+export interface UpdateInfo {
+  version: string
+  downloadUrl?: string
+  notes?: string
+}
+
+export interface OfflineChapter {
+  chapterTitle: string
+  folderBasename?: string
+  imageCount?: number
+}

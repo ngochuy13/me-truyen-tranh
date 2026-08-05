@@ -1,0 +1,304 @@
+/**
+ * Khai báo TypeScript cho `window.electronAPI` — ánh xạ 1-1 với `electron/preload.js`.
+ * Thứ tự và tên hàm giữ nguyên bản gốc để dễ đối chiếu khi backend đổi.
+ */
+import type {
+  ApiResult,
+  AuthSession,
+  BulkScanResult,
+  ChapterFolderSettings,
+  ChapterInfo,
+  ConnectorInfo,
+  CookieStatus,
+  DownloadChapterPayload,
+  DownloadChapterResult,
+  DownloadProgress,
+  DuplicateScanResult,
+  LatestUpdateSiteResult,
+  LoadMangaOptions,
+  LoadMangaResult,
+  LocalMangaEntry,
+  LogMessage,
+  MangaInfo,
+  PluginConsoleMessage,
+  PluginInfo,
+  StepProgress,
+  StreamingChapterEvent,
+  UpdateInfo,
+} from './domain'
+
+export type Unsubscribe = () => void
+
+/**
+ * Payload của các tác vụ đóng gói/chuyển đổi. Backend đọc theo từng field rời rạc
+ * (`String(payload?.x || '')`) nên các field lạ được bỏ qua an toàn.
+ */
+export interface ExportCbzPayload {
+  baseSaveDir: string
+  mangaTitle: string
+  mode?: 'per-chapter' | 'single' | string
+  chapters?: string[]
+  absoluteMangaDir?: string
+  rotateDoublePage?: boolean
+  rotateThreshold?: number
+}
+
+export interface ExportPdfPayload {
+  mangaDir: string
+  outputPath?: string
+  chapters?: string[]
+  rotateDoublePage?: boolean
+}
+
+export interface ConvertImagesPayload {
+  sourceDir: string
+  includeSubfolders?: boolean
+  targetFormat?: 'png' | 'jpg' | 'jpeg' | 'webp'
+  quality?: number
+  deleteOriginal?: boolean
+}
+
+export interface ScanImageFolderPayload {
+  sourceDir: string
+  includeSubfolders?: boolean
+  targetFormat?: string
+}
+
+export interface DuplicateScanPayload {
+  roots: string[]
+  recursive?: boolean
+  maxDepth?: number
+}
+
+export interface DuplicateScanProgress {
+  processed: number
+  total: number
+  currentFile: string
+}
+
+export interface RenamePayload {
+  rootDir: string
+  [key: string]: unknown
+}
+
+export interface ElectronAPI {
+  // ── Cửa sổ (frame: false → title bar tự vẽ) ───────────────────────────────
+  minimize(): void
+  maximize(): void
+  close(): void
+
+  // ── Cấu hình ───────────────────────────────────────────────────────────────
+  getDefaultDownloadPath(): Promise<string>
+  getSavedDownloadPath(): Promise<string>
+  setSavedDownloadPath(dir: string): Promise<ApiResult>
+  getChapterFolderSettings(): Promise<ChapterFolderSettings>
+  setChapterFolderSettings(partial: Partial<ChapterFolderSettings>): Promise<ChapterFolderSettings>
+  selectDirectory(): Promise<string | null>
+  selectCbzFiles(): Promise<string[]>
+
+  // ── Ảnh trùng ──────────────────────────────────────────────────────────────
+  duplicateSelectFolders(): Promise<string[]>
+  duplicateScan(payload: DuplicateScanPayload): Promise<DuplicateScanResult>
+  duplicateCancelScan(): Promise<ApiResult>
+  onDuplicateScanProgress(cb: (p: DuplicateScanProgress) => void): Unsubscribe
+  duplicateReadPreview(filePath: string): Promise<ApiResult<{ dataUrl: string }>>
+  duplicateDeleteFiles(
+    allowedRoots: string[],
+    paths: string[]
+  ): Promise<ApiResult<{ deleted: string[]; errors: { path: string; error: string }[] }>>
+
+  // ── Shell ──────────────────────────────────────────────────────────────────
+  showItemInFolder(path: string): Promise<ApiResult>
+  openMangaFolder(baseSaveDir: string, mangaTitle: string): Promise<ApiResult>
+  openChapterFolder(baseSaveDir: string, mangaTitle: string, chapterTitle: string): Promise<ApiResult>
+  openPath(targetPath: string): Promise<ApiResult>
+  openExternal(url: string): Promise<ApiResult>
+
+  // ── Connector ──────────────────────────────────────────────────────────────
+  listConnectors(): Promise<ConnectorInfo[]>
+  testConnector(siteId: string, activeDomain?: string): Promise<ApiResult<{ steps?: StepProgress[] }>>
+  /** Lưu ý: bản gốc KHÔNG trả hàm huỷ đăng ký → gọi nhiều lần sẽ chồng listener. */
+  onTestConnectorProgress(cb: (p: StepProgress) => void): void
+  detectSiteFromUrl(url: string): Promise<string | null>
+
+  // ── Nạp truyện ─────────────────────────────────────────────────────────────
+  loadManga(site: string, url: string, opts?: LoadMangaOptions): Promise<LoadMangaResult>
+  fetchLatestUpdates(payload: {
+    siteIds: string[]
+    page?: number
+    latestUpdatesSearch?: string
+  }): Promise<ApiResult<{ results: LatestUpdateSiteResult[] }>>
+  fetchComicvnMoiNhat(payload?: { maxPages?: number }): Promise<BulkScanResult>
+  fetchBulkScan(payload?: { siteId: string; maxPages?: number }): Promise<BulkScanResult>
+  getBulkScanSessions(): Promise<Record<string, unknown>>
+  saveBulkScanSession(siteId: string, session: unknown): Promise<ApiResult>
+  subscribeBulkScanProgress(cb: (p: StepProgress) => void): Unsubscribe
+  subscribeComicvnMoiNhatProgress(cb: (p: StepProgress) => void): Unsubscribe
+  fetchMangadexCovers(urlOrId: string): Promise<ApiResult<{ covers: { url: string; volume?: string }[] }>>
+  downloadMangadexCovers(
+    covers: { url: string; volume?: string }[],
+    directory: string,
+    mangaTitle: string
+  ): Promise<ApiResult<{ saved: number }>>
+
+  // ── Tải chương ─────────────────────────────────────────────────────────────
+  downloadChapter(payload: DownloadChapterPayload): Promise<DownloadChapterResult>
+  abortDownload(): void
+
+  // ── Thư viện offline ───────────────────────────────────────────────────────
+  loadMangaOfflineFromDisk(
+    baseSaveDir: string,
+    mangaTitle: string
+  ): Promise<ApiResult<{ manga: MangaInfo; chapters: ChapterInfo[] }>>
+  loadMangaOfflineFromAbsolutePath(
+    absoluteMangaDir: string
+  ): Promise<ApiResult<{ manga: MangaInfo; chapters: ChapterInfo[] }>>
+  listLocalMangaLibrary(baseSaveDir: string): Promise<LocalMangaEntry[]>
+  listChapterImageFiles(
+    baseSaveDir: string,
+    mangaTitle: string,
+    chapterTitle: string,
+    folderBasename?: string,
+    offlineMangaDirAbsolute?: string
+  ): Promise<ApiResult<{ files: string[] }>>
+  readLocalChapterImage(
+    baseSaveDir: string,
+    mangaTitle: string,
+    chapterTitle: string,
+    fileName: string,
+    folderBasename?: string,
+    offlineMangaDirAbsolute?: string
+  ): Promise<ApiResult<{ dataUrl: string }>>
+  filterChaptersWithLocalImages(
+    baseSaveDir: string,
+    mangaTitle: string,
+    chapters: ChapterInfo[],
+    absoluteMangaDir?: string
+  ): Promise<ApiResult<{ chapters: ChapterInfo[] }>>
+  countLocalChapters(baseSaveDir: string, mangaTitle: string): Promise<number>
+  computeFavoriteChapterSync(
+    baseSaveDir: string,
+    mangaTitle: string,
+    remoteChapters: ChapterInfo[]
+  ): Promise<ApiResult<{ newChapters: ChapterInfo[] }>>
+  findFirstImageInDirectory(dir: string): Promise<ApiResult<{ filePath: string }>>
+  fetchRemoteImageAsDataUrl(imageUrl: string): Promise<ApiResult<{ dataUrl: string }>>
+
+  // ── Archive / CBZ ──────────────────────────────────────────────────────────
+  pickAndLoadCbz(): Promise<ApiResult<{ manga: MangaInfo; chapters: ChapterInfo[] }>>
+  loadCbzFromAbsolutePath(
+    absoluteCbzPath: string
+  ): Promise<ApiResult<{ manga: MangaInfo; chapters: ChapterInfo[] }>>
+  listCbzInDirectory(dir: string): Promise<ApiResult<{ files: string[] }>>
+  releaseCbzTempDir(dir: string): Promise<ApiResult>
+  pickAndLoadArchive(): Promise<ApiResult<{ manga: MangaInfo; chapters: ChapterInfo[] }>>
+  loadArchiveFromAbsolutePath(
+    absolutePath: string
+  ): Promise<ApiResult<{ manga: MangaInfo; chapters: ChapterInfo[] }>>
+  listArchivesInDirectory(dir: string): Promise<ApiResult<{ files: string[] }>>
+
+  // ── Ebook text reader ──────────────────────────────────────────────────────
+  detectEbookContentType(absolutePath: string): Promise<ApiResult<{ contentType: string }>>
+  loadTextEpub(absolutePath: string): Promise<ApiResult<{ spine: { href: string; title?: string }[] }>>
+  readSpineItem(absolutePath: string, spineItemHref: string): Promise<ApiResult<{ html: string }>>
+  loadTextPdf(absolutePath: string): Promise<ApiResult<{ pageCount: number }>>
+  readPdfPage(absolutePath: string, pageIndex: number): Promise<ApiResult<{ dataUrl: string }>>
+  releaseEbook(absolutePath: string): Promise<ApiResult>
+
+  // ── Đóng gói / chuyển đổi ──────────────────────────────────────────────────
+  exportCbz(payload: ExportCbzPayload): Promise<ApiResult<{ files?: string[] }>>
+  estimateCbzSizeSplit(payload: { inputFile: string; parts?: number }): Promise<ApiResult<{ sizeBytes: number }>>
+  exportpdf(payload: ExportPdfPayload): Promise<ApiResult<{ filePath?: string }>>
+  exportPdfFromDir(payload: ExportPdfPayload): Promise<ApiResult<{ filePath?: string }>>
+  combineCbz(payload: { inputFiles: string[]; outputFile: string }): Promise<ApiResult<{ filePath?: string }>>
+  splitCbz(payload: { inputFile: string; parts?: number; maxSizeMb?: number }): Promise<ApiResult<{ files?: string[] }>>
+  checkChapterSubfolders(payload: { mangaDir: string }): Promise<ApiResult<{ hasSubfolders: boolean }>>
+  scanImageFolder(payload: ScanImageFolderPayload): Promise<ApiResult<{ total: number; files?: string[] }>>
+  convertImages(payload: ConvertImagesPayload): Promise<ApiResult<{ converted: number }>>
+  cancelConvertImages(): Promise<ApiResult>
+
+  // ── Đổi tên hàng loạt ──────────────────────────────────────────────────────
+  renameScan(payload: RenamePayload): Promise<ApiResult<{ items: unknown[] }>>
+  renamePreview(payload: RenamePayload): Promise<ApiResult<{ plan: unknown[] }>>
+  renameApply(payload: RenamePayload): Promise<ApiResult<{ applied: number }>>
+  renameUndo(payload: RenamePayload): Promise<ApiResult<{ reverted: number }>>
+  cancelRename(): Promise<ApiResult>
+
+  // ── Hệ thống ───────────────────────────────────────────────────────────────
+  getFileSize(filePath: string): Promise<number>
+  getFolderSize(dir: string): Promise<number>
+  getReadCacheSummary(payload?: { baseSaveDir?: string }): Promise<ApiResult<{ sizeBytes: number; files: number }>>
+  clearReadCache(payload?: { baseSaveDir?: string }): Promise<ApiResult>
+  getAutoBackupPath(): Promise<string>
+  writeAutoBackupFile(jsonText: string): Promise<ApiResult>
+
+  // ── Tài khoản & nội dung member ────────────────────────────────────────────
+  getAuthSession(): Promise<AuthSession | null>
+  loginGoogle(): Promise<ApiResult<{ session: AuthSession }>>
+  logout(): Promise<ApiResult>
+  subscribeAuthSessionInvalidated(cb: (data: { reason?: string }) => void): Unsubscribe
+  fetchCatalogSheet(): Promise<ApiResult<{ rows: Record<string, string>[] }>>
+  fetchCatalog2Sheet(): Promise<ApiResult<{ rows: Record<string, string>[] }>>
+  fetchReviewSheet(): Promise<ApiResult<{ rows: Record<string, string>[] }>>
+  ensureFreeUserCreditsByEmail(payload: { email: string }): Promise<ApiResult<{ remainingTokens: number }>>
+  consumeFreeUserDownloadCredit(payload: {
+    email?: string
+    mangaUrl?: string
+    chapterUrl?: string
+  }): Promise<ApiResult<{ remainingTokens: number }>>
+
+  // ── Cookie site ────────────────────────────────────────────────────────────
+  getCookieStatus(): Promise<CookieStatus>
+  setCookie(siteId: string, cookieValue: string): Promise<ApiResult>
+  deleteCookie(siteId: string): Promise<ApiResult>
+  setCookieSendEnabled(siteId: string, enabled: boolean): Promise<ApiResult>
+  setAuthToken(siteId: string, authToken: string): Promise<ApiResult>
+  deleteAuthToken(siteId: string): Promise<ApiResult>
+  extractCloudflareCookie(
+    targetUrl: string
+  ): Promise<ApiResult<{ cookies: { name: string; value: string }[]; loginDetected?: boolean }>>
+
+  // ── Cập nhật app ───────────────────────────────────────────────────────────
+  checkUpdate(versionJsonUrl?: string): Promise<ApiResult<{ hasUpdate: boolean; info?: UpdateInfo }>>
+  downloadUpdate(downloadInfo: UpdateInfo): Promise<ApiResult<{ filePath: string }>>
+  installUpdate(filePath: string): Promise<ApiResult>
+  subscribeUpdateDownloadProgress(cb: (p: { percent: number }) => void): Unsubscribe
+
+  // ── Plugin JS ──────────────────────────────────────────────────────────────
+  listPlugins(): Promise<PluginInfo[]>
+  importPluginFromFile(): Promise<ApiResult<{ plugin?: PluginInfo; needsConfirm?: boolean; pluginId?: string }>>
+  importPluginFromUrl(url: string): Promise<ApiResult<{ plugin?: PluginInfo; needsConfirm?: boolean; pluginId?: string }>>
+  confirmPluginReplacement(pluginId: string): Promise<ApiResult>
+  enablePlugin(pluginId: string): Promise<ApiResult>
+  disablePlugin(pluginId: string): Promise<ApiResult>
+  deletePlugin(pluginId: string): Promise<ApiResult>
+  updatePlugin(pluginId: string, source: string, sourceUrl?: string): Promise<ApiResult>
+  exportAllPlugins(): Promise<ApiResult<{ filePath: string }>>
+  restorePluginsFromBackup(zipPath: string): Promise<ApiResult<{ restored: number }>>
+  getPluginSource(pluginId: string): Promise<ApiResult<{ source: string }>>
+  analyzeMangaPage(url: string): Promise<ApiResult<{ detected: Record<string, unknown> }>>
+  analyzeChapterPage(chapterUrl: string, baseUrl: string): Promise<ApiResult<{ detected: Record<string, unknown> }>>
+  generatePluginSource(
+    siteInfo: Record<string, unknown>,
+    detected: Record<string, unknown>
+  ): Promise<ApiResult<{ source: string }>>
+  generateAndInstallPlugin(
+    siteInfo: Record<string, unknown>,
+    detected: Record<string, unknown>,
+    customSource?: string
+  ): Promise<ApiResult<{ plugin: PluginInfo }>>
+
+  // ── Kênh push (main → renderer) ────────────────────────────────────────────
+  subscribeMangaLog(cb: (m: LogMessage) => void): Unsubscribe
+  subscribePluginConsole(cb: (m: PluginConsoleMessage) => void): Unsubscribe
+  subscribeDownloadProgress(cb: (p: DownloadProgress) => void): Unsubscribe
+  subscribeStreamingChapterEvent(cb: (e: StreamingChapterEvent) => void): Unsubscribe
+  subscribeExportCbzProgress(cb: (p: StepProgress) => void): Unsubscribe
+  subscribeExportpdfProgress(cb: (p: StepProgress) => void): Unsubscribe
+  subscribeExportPdfFromDirProgress(cb: (p: StepProgress) => void): Unsubscribe
+  subscribeCombineCbzProgress(cb: (p: StepProgress) => void): Unsubscribe
+  subscribeSplitCbzProgress(cb: (p: StepProgress) => void): Unsubscribe
+  subscribeConvertImagesProgress(cb: (p: StepProgress) => void): Unsubscribe
+  subscribeRenameProgress(cb: (p: StepProgress) => void): Unsubscribe
+  subscribeCbzLoadProgress(cb: (p: StepProgress) => void): Unsubscribe
+}

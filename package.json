@@ -24,7 +24,42 @@
     "preview": "vite preview",
     "start": "electron .",
     "icon": "node scripts/build-icon.mjs",
-    "test": "jest"
+    "test": "jest",
+    "dist": "pnpm build && electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.mangacrawler.app",
+    "productName": "Sưu Tầm Ebook Truyện Tranh",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "dist/**/*",
+      "package.json",
+      "!electron/lib/__tests__/**"
+    ],
+    "asarUnpack": [
+      "**/node_modules/sharp/**",
+      "**/node_modules/@img/**",
+      "**/node_modules/@napi-rs/**",
+      "**/node_modules/node-unrar-js/**"
+    ],
+    "win": {
+      "icon": "public/data/icon.png",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "SuuTamEbookTruyenTranh-${version}-portable.${ext}"
+    }
   },
   "dependencies": {
     "@napi-rs/canvas": "^1.0.3",
@@ -62,6 +97,7 @@
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
     "electron": "^33.3.1",
+    "electron-builder": "^26.15.3",
     "fast-check": "^3.23.2",
     "jest": "^29.7.0",
     "typescript": "^5.7.3",

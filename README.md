@@ -25,6 +25,26 @@ pnpm test             # jest — 191 test của backend
 pnpm icon             # sinh lại icon từ public/data/icon.svg
 ```
 
+## Đóng gói bản chạy độc lập
+
+```bash
+pnpm dist             # build + electron-builder → release/SuuTamEbookTruyenTranh-<version>-portable.exe
+```
+
+Config nằm ở field `build` trong [package.json](package.json): target `portable` (một file `.exe`
+tự giải nén vào `%TEMP%`, không cần cài đặt, không cần Node/pnpm trên máy đích). Icon Windows do
+electron-builder tự sinh từ `public/data/icon.png`.
+
+`sharp`, `@img/*`, `@napi-rs/canvas`, `node-unrar-js` được khai trong `asarUnpack` — native `.node`
+không load được từ trong `app.asar`. Nếu thiếu, `tryInstallSharpForWindows`
+([electron/lib/utils/core/checkSharp.js](electron/lib/utils/core/checkSharp.js)) sẽ cố chạy
+`npm install` lúc runtime và thất bại trên máy người dùng.
+
+`productName` chỉ nằm trong `build` (không phải field top-level), nên `app.getName()` vẫn trả về
+`name` = `manga-crawler`. Bản đóng gói và bản dev **dùng chung** `userData`
+(`%APPDATA%\manga-crawler`): settings, `read-chapters.json`, plugin đã import đều thấy nhau. Muốn
+tách thì thêm `"productName"` ở cấp cao nhất của package.json.
+
 ## Icon
 
 Nguồn duy nhất là [public/data/icon.svg](public/data/icon.svg) — sửa file đó rồi chạy `pnpm icon`,

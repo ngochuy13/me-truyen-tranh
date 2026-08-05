@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-07-27T14:25:32.905Z",
+  "timestamp": "2026-08-05T13:10:08.910Z",
   "summary": {
     "total": 2,
     "passed": 1,
@@ -27,8 +27,8 @@
           "step": "findFiles",
           "success": true,
           "filesFound": 53,
-          "mangaDir": "/var/folders/cz/9r3_k4f50tddwx_zkkw49hcw0000gn/T/resume-integration-test/One Piece",
-          "chapterDir": "/var/folders/cz/9r3_k4f50tddwx_zkkw49hcw0000gn/T/resume-integration-test/One Piece/Chap 001"
+          "mangaDir": "C:\\Users\\HUY\\AppData\\Local\\Temp\\resume-integration-test\\One Piece",
+          "chapterDir": "C:\\Users\\HUY\\AppData\\Local\\Temp\\resume-integration-test\\One Piece\\Chap 001"
         },
         {
           "step": "verifyDbAfterFirst",

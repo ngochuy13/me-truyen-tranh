@@ -25,11 +25,13 @@
     "start": "electron .",
     "icon": "node scripts/build-icon.mjs",
     "test": "jest",
-    "dist": "pnpm build && electron-builder --win portable"
+    "dist": "pnpm build && electron-builder --win portable",
+    "dist:mac": "pnpm build && CSC_IDENTITY_AUTO_DISCOVERY=false electron-builder --mac dmg --arm64 -c.productName=\"Manga Crawler\""
   },
   "build": {
     "appId": "com.mangacrawler.app",
     "productName": "Sưu Tầm Ebook Truyện Tranh",
+    "afterPack": "scripts/sign-mac-adhoc.cjs",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -46,6 +48,13 @@
       "**/node_modules/@napi-rs/**",
       "**/node_modules/node-unrar-js/**"
     ],
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.utilities",
+      "extendInfo": {
+        "CFBundleDisplayName": "Sưu Tầm Ebook Truyện Tranh"
+      }
+    },
     "win": {
       "icon": "public/data/icon.png",
       "target": [
@@ -92,6 +101,7 @@
     "@napi-rs/canvas-win32-x64-msvc": "^1.0.0"
   },
   "devDependencies": {
+    "@electron/osx-sign": "1.3.3",
     "@types/react": "^19.0.7",
     "@types/react-dom": "^19.0.3",
     "@vitejs/plugin-react": "^4.3.4",

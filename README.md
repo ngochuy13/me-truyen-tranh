@@ -29,11 +29,25 @@ pnpm icon             # sinh lại icon từ public/data/icon.svg
 
 ```bash
 pnpm dist             # build + electron-builder → release/SuuTamEbookTruyenTranh-<version>-portable.exe
+pnpm dist:mac         # build + electron-builder → release/Manga Crawler-<version>-arm64.dmg
 ```
 
 Config nằm ở field `build` trong [package.json](package.json): target `portable` (một file `.exe`
 tự giải nén vào `%TEMP%`, không cần cài đặt, không cần Node/pnpm trên máy đích). Icon Windows do
 electron-builder tự sinh từ `public/data/icon.png`.
+
+### macOS
+
+`dist:mac` phải override `productName` thành `"Manga Crawler"` (ASCII). electron-builder đặt tên
+các helper app theo `productName`, mà bundle có dấu tiếng Việt thì Chromium không spawn được helper
+process → browser process trap `SIGTRAP` ngay khi khởi động, trước cả `app.whenReady()`, không log
+gì cả. Tên tiếng Việt vẫn giữ ở `CFBundleDisplayName` nên Finder hiển thị đúng. electron-builder
+không hỗ trợ `mac.productName` nên phải override bằng cờ `-c.` trong script.
+
+Máy build không có Developer ID thì electron-builder bỏ qua ký, mà bundle chưa ký lại sau khi bị sửa
+sẽ không chạy trên Apple Silicon. Hook `afterPack`
+([scripts/sign-mac-adhoc.cjs](scripts/sign-mac-adhoc.cjs)) ký ad-hoc bù vào — không ký tay bằng
+`codesign --deep` vì lệnh đó xoá sạch entitlements của Electron.
 
 `sharp`, `@img/*`, `@napi-rs/canvas`, `node-unrar-js` được khai trong `asarUnpack` — native `.node`
 không load được từ trong `app.asar`. Nếu thiếu, `tryInstallSharpForWindows`

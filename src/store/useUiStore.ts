@@ -3,6 +3,7 @@ import { create } from 'zustand'
 export type ScreenId =
   | 'download'
   | 'latest'
+  | 'read'
   | 'library'
   | 'package'
   | 'duplicates'

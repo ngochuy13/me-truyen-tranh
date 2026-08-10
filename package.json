@@ -1,7 +1,7 @@
 {
   "name": "manga-crawler",
   "version": "3.0.14",
-  "description": "Sưu Tầm Ebook Truyện Tranh — tải truyện tranh",
+  "description": "Mê Truyện Tranh — tải truyện tranh",
   "main": "electron/main.js",
   "supportedArchitectures": {
     "os": [
@@ -30,7 +30,7 @@
   },
   "build": {
     "appId": "com.mangacrawler.app",
-    "productName": "Sưu Tầm Ebook Truyện Tranh",
+    "productName": "Mê Truyện Tranh",
     "afterPack": "scripts/sign-mac-adhoc.cjs",
     "directories": {
       "output": "release",
@@ -52,7 +52,7 @@
       "icon": "build/icon.icns",
       "category": "public.app-category.utilities",
       "extendInfo": {
-        "CFBundleDisplayName": "Sưu Tầm Ebook Truyện Tranh"
+        "CFBundleDisplayName": "Mê Truyện Tranh"
       }
     },
     "win": {
@@ -67,7 +67,7 @@
       ]
     },
     "portable": {
-      "artifactName": "SuuTamEbookTruyenTranh-${version}-portable.${ext}"
+      "artifactName": "MeTruyenTranh-${version}-portable.${ext}"
     }
   },
   "dependencies": {

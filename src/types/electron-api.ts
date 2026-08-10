@@ -243,6 +243,8 @@ export interface ElectronAPI {
   getFolderSize(dir: string): Promise<{ bytes: number; files: number; error?: string }>
   getReadCacheSummary(payload?: { hiddenAbsolutePaths?: string[] }): Promise<ApiResult<{ bytes: number }>>
   clearReadCache(payload?: { hiddenAbsolutePaths?: string[] }): Promise<ApiResult>
+  /** Thư mục cache của tab Đọc online (`<userData>/online-read-cache`). */
+  getOnlineReadCacheDir(): Promise<ApiResult<{ dir: string }>>
   getAutoBackupPath(): Promise<string>
   writeAutoBackupFile(jsonText: string): Promise<ApiResult>
 

@@ -1,4 +1,4 @@
-# Sưu Tầm Ebook Truyện Tranh (Manga Crawler) 3.0.14
+# Mê Truyện Tranh (Manga Crawler) 3.0.14
 
 App desktop Electron tải truyện tranh từ 61 site, đóng gói CBZ/PDF và đọc offline.
 

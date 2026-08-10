@@ -13,7 +13,7 @@ export function TitleBar() {
     <header className={styles.bar}>
       <div className={styles.brand}>
         <img className={styles.logo} src="./data/icon.png" alt="" />
-        Sưu Tầm Ebook Truyện Tranh
+        Mê Truyện Tranh
         <span className={styles.version}>3.0.14</span>
       </div>
       <div className={styles.spacer} />

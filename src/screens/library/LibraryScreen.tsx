@@ -7,17 +7,10 @@ import { ScreenHeader } from '@/components/layout/ScreenHeader'
 import { useLibraryStore } from '@/store/useLibraryStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import type { ChapterInfo } from '@/types/domain'
+import { formatReadAt } from '@/utils/format'
 import screen from '../Screen.module.css'
 import styles from './LibraryScreen.module.css'
 import { Reader } from './Reader'
-
-/** `2026-08-05T19:45:00Z` → `05/08 19:45`; chuỗi hỏng thì thôi không hiện. */
-function formatReadAt(iso: string): string {
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
 
 export function LibraryScreen() {
   const baseSaveDir = useSettingsStore((s) => s.baseSaveDir)

@@ -131,6 +131,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getFolderSize: (dir) => ipcRenderer.invoke('fs:getFolderSize', dir),
   getReadCacheSummary: (payload) => ipcRenderer.invoke('cache:getSummary', payload),
   clearReadCache: (payload) => ipcRenderer.invoke('cache:clear', payload),
+  /** Thư mục cache của tab Đọc online — dùng làm baseSaveDir khi tải để đọc. */
+  getOnlineReadCacheDir: () => ipcRenderer.invoke('onlineRead:getCacheDir'),
   openPath: (targetPath) => ipcRenderer.invoke('shell:openPath', targetPath),
   downloadChapter: (payload) => ipcRenderer.invoke('manga:downloadChapter', payload),
   abortDownload: () => ipcRenderer.send('manga:abortDownload'),

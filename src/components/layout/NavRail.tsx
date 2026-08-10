@@ -12,6 +12,7 @@ interface NavEntry {
 const ENTRIES: NavEntry[] = [
   { id: 'download', icon: 'download', label: 'Tải truyện' },
   { id: 'latest', icon: 'auto_awesome', label: 'Mới cập nhật' },
+  { id: 'read', icon: 'menu_book', label: 'Đọc online' },
   { id: 'library', icon: 'auto_stories', label: 'Thư viện' },
   { id: 'package', icon: 'inventory_2', label: 'Đóng gói' },
   { id: 'duplicates', icon: 'content_copy', label: 'Ảnh trùng' },

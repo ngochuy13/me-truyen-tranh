@@ -1,5 +1,10 @@
 import type { ChapterInfo } from '@/types/domain'
 
+/** Khoá định danh một chương: chương offline thường không còn `url`, phải rơi về tiêu đề. */
+export function chapterKey(chapter: ChapterInfo): string {
+  return chapter.url || chapter.title
+}
+
 /** Số đứng sau từ khoá chương — ưu tiên hơn số bất kỳ để "Vol.2 Chương 15" ra 15 chứ không phải 2. */
 const KEYED_NUMBER = /(?:ch[uươ]{0,2}ng|chapter|chap|ch|c)[\s._:-]*(\d+(?:[.,]\d+)?)/i
 const ANY_NUMBER = /(\d+(?:[.,]\d+)?)/

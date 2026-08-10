@@ -2455,12 +2455,17 @@ function registerIpcHandlers() {
   });
 
   const { getReadCacheSummary, clearReadCache } = require('./lib/utils/cache/readCacheSummary');
+  const {
+    onlineReadCacheRoot,
+    ensureOnlineReadCacheRoot,
+  } = require('./lib/utils/cache/onlineReadCache');
 
   ipcMain.handle('cache:getSummary', async (_event, { hiddenAbsolutePaths } = {}) => {
     try {
       const summary = await getReadCacheSummary({
         hiddenAbsolutePaths,
         tempRoot: getCbzTempRoot(),
+        extraRoots: [onlineReadCacheRoot(app.getPath('userData'))],
       });
       return { ok: true, ...summary };
     } catch (e) {
@@ -2473,8 +2478,21 @@ function registerIpcHandlers() {
       await clearReadCache({
         hiddenAbsolutePaths,
         tempRoot: getCbzTempRoot(),
+        extraRoots: [onlineReadCacheRoot(app.getPath('userData'))],
       });
       return { ok: true };
+    } catch (e) {
+      return { ok: false, error: String(e?.message || e) };
+    }
+  });
+
+  /**
+   * Tab "Đọc online" dùng thư mục này làm `baseSaveDir` khi gọi
+   * `manga:downloadChapter` → ảnh nằm trong cache app, không đụng thư mục lưu.
+   */
+  ipcMain.handle('onlineRead:getCacheDir', () => {
+    try {
+      return { ok: true, dir: ensureOnlineReadCacheRoot(app.getPath('userData')) };
     } catch (e) {
       return { ok: false, error: String(e?.message || e) };
     }

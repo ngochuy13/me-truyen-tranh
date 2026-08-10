@@ -10,6 +10,7 @@ import { LatestUpdatesScreen } from '@/screens/latest/LatestUpdatesScreen'
 import { LibraryScreen } from '@/screens/library/LibraryScreen'
 import { PackageScreen } from '@/screens/package/PackageScreen'
 import { PluginsScreen } from '@/screens/plugins/PluginsScreen'
+import { OnlineReadScreen } from '@/screens/read/OnlineReadScreen'
 import { SettingsScreen } from '@/screens/settings/SettingsScreen'
 import { useUiStore, type ScreenId } from '@/store/useUiStore'
 import styles from './App.module.css'
@@ -17,6 +18,7 @@ import styles from './App.module.css'
 const SCREENS: Record<ScreenId, ComponentType> = {
   download: DownloadScreen,
   latest: LatestUpdatesScreen,
+  read: OnlineReadScreen,
   library: LibraryScreen,
   package: PackageScreen,
   duplicates: DuplicatesScreen,

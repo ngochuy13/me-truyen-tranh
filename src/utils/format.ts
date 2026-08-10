@@ -5,6 +5,14 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`
 }
 
+/** `2026-08-05T19:45:00Z` → `05/08 19:45`; chuỗi hỏng thì trả rỗng để chỗ gọi khỏi hiện. */
+export function formatReadAt(iso: string): string {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 export function formatTime(t: number): string {
   const d = new Date(t)
   const pad = (n: number) => String(n).padStart(2, '0')

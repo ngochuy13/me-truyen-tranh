@@ -17,7 +17,7 @@
 
 ## 1. Tóm tắt
 
-Ứng dụng desktop (Electron) tên **"Sưu Tầm Ebook Truyện Tranh"**: tải truyện tranh từ **61 website**,
+Ứng dụng desktop (Electron) tên **"Mê Truyện Tranh"**: tải truyện tranh từ **61 website**,
 lưu thành thư mục ảnh, đóng gói CBZ/PDF, đọc offline trong app, và quản lý thư viện local
 (đổi tên hàng loạt, quét ảnh trùng, gộp/tách CBZ).
 

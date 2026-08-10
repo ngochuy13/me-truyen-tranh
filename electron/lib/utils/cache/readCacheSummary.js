@@ -54,8 +54,15 @@ function httpCacheSizeBytes() {
   });
 }
 
+/** Bỏ chuỗi rỗng để `extraRoots` truyền vào thoải mái mà không cần lọc ở caller. */
+function normalizeRoots(roots) {
+  if (!Array.isArray(roots)) return [];
+  return roots.map((r) => String(r || '').trim()).filter(Boolean);
+}
+
 /**
- * @param {{ hiddenAbsolutePaths?: string[], tempRoot?: string }} opts
+ * @param {{ hiddenAbsolutePaths?: string[], tempRoot?: string, extraRoots?: string[] }} opts
+ *   `extraRoots` — cache do app tự quản (vd. online-read-cache), tính chung vào tổng.
  */
 async function getReadCacheSummary(opts = {}) {
   const hidden = Array.isArray(opts.hiddenAbsolutePaths) ? opts.hiddenAbsolutePaths : [];
@@ -72,17 +79,22 @@ async function getReadCacheSummary(opts = {}) {
   const httpCacheBytes = await httpCacheSizeBytes();
   const tempRoot = String(opts.tempRoot || '').trim();
   const tempBytes = tempRoot ? await folderSizeBytes(tempRoot) : 0;
+  let extraBytes = 0;
+  for (const root of normalizeRoots(opts.extraRoots)) {
+    extraBytes += await folderSizeBytes(root);
+  }
   return {
-    bytes: hiddenBytes + httpCacheBytes + tempBytes,
+    bytes: hiddenBytes + httpCacheBytes + tempBytes + extraBytes,
     hiddenCount,
     hiddenBytes,
     httpCacheBytes,
     tempBytes,
+    extraBytes,
   };
 }
 
 /**
- * @param {{ hiddenAbsolutePaths?: string[], tempRoot?: string }} opts
+ * @param {{ hiddenAbsolutePaths?: string[], tempRoot?: string, extraRoots?: string[] }} opts
  */
 async function clearReadCache(opts = {}) {
   const hidden = Array.isArray(opts.hiddenAbsolutePaths) ? opts.hiddenAbsolutePaths : [];
@@ -103,10 +115,10 @@ async function clearReadCache(opts = {}) {
     }
   });
   const tempRoot = String(opts.tempRoot || '').trim();
-  if (tempRoot) {
+  for (const root of [tempRoot, ...normalizeRoots(opts.extraRoots)].filter(Boolean)) {
     try {
-      await fs.promises.rm(tempRoot, { recursive: true, force: true });
-      await fs.promises.mkdir(tempRoot, { recursive: true });
+      await fs.promises.rm(root, { recursive: true, force: true });
+      await fs.promises.mkdir(root, { recursive: true });
     } catch {
       /* best-effort */
     }

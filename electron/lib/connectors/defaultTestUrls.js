@@ -24,7 +24,7 @@ const DEFAULT_TEST_URLS = {
   hangtruyen: 'https://www.hangtruyen.online/truyen-tranh/xuyen-thanh-tieu-muoi-cua-dai-lao-giau-mat',
   idotoshi: 'https://www.idotoshi.net/truyen-tranh/hoa-than-thanh-meo',
   kingofshojo: 'https://kingofshojo.com/manga/i-got-engaged-to-the-blind-duke/',
-  luottruyen: 'https://luottruyen12.com/truyen-tranh/dai-quan-gia-la-ma-hoang-2844',
+  luottruyen: 'https://luottruyen16.com/truyen-tranh/dai-quan-gia-la-ma-hoang-2844',
   luutrucuawibu: 'https://luutrucuawibu.blogspot.com/2026/01/one-punch-man-web-comic.html',
   mangaball: 'https://mangaball.net/title-detail/07c972f1-794b-4910-a996-19d591539411-6a4c7bb43f8c60610ae5c672/',
   mangadex: 'https://mangadex.org/title/45d563b6-b416-4ab3-b371-cad254b49d35/yokohamasen-doppelganger?tab=chapters',

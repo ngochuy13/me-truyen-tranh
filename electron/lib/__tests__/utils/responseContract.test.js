@@ -13,10 +13,10 @@ const os = require('os');
 const archiver = require('archiver');
 const fc = require('fast-check');
 
-const { loadZipFromFilePath } = require('./loadZipForOfflineRead');
+const { loadZipFromFilePath } = require('../../loaders/loadZipForOfflineRead');
 const { loadEpubFromFilePath } = require('../../loaders/loadEpubForOfflineRead');
-const { loadPdfFromFilePath } = require('./loadPdfForOfflineRead');
-const { loadRarFromFilePath } = require('./loadRarForOfflineRead');
+const { loadPdfFromFilePath } = require('../../loaders/loadPdfForOfflineRead');
+const { loadRarFromFilePath } = require('../../loaders/loadRarForOfflineRead');
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 

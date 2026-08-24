@@ -10,6 +10,7 @@ import { usePackageStore } from '@/store/usePackageStore'
 import { useSettingsStore } from '@/store/useSettingsStore'
 import type { ApiResult } from '@/types/domain'
 import screen from '../Screen.module.css'
+import { RenamePanel } from './RenamePanel'
 import styles from './PackageScreen.module.css'
 
 const api = () => getApi()
@@ -31,6 +32,7 @@ export function PackageScreen() {
   const pdfProgress = useStepProgress(api().subscribeExportPdfFromDirProgress)
   const combineProgress = useStepProgress(api().subscribeCombineCbzProgress)
   const splitProgress = useStepProgress(api().subscribeSplitCbzProgress)
+  const renameProgress = useStepProgress(api().subscribeRenameProgress)
 
   useEffect(() => {
     void ensureLoaded(baseSaveDir)
@@ -171,6 +173,8 @@ export function PackageScreen() {
               />
             )}
           </section>
+
+          <RenamePanel progress={renameProgress} />
         </div>
       </div>
     </div>

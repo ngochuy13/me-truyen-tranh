@@ -84,6 +84,40 @@ export interface RenamePayload {
   [key: string]: unknown
 }
 
+/** Một phép đổi tên do backend lập kế hoạch (electron/lib/utils/rename). */
+export interface RenameOp {
+  fromAbs: string
+  toAbs: string
+  fromRel: string
+  toRel: string
+  kind: 'folder' | 'file' | string
+  opType?: 'delete'
+}
+
+/** Một mục bị backend chặn đổi tên kèm lý do. */
+export interface RenameBlocked {
+  fromRel: string
+  reason: string
+}
+
+/** Kết quả renamePreview / renameScan. */
+export interface RenamePreviewResult {
+  ok: boolean
+  ops: RenameOp[]
+  unchangedCount: number
+  blocked: RenameBlocked[]
+  error?: string
+}
+
+/** Kết quả renameApply / renameUndo. */
+export interface RenameApplyResult {
+  ok: boolean
+  renamed: number
+  cancelled: boolean
+  undoOps: RenameOp[]
+  error?: string
+}
+
 export interface ElectronAPI {
   // ── Cửa sổ (frame: false → title bar tự vẽ) ───────────────────────────────
   minimize(): void
@@ -231,10 +265,10 @@ export interface ElectronAPI {
   cancelConvertImages(): Promise<ApiResult>
 
   // ── Đổi tên hàng loạt ──────────────────────────────────────────────────────
-  renameScan(payload: RenamePayload): Promise<ApiResult<{ items: unknown[] }>>
-  renamePreview(payload: RenamePayload): Promise<ApiResult<{ plan: unknown[] }>>
-  renameApply(payload: RenamePayload): Promise<ApiResult<{ applied: number }>>
-  renameUndo(payload: RenamePayload): Promise<ApiResult<{ reverted: number }>>
+  renameScan(payload: RenamePayload): Promise<ApiResult<RenamePreviewResult>>
+  renamePreview(payload: RenamePayload): Promise<ApiResult<RenamePreviewResult>>
+  renameApply(payload: { ops: RenameOp[] }): Promise<ApiResult<RenameApplyResult>>
+  renameUndo(payload: { undoOps: RenameOp[] }): Promise<ApiResult<RenameApplyResult>>
   cancelRename(): Promise<ApiResult>
 
   // ── Hệ thống ───────────────────────────────────────────────────────────────

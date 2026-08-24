@@ -1,14 +1,14 @@
 /**
  * Unit tests for CMangaX Service
- * Site: cmangax16.com
- * Test URL: https://cmangax16.com/album/dai-quan-gia-la-ma-hoang-4104
+ * Site: cmangax18.com
+ * Test URL: https://cmangax18.com/album/dai-quan-gia-la-ma-hoang-4104
  */
 const { DOMAIN, LABEL, load, downloadChapter } = require('../../../services/cmangaxService');
 
 describe('CMangaX Service', () => {
   describe('Module exports', () => {
     test('should export DOMAIN constant', () => {
-      expect(DOMAIN).toBe('https://cmangax16.com/');
+      expect(DOMAIN).toBe('https://cmangax18.com/');
     });
 
     test('should export LABEL constant', () => {
@@ -140,7 +140,7 @@ describe('CMangaX Service', () => {
     });
 
     test('should have correct domain configuration', () => {
-      expect(DOMAIN).toBe('https://cmangax16.com/');
+      expect(DOMAIN).toBe('https://cmangax18.com/');
       expect(LABEL).toBe('CMangaX');
     });
 

@@ -12,7 +12,7 @@ const LABEL = 'LuotTruyen';
 module.exports = {
   id: 'luottruyen',
   label: LABEL,
-  domain: 'https://luottruyen12.com/', // default domain for display; actual requests use URL's domain
+  domain: 'https://luottruyen16.com/', // default domain for display; actual requests use URL's domain
   hostIncludes: ['luottruyen'],
   requiresCookie: true,
   icon: getIconPath('luottruyen'),
@@ -22,7 +22,7 @@ module.exports = {
   supportsApiFetch: false,
 
   async testConnection(activeDomain) {
-    const base = activeDomain || 'https://luottruyen12.com';
+    const base = activeDomain || 'https://luottruyen16.com';
     const url = `${base.replace(/\/$/, '')}/truyen-tranh/dai-quan-gia-la-ma-hoang-2844`;
     const res = await service.load(url);
     if (res && res.ok) {

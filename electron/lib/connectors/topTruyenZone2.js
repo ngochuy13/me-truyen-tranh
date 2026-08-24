@@ -10,7 +10,7 @@ const LABEL = 'TopTruyenZone2';
 module.exports = {
   id: 'toptruyenzone2',
   label: LABEL,
-  domain: 'https://www.toptruyenzone9.com/',
+  domain: 'https://www.toptruyenzone10.com/',
   hostIncludes: ['toptruyenzone'],
   icon: getIconPath('toptruyenzone2'),
   imageReferer: TOPTRUYENZONE2_IMAGE_REFERER,

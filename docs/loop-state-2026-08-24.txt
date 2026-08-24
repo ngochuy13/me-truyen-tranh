@@ -1,0 +1,9 @@
+domain | trạng thái | ghi chú
+toptruyenzone9.com | dead | → thay bằng 10
+toptruyenzone10.com | alive | đã cập nhật domain/referer trong code
+toptruyentv8.pro | alive | alias 301 → zone10, cover sẵn
+luottruyen12.com | dead | → thay bằng 16
+luottruyen16.com | alive | đã cập nhật domain/referer/testUrl trong code (cần cookie đọc chapter)
+cmangax17.com | alive (301→18) | redirect tới 18
+cmangax18.com | alive | đã cập nhật domain/referer trong code
+truyentuoitho.com | trying | curl/browser timeout; search index còn bài, tick sau thử lại

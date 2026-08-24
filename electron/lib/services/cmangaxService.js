@@ -20,7 +20,7 @@ const {
   fetchHtml,
 } = require('../utils/connector/htmlConnectorUtils');
 
-const DOMAIN = 'https://cmangax17.com/';
+const DOMAIN = 'https://cmangax18.com/';
 const LABEL = 'CMangaX';
 
 // Basic selectors (not used due to API-based approach)

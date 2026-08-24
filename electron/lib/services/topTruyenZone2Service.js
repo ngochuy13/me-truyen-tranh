@@ -14,7 +14,7 @@ const { HtmlConnectorService } = require('../base/HtmlConnectorService');
 const { fetchHtml, getFileExt, resolveUrl, USER_AGENT_JSOUP } = require('../utils/connector/htmlConnectorUtils');
 const logger = require('../utils/core/logger').createLogger('TopTruyenZone2Service');
 
-const DOMAIN = 'https://www.toptruyenzone9.com/';
+const DOMAIN = 'https://www.toptruyenzone10.com/';
 const ORIGIN_BASE = DOMAIN.replace(/\/$/, '');
 const LABEL = 'TopTruyenZone2';
 

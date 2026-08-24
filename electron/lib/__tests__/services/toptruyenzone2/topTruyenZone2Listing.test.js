@@ -11,16 +11,16 @@ const {
 
 describe('TopTruyenZone2 latest listing', () => {
   test('buildTopTruyenZone2ListingUrl returns correct URL', () => {
-    expect(buildTopTruyenZone2ListingUrl(1)).toBe('https://www.toptruyenzone9.com/');
-    expect(buildTopTruyenZone2ListingUrl(3)).toBe('https://www.toptruyenzone9.com/?page=3');
+    expect(buildTopTruyenZone2ListingUrl(1)).toBe('https://www.toptruyenzone10.com/');
+    expect(buildTopTruyenZone2ListingUrl(3)).toBe('https://www.toptruyenzone10.com/?page=3');
   });
 
   test('buildTopTruyenZone2SearchUrl', () => {
     expect(buildTopTruyenZone2SearchUrl('naruto', 1)).toBe(
-      'https://www.toptruyenzone9.com/tim-truyen?keyword=naruto',
+      'https://www.toptruyenzone10.com/tim-truyen?keyword=naruto',
     );
     expect(buildTopTruyenZone2SearchUrl('naruto', 2)).toBe(
-      'https://www.toptruyenzone9.com/tim-truyen?keyword=naruto&page=2',
+      'https://www.toptruyenzone10.com/tim-truyen?keyword=naruto&page=2',
     );
   });
 

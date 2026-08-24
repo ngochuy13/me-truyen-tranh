@@ -7,7 +7,7 @@ const LABEL = 'CMangaX';
 module.exports = {
   id: 'cmangax',
   label: LABEL,
-  domain: 'https://cmangax17.com/',
+  domain: 'https://cmangax18.com/',
   /** Khớp cmangax*.com (cmangax16, cmangax17, ...) */
   hostIncludes: ['cmangax'],
   icon: getIconPath('cmangax'),

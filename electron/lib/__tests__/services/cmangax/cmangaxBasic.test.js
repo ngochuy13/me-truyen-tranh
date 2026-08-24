@@ -14,7 +14,7 @@ const { extractAlbumId, extractChapterId, getOrigin } = cmangaxService;
 describe('CMangaX Basic Tests', () => {
   describe('Module Structure', () => {
     test('should export required constants', () => {
-      expect(cmangaxService.DOMAIN).toBe('https://cmangax16.com/');
+      expect(cmangaxService.DOMAIN).toBe('https://cmangax18.com/');
       expect(cmangaxService.LABEL).toBe('CMangaX');
     });
 
@@ -165,7 +165,7 @@ describe('CMangaX Basic Tests', () => {
       ];
 
       invalidUrls.forEach(url => {
-        expect(getOrigin(url)).toBe('https://cmangax16.com/');
+        expect(getOrigin(url)).toBe('https://cmangax18.com/');
       });
       
       // Note: URLs with invalid protocols may parse differently
@@ -273,7 +273,7 @@ describe('CMangaX Basic Tests', () => {
 
     test('should support session management', () => {
       // CMangaX maintains session cookies for API access
-      expect(cmangaxService.DOMAIN).toBe('https://cmangax16.com/');
+      expect(cmangaxService.DOMAIN).toBe('https://cmangax18.com/');
     });
   });
 

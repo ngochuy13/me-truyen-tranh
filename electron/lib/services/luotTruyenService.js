@@ -8,7 +8,7 @@ const { HtmlConnectorService } = require('../base/HtmlConnectorService');
 const { USER_AGENT_JSOUP, resolveUrl } = require('../utils/connector/htmlConnectorUtils');
 const cookieManager = require('../utils/storage/cookieManager');
 
-const DOMAIN = 'https://luottruyen12.com/'; // fallback default, overridden at runtime by URL
+const DOMAIN = 'https://luottruyen16.com/'; // fallback default, overridden at runtime by URL
 const LABEL = 'LuotTruyen';
 
 // Session state for cookie management

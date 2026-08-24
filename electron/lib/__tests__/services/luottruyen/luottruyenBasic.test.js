@@ -16,7 +16,7 @@ describe('LuotTruyen - Basic Tests', () => {
     });
 
     test('should have correct domain', () => {
-      expect(luottruyenConnector.domain).toBe('https://luottruyen5.com/');
+      expect(luottruyenConnector.domain).toBe('https://luottruyen16.com/');
     });
 
     test('should have correct ID', () => {
@@ -112,7 +112,7 @@ describe('LuotTruyen - Basic Tests', () => {
     });
 
     test('should export DOMAIN constant', () => {
-      expect(luottruyenService.DOMAIN).toBe('https://luottruyen5.com/');
+      expect(luottruyenService.DOMAIN).toBe('https://luottruyen16.com/');
     });
 
     test('should export LABEL constant', () => {
@@ -173,7 +173,7 @@ describe('LuotTruyen - Basic Tests', () => {
 
   describe('Domain Variations', () => {
     test('should support luottruyen5.com', () => {
-      expect(luottruyenConnector.domain).toBe('https://luottruyen5.com/');
+      expect(luottruyenConnector.domain).toBe('https://luottruyen16.com/');
     });
 
     test('should detect various luottruyen domains', () => {

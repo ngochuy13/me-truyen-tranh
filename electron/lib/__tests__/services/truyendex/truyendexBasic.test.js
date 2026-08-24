@@ -8,11 +8,13 @@ const truyendexService = require('../../../services/truyendexService');
 
 describe('Truyendex - Basic Tests', () => {
   describe('Connector Registration', () => {
-    test('should be registered in connector list', () => {
+    test('should be registered in REGISTRY (hidden from public list)', () => {
+      // truyendex is intentionally excluded from listConnectors() output via
+      // HIDDEN_CONNECTOR_IDS (proxy site), but must still resolve via require.
       const connectors = listConnectors();
-      const truyendex = connectors.find((c) => c.id === 'truyendex');
-      expect(truyendex).toBeDefined();
-      expect(truyendex.label).toBe('Truyendex');
+      expect(connectors.find((c) => c.id === 'truyendex')).toBeUndefined();
+      expect(truyendexConnector.id).toBe('truyendex');
+      expect(truyendexConnector.label).toBe('Truyendex');
     });
 
     test('should have correct domain', () => {

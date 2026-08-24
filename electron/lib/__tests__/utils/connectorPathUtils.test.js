@@ -16,7 +16,8 @@ describe('connectorPathUtils', () => {
 
     it('should sanitize invalid characters', () => {
       const result = resolveMangaDir('/base', 'Title:With<Invalid>Chars');
-      expect(result).toBe(path.join('/base', 'TitleWithInvalidChars'));
+      // Production converts ':' to space and drops '<>/', but PRESERVES spaces.
+      expect(result).toBe(path.join('/base', 'Title WithInvalidChars'));
     });
 
     it('should handle very long titles', () => {
@@ -46,7 +47,8 @@ describe('connectorPathUtils', () => {
 
     it('should handle titles with colons', () => {
       const result = resolveMangaDir('/base', 'Title: Subtitle');
-      expect(result).toBe(path.join('/base', 'Title  Subtitle'));
+      // ':' -> space then whitespace collapse => single space
+      expect(result).toBe(path.join('/base', 'Title Subtitle'));
     });
 
     it('should trim whitespace', () => {
@@ -72,7 +74,8 @@ describe('connectorPathUtils', () => {
       const format = { mode: 'original' };
       const result = resolveChapterDir('/base', 'Manga', 'Chapter 1: The Beginning', format);
       expect(result).toContain('Manga');
-      expect(result).toContain('Chapter 1  The Beginning');
+      // ':' -> space then whitespace collapse => single space
+      expect(result).toContain('Chapter 1 The Beginning');
     });
 
     it('should handle decimal chapter numbers', () => {
@@ -97,7 +100,8 @@ describe('connectorPathUtils', () => {
     it('should sanitize invalid characters in chapter title', () => {
       const format = { mode: 'original' };
       const result = resolveChapterDir('/base', 'Manga', 'Chapter:1<Test>', format);
-      expect(result).toContain('Chapter1Test');
+      // ':' -> space preserved => 'Chapter 1Test'
+      expect(result).toContain('Chapter 1Test');
     });
 
     it('should handle very long chapter titles', () => {

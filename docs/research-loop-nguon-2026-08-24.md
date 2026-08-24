@@ -26,3 +26,21 @@ Chu kỳ: bảo trì domain cho các site "nợ" có số đuôi đổi liên t�
 
 ## Ghi chú
 - `responseContract.test.js` và các test functional/integration mạng (luottruyenFunctional, cmangaxFunctional) vốn đã fail vì thiếu module `loadZipForOfflineRead` / fetch mạng không ổn định trong sandbox — không liên quan thay đổi domain.
+
+## Bổ sung tick 2
+
+### truyensieuhay.com → LOẠI (paywall — đa số chương VIP trả phí)
+- Live (HTTP 200, listing 159KB, engine ASP.NET WebForms — có `__VIEWSTATE`, dùng `Services.asmx/*`).
+- Truyện thật, chapter 1-5 free (`isVip:false`, price 200), nhưng chapter 6+ đều `isVip:true` price 300 — hệ thống **khoá VIP trả tiền** (`openChapVip`, `enabletudongmoikhoa`).
+- Ảnh chapter nạp động qua JS/API, không có trong HTML tĩnh (chỉ thấy placeholder tro-ly.png). App tải chữ/ảnh tự do → không hợp.
+- ⇒ LOẠI: paywall + engine ASP.NET phức tạp, không chứng minh được ảnh tải miễn phí.
+
+### khotruyenpro.com → CHỞ
+- HTTP 403 "Just a moment..." = Cloudflare challenge. Chưa probe được. Tick sau: thử browser nếu cần.
+
+### nettruyen.us.com → nghi chết / chặn
+- HTTP 000 từ host này. Là clone NetTruyen; nếu cần thì theo dõi.
+
+## Trạng thái site nợ bổ sung (tick 2)
+- minotruyenv5.xyz CHẾT, nhưng extraDomain minotruyenv7.xyz SỐNG (manga thật OK) → không cần sửa.
+- nettruyenviet10, manhwatv6, foxtruyen2, comicvn19, toptruyentranh.org, moetruyen.net đều SỐNG (HTTP 200, body >35KB).

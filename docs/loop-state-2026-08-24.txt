@@ -7,3 +7,7 @@ luottruyen16.com | alive | đã cập nhật domain/referer/testUrl trong code (
 cmangax17.com | alive (301→18) | redirect tới 18
 cmangax18.com | alive | đã cập nhật domain/referer trong code
 truyentuoitho.com | trying | curl/browser timeout; search index còn bài, tick sau thử lại
+truyensieuhay.com | loại | paywall (đa số chương VIP trả phí) + ASP.NET __VIEWSTATE
+khotruyenpro.com | blocked | Cloudflare challenge 403
+nettruyen.us.com | blocked | HTTP 000 (chết/chặn), clone NetTruyen
+minotruyenv5.xyz | dead | extraDomain v7 sống, không cần sửa

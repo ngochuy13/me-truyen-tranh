@@ -3,10 +3,10 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const { BaseConnectorService } = require('./BaseConnectorService');
+const { BaseConnectorService } = require('../../base/BaseConnectorService');
 const { loadOrCreate } = require('../../utils/storage/downloadDb');
-const { resolveMangaDir, resolveChapterDir } = require('../utils/connector/connectorPathUtils');
-const { formatChapterTitle } = require('../utils/core/mangaUtils');
+const { resolveMangaDir, resolveChapterDir } = require('../../utils/connector/connectorPathUtils');
+const { formatChapterTitle } = require('../../utils/core/mangaUtils');
 
 // Mock concrete implementation for testing
 class MockConnectorService extends BaseConnectorService {

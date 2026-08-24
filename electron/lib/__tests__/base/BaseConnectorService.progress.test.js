@@ -2,9 +2,9 @@ const { describe, it, expect, beforeEach, afterEach } = require('@jest/globals')
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const { BaseConnectorService } = require('./BaseConnectorService');
-const { HtmlConnectorService } = require('./HtmlConnectorService');
-const { ApiConnectorService } = require('./ApiConnectorService');
+const { BaseConnectorService } = require('../../base/BaseConnectorService');
+const { HtmlConnectorService } = require('../../base/HtmlConnectorService');
+const { ApiConnectorService } = require('../../base/ApiConnectorService');
 
 /**
  * Progress Tracking Accuracy Tests

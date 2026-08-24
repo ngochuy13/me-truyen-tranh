@@ -31,14 +31,13 @@ jest.mock('../../utils/storage/downloadDb', () => ({
 }));
 
 // Mock connectorDownloadUtils
-jest.mock('../connectorDownloadUtils', () => ({
+jest.mock('../../utils/connector/connectorDownloadUtils', () => ({
   downloadCoverIfNeeded: jest.fn(),
   downloadImageToFile: jest.fn(),
   downloadImageWithRetry: jest.fn(),
 }));
 
-const { BaseConnectorService } = require('./BaseConnectorService');
-const { downloadImageWithRetry } = require('../utils/connector/connectorDownloadUtils');
+const { BaseConnectorService } = require('../../base/BaseConnectorService');
 
 // Test implementation of BaseConnectorService
 class TestConnectorService extends BaseConnectorService {
@@ -53,6 +52,15 @@ class TestConnectorService extends BaseConnectorService {
 
   async fetchChapterImages(chapterUrl, referer) {
     return this.mockFetchChapterImages(chapterUrl, referer);
+  }
+
+  // Simulate a successful page download by writing a real file to disk. The
+  // BaseConnectorService.downloadChapter() template verifies physical file
+  // existence/size, so a mock must materialize the file or pages count as failed.
+  async downloadImageWithRetry(imageUrl, filePath) {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, Buffer.from('fake image data'));
+    return { ok: true, fileSize: 100 };
   }
 }
 
@@ -69,6 +77,11 @@ describe('BaseConnectorService - Error Handling', () => {
     // Create temp directory for tests
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'error-test-'));
     service = new TestConnectorService(mockConfig);
+    // Spy on the class method actually used by downloadChapter() (not the util
+    // of the same name). Default resolves positively; tests that need a failed
+    // page queue a mockImplementationOnce((...) => ({ ok: false })) which skips
+    // writing the file so the physical-file check treats it as a failure.
+    jest.spyOn(service, 'downloadImageWithRetry');
     jest.clearAllMocks();
 
     // Reset mock db state
@@ -84,6 +97,20 @@ describe('BaseConnectorService - Error Handling', () => {
       fs.rmSync(tempDir, { recursive: true, force: true });
     }
   });
+
+  // Stub the class download method so specific 1-based page indices fail on
+  // EVERY retry attempt (production retries each page up to 3 times), while all
+  // other pages write a real file => counted as success by the file-size check.
+  function stubWithFailures(...failIndices) {
+    const failSet = new Set(failIndices.map((i) => String(i).padStart(3, '0')));
+    service.downloadImageWithRetry.mockImplementation(async (imageUrl, filePath) => {
+      const base = path.basename(filePath).split('.')[0];
+      if (failSet.has(base)) return { ok: false };
+      fs.mkdirSync(path.dirname(filePath), { recursive: true });
+      fs.writeFileSync(filePath, Buffer.from('fake image data'));
+      return { ok: true, fileSize: 100 };
+    });
+  }
 
   describe('Network Failure Scenarios', () => {
     it('should handle network timeout errors', async () => {
@@ -278,8 +305,8 @@ describe('BaseConnectorService - Error Handling', () => {
         { imageUrl: 'https://example.com/1.jpg', ext: 'jpg' },
       ]);
 
-      // Mock retry function to fail all attempts
-      downloadImageWithRetry.mockResolvedValue({ ok: false });
+      // Mock retry function to fail all attempts (skip writing file)
+      service.downloadImageWithRetry.mockImplementation(async () => ({ ok: false }));
 
       const payload = {
         mangaTitle: 'Test Manga',
@@ -296,11 +323,13 @@ describe('BaseConnectorService - Error Handling', () => {
       const result = await service.downloadChapter(payload, 'TestSite');
 
       // Verify retry was called with maxAttempts = 3
-      expect(downloadImageWithRetry).toHaveBeenCalledWith(
+      expect(service.downloadImageWithRetry).toHaveBeenCalledWith(
         expect.any(String),
         expect.any(String),
         expect.any(Object),
-        3
+        3,
+        expect.any(Object),
+        expect.any(Function)
       );
     });
 
@@ -308,9 +337,6 @@ describe('BaseConnectorService - Error Handling', () => {
       service.mockFetchChapterImages.mockResolvedValue([
         { imageUrl: 'https://example.com/1.jpg', ext: 'jpg' },
       ]);
-
-      // Mock retry to succeed
-      downloadImageWithRetry.mockResolvedValue({ ok: true, fileSize: 1024 });
 
       const payload = {
         mangaTitle: 'Test Manga',
@@ -337,7 +363,6 @@ describe('BaseConnectorService - Error Handling', () => {
         { imageUrl: 'https://example.com/1.jpg', ext: 'jpg' },
       ]);
 
-      downloadImageWithRetry.mockResolvedValue({ ok: true, fileSize: 1024 });
 
       const payload = {
         mangaTitle: 'Test Manga',
@@ -354,7 +379,7 @@ describe('BaseConnectorService - Error Handling', () => {
       await service.downloadChapter(payload, 'TestSite');
 
       // Verify retry function was called (delay is internal to downloadImageWithRetry)
-      expect(downloadImageWithRetry).toHaveBeenCalled();
+      expect(service.downloadImageWithRetry).toHaveBeenCalled();
     });
   });
 
@@ -414,8 +439,8 @@ describe('BaseConnectorService - Error Handling', () => {
         { imageUrl: 'https://example.com/2.jpg', ext: 'jpg' },
       ]);
 
-      downloadImageWithRetry.mockResolvedValueOnce({ ok: true, fileSize: 1024 })
-        .mockResolvedValueOnce({ ok: false });
+      // Page 2 fails persistently; page 1 succeeds
+      stubWithFailures(2);
 
       const mockLog = jest.fn();
       const payload = {
@@ -449,11 +474,8 @@ describe('BaseConnectorService - Error Handling', () => {
         { imageUrl: 'https://example.com/3.jpg', ext: 'jpg' },
       ]);
 
-      // First and third succeed, second fails
-      downloadImageWithRetry
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 })
-        .mockResolvedValueOnce({ ok: false })
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 });
+      // First and third succeed, second fails persistently
+      stubWithFailures(2);
 
       const payload = {
         mangaTitle: 'Test Manga',
@@ -487,13 +509,8 @@ describe('BaseConnectorService - Error Handling', () => {
         { imageUrl: 'https://example.com/5.jpg', ext: 'jpg' },
       ]);
 
-      // 3 succeed, 2 fail
-      downloadImageWithRetry
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 })
-        .mockResolvedValueOnce({ ok: false })
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 })
-        .mockResolvedValueOnce({ ok: false })
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 });
+      // 3 succeed, 2 fail persistently
+      stubWithFailures(2, 4);
 
       const payload = {
         mangaTitle: 'Test Manga',
@@ -521,10 +538,8 @@ describe('BaseConnectorService - Error Handling', () => {
         { imageUrl: 'https://example.com/2.jpg', ext: 'jpg' },
       ]);
 
-      // First download: page 1 succeeds, page 2 fails
-      downloadImageWithRetry
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 })
-        .mockResolvedValueOnce({ ok: false });
+      // First download: page 1 succeeds, page 2 fails persistently
+      stubWithFailures(2);
 
       const payload = {
         mangaTitle: 'Test Manga',
@@ -544,14 +559,13 @@ describe('BaseConnectorService - Error Handling', () => {
       expect(result1.successCount).toBe(1);
       expect(result1.failedPageIndices).toEqual([2]);
 
-      // Second download: resume and complete page 2
+      // Second download: resume and complete page 2 (no failures this run)
       jest.clearAllMocks();
       mockDb.hasChapter.mockReturnValue(true);
       mockDb.getMissingPages.mockReturnValue([
         { index: 2, fileName: '002.jpg', sourceUrl: 'https://example.com/2.jpg', status: 'failed' }
       ]);
-
-      downloadImageWithRetry.mockResolvedValueOnce({ ok: true, fileSize: 1024 });
+      stubWithFailures();
 
       const result2 = await service.downloadChapter(payload, 'TestSite');
 
@@ -592,10 +606,8 @@ describe('BaseConnectorService - Error Handling', () => {
         { imageUrl: 'https://example.com/3.jpg', ext: 'jpg' },
       ]);
 
-      downloadImageWithRetry
-        .mockResolvedValueOnce({ ok: false })
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 })
-        .mockResolvedValueOnce({ ok: false });
+      // Pages 1 and 3 fail, page 2 succeeds
+      stubWithFailures(1, 3);
 
       const payload = {
         mangaTitle: 'Test Manga',
@@ -622,9 +634,8 @@ describe('BaseConnectorService - Error Handling', () => {
         { imageUrl: 'https://example.com/2.jpg', ext: 'jpg' },
       ]);
 
-      downloadImageWithRetry
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 })
-        .mockResolvedValueOnce({ ok: false });
+      // Page 1 succeeds (default), page 2 fails
+      service.downloadImageWithRetry.mockImplementationOnce(async () => ({ ok: false }));
 
       const mockProgress = jest.fn();
       const payload = {
@@ -663,13 +674,8 @@ describe('BaseConnectorService - Error Handling', () => {
         { imageUrl: 'https://example.com/5.jpg', ext: 'jpg' },
       ]);
 
-      // Mix of success and failure
-      downloadImageWithRetry
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 })
-        .mockResolvedValueOnce({ ok: false })
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 })
-        .mockResolvedValueOnce({ ok: false })
-        .mockResolvedValueOnce({ ok: true, fileSize: 1024 });
+      // Mix of success and persistent failure at page indexes 2 and 4
+      stubWithFailures(2, 4);
 
       const payload = {
         mangaTitle: 'Test Manga',
@@ -697,7 +703,7 @@ describe('BaseConnectorService - Error Handling', () => {
         { imageUrl: 'https://example.com/3.jpg', ext: 'jpg' },
       ]);
 
-      downloadImageWithRetry.mockResolvedValue({ ok: false });
+      service.downloadImageWithRetry.mockImplementation(async () => ({ ok: false }));
 
       const payload = {
         mangaTitle: 'Test Manga',

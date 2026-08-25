@@ -1,26 +1,32 @@
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
+import '../models/manga.dart';
+import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
+import '../services/storage/history_store.dart';
 import '../widgets/status_views.dart';
 
 /// Reader đọc ảnh manga từng trang: PageView ngang, bấm giữa mở/ẩn control,
-/// vuốt chuyển trang, phóng to, chuyển chương qua bottom sheet.
+/// phóng to, chuyển chương qua bottom sheet. Ưu tiên ảnh local (offline) nếu
+/// chương đã tải, tự ghi tiến độ vào lịch sử.
 class ReaderPage extends StatefulWidget {
   final MangaApi api;
-  final String mangaId;
-  final String mangaTitle;
+  final Manga manga;
   final List<Chapter> chapters;
   final int initialIndex;
+  final int initialPage;
 
   const ReaderPage({
     super.key,
     required this.api,
-    required this.mangaId,
-    required this.mangaTitle,
+    required this.manga,
     required this.chapters,
     required this.initialIndex,
+    this.initialPage = 0,
   });
 
   @override
@@ -30,6 +36,7 @@ class ReaderPage extends StatefulWidget {
 class _ReaderPageState extends State<ReaderPage> {
   late int _chapterIndex;
   List<String> _pages = [];
+  bool _offline = false;
   bool _loading = true;
   String? _error;
   bool _controlsVisible = true;
@@ -38,7 +45,9 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void initState() {
     super.initState();
-    _chapterIndex = widget.initialIndex.clamp(0, widget.chapters.length - 1);
+    _chapterIndex =
+        widget.initialIndex.clamp(0, widget.chapters.length - 1);
+    _pageIndex = widget.initialPage;
     _loadPages();
   }
 
@@ -46,16 +55,26 @@ class _ReaderPageState extends State<ReaderPage> {
     setState(() {
       _loading = true;
       _error = null;
-      _pageIndex = 0;
+      _pageIndex = widget.initialPage;
     });
     try {
       final chapter = widget.chapters[_chapterIndex];
-      final pages = await widget.api.fetchChapterPages(chapter.id);
+      final dm = DownloadManager.instance;
+      List<String> pages;
+      var offline = false;
+      if (dm.isDownloaded(widget.manga.id, chapter.id)) {
+        pages = await dm.localPages(widget.manga.id, chapter.id);
+        offline = true;
+      } else {
+        pages = await widget.api.fetchChapterPages(chapter.id);
+      }
       if (!mounted) return;
       setState(() {
         _pages = pages;
+        _offline = offline;
         _loading = false;
       });
+      _record(currentPage: 0);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -63,6 +82,17 @@ class _ReaderPageState extends State<ReaderPage> {
         _error = e.toString();
       });
     }
+  }
+
+  void _record({required int currentPage}) {
+    if (_chapterIndex < 0 || _chapterIndex >= widget.chapters.length) return;
+    if (_pages.isEmpty) return;
+    HistoryStore.instance.record(
+      widget.manga,
+      widget.chapters[_chapterIndex],
+      _chapterIndex,
+      currentPage.clamp(0, _pages.length - 1),
+    );
   }
 
   void _goToChapter(int index) {
@@ -104,28 +134,40 @@ class _ReaderPageState extends State<ReaderPage> {
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _controlsVisible = !_controlsVisible),
       child: PageView.builder(
+        controller: PageController(initialPage: _pageIndex),
         itemCount: _pages.length,
-        onPageChanged: (i) => setState(() => _pageIndex = i),
+        onPageChanged: (i) {
+          setState(() => _pageIndex = i);
+          _record(currentPage: i);
+        },
         itemBuilder: (context, i) => InteractiveViewer(
           maxScale: 4,
-          child: Center(
-            child: CachedNetworkImage(
-              imageUrl: _pages[i],
-              fit: BoxFit.contain,
-              placeholder: (_, _) => const SizedBox(
-                width: 40,
-                height: 40,
-                child: CircularProgressIndicator(color: Colors.white),
-              ),
-              errorWidget: (_, _, _) => const Icon(
-                Icons.broken_image_outlined,
-                color: Colors.white38,
-                size: 60,
-              ),
-            ),
-          ),
+          child: Center(child: _pageImage(_pages[i])),
         ),
       ),
+    );
+  }
+
+  Widget _pageImage(String path) {
+    final loading = const SizedBox(
+      width: 40,
+      height: 40,
+      child: CircularProgressIndicator(color: Colors.white),
+    );
+    final error = const Icon(Icons.broken_image_outlined,
+        color: Colors.white38, size: 60);
+    if (_offline) {
+      return Image.file(
+        File(path),
+        fit: BoxFit.contain,
+        errorBuilder: (_, _, _) => error,
+      );
+    }
+    return CachedNetworkImage(
+      imageUrl: path,
+      fit: BoxFit.contain,
+      placeholder: (_, _) => loading,
+      errorWidget: (_, _, _) => error,
     );
   }
 
@@ -146,16 +188,23 @@ class _ReaderPageState extends State<ReaderPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    widget.mangaTitle,
+                    widget.manga.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w600),
                   ),
-                  Text(
-                    '${_chapterLabel()} · Trang ${_pageIndex + 1}/${_pages.length}',
-                    style: const TextStyle(color: Colors.white70, fontSize: 12),
-                  ),
+                  Row(children: [
+                    Text(
+                      '${_chapterLabel()} · Trang ${_pageIndex + 1}/${_pages.length}',
+                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                    if (_offline) ...[
+                      const SizedBox(width: 6),
+                      const Icon(Icons.offline_pin, color: Colors.lightGreenAccent,
+                          size: 14),
+                    ],
+                  ]),
                 ],
               ),
             ),
@@ -205,6 +254,7 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   void _showChapterSheet() {
+    final dm = DownloadManager.instance;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -219,8 +269,15 @@ class _ReaderPageState extends State<ReaderPage> {
           itemCount: widget.chapters.length,
           itemBuilder: (context, i) {
             final selected = i == _chapterIndex;
+            final downloaded = dm.isDownloaded(widget.manga.id,
+                widget.chapters[i].id);
             return ListTile(
-              leading: const Icon(Icons.menu_book_outlined),
+              leading: Icon(
+                downloaded
+                    ? Icons.check_circle
+                    : Icons.menu_book_outlined,
+                color: downloaded ? Colors.green : null,
+              ),
               title: Text(widget.chapters[i].display,
                   maxLines: 1, overflow: TextOverflow.ellipsis),
               trailing: selected

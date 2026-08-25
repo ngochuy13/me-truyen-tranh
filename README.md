@@ -1,45 +1,55 @@
 # Mê Truyện Tranh (Flutter)
 
-App đọc truyện tranh — **đang dựng lại bằng Flutter**. Codebase cũ (Electron + React +
-Vite + TypeScript) đã được thay bằng project Flutter mới. Source cũ nằm trong backup
-`/tmp/manga-old-backup` và trong lịch sử git, đề phòng cần tham khảo lại.
+App đọc truyện tranh viết lại bằng **Flutter**, mô phỏng kiến trúc của
+`me-truyen-chu` và lấy lại tính năng cốt lõi của app Electron cũ (download &
+đọc offline, thư viện, lịch sử). Nguồn dữ liệu demo: **MangaDex** (REST công
+khai, có bản tiếng Việt).
 
-## Yêu cầu
+## Tính năng
+- **Truyện mới**: danh sách truyện + tìm kiếm + bộ lọc (sắp xếp, trạng thái,
+  ngôn ngữ vi/en) + cuộn vô hạn.
+- **Chi tiết truyện**: bìa lớn, tác giả, thể loại, thống kê (lượt theo dõi, điểm),
+  mô tả xem thêm, danh sách chương.
+- **Danh mục**: full list **4.100 truyện (bản Việt)** từ MangaDex đóng gói sẵn
+  trong app (`assets/data/manga_full_list.json`) — duyệt/tìm offline, bấm mở chi tiết.
+- **Đọc truyện**: reader ảnh từng trang, phóng to, chuyển chương; **tự ưu tiên
+  ảnh offline** nếu chương đã tải; **tự ghi tiến độ đọc**.
+- **Tủ truyện**: theo dõi (heart) truyện yêu thích + **Tiếp tục đọc** theo lịch sử.
+- **Tải xuống**: tải chương (từng chương / tất cả) về máy, **đọc offline**, hàng
+  đợi tải kèm tiến độ.
 
-- Flutter SDK ≥ 3.44 (stable)
-- Dart SDK đi kèm
-
-## Chạy
-
+## Yêu cầu & chạy
 ```bash
-flutter pub get          # lấy dependencies
-flutter run              # chạy trên thiết bị/emulator đã chọn
-```
-
-## Cấu trúc
-
-```
-lib/          # mã nguồn Dart chính (main.dart)
-test/         # widget test
-android/      # build Android
-ios/          # build iOS
-linux/        # build Linux
-macos/        # build macOS
-windows/      # build Windows
-web/          # build Web
+flutter pub get
+flutter run -d macos    # hoặc -d chrome / -d <device>
 ```
 
 ## Kiểm tra
-
 ```bash
-flutter analyze          # static analysis — cổng bắt buộc trước khi commit
-flutter test             # chạy test
+flutter analyze          # cổng bắt buộc — đang 0 lỗi
+flutter test
+flutter build web        # hoặc build khác nền tảng
 ```
 
-## Ghi chú chuyển đổi
+## Cấu trúc
+```
+lib/
+  main.dart              shell đa tab (Truyện mới / Danh mục / Tủ truyện / Tải xuống)
+  services/offline_catalog.dart   nạp full list từ asset
+  models/                manga, chapter, filter
+  services/
+    manga_api.dart       facade nguồn (MangaDex)
+    mangadex/            backend MangaDex (list/detail/chapters/pages/stats)
+    storage/             thư viện + lịch sử (file JSON local)
+    download/            download manager + offline (ảnh lưu documents/)
+  pages/                 home, detail, reader, library, downloads
+  theme/                 tokens + glass light/dark theme
+  widgets/               cover, tile, status views, load more, glass card
+```
 
-- Project name: `me_truyen_tranh`, org: `com.metruyentranh`.
-- Backend crawler Node.js (sharp, cheerio, epub/pdf/zip…) **không chạy được trong
-  Flutter** — cần thiết kế lại nếu muốn port sang bản di động/desktop Flutter.
-- Docs cũ về kiến trúc Electron còn giữ tại `docs/` và `ARCHITECTURE.md` (chỉ để
-  tham khảo, không còn khớp code hiện tại).
+## Ghi chú (so với app Electron cũ)
+- Phần **60+ scraper nguồn** và pipeline native (sharp/pdfkit/unrar để đóng
+  CBZ/PDF) không port sang Flutter được — đây là backend Node + native libs.
+- Source cũ Electron nằm ở `/tmp/manga-old-backup` (đã đưa ra ngoài repo) và
+  trong lịch sử git.
+- Dữ liệu download lưu tại thư mục documents của app (`manga/<mangaId>/<ch>`).

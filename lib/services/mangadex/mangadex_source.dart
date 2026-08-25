@@ -42,9 +42,9 @@ class MangadexBackend {
     return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
   }
 
-  List<(String, String)> _basePaging(int page) => [
-        ('limit', '$pageSize'),
-        ('offset', '${(page - 1) * pageSize}'),
+  List<(String, String)> _basePaging(int page, {int limit = pageSize}) => [
+        ('limit', '$limit'),
+        ('offset', '${(page - 1) * limit}'),
         ('contentRating[]', 'safe'),
         ('contentRating[]', 'suggestive'),
         ('includes[]', 'cover_art'),
@@ -52,9 +52,10 @@ class MangadexBackend {
 
   // ------------------------------------------------------------------ Truyện
 
-  Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) async {
+  Future<List<Manga>> fetchManga(MangaFilter filter,
+      {int page = 1, int limit = pageSize}) async {
     final q = <(String, String)>[
-      ..._basePaging(page),
+      ..._basePaging(page, limit: limit),
       ('order[${filter.sort.key}]', filter.sort.desc ? 'desc' : 'asc'),
       if (filter.status.value != null) ('status[]', filter.status.value!),
       if (filter.lang.code != null)
@@ -64,9 +65,10 @@ class MangadexBackend {
     return _toMangaList(body);
   }
 
-  Future<List<Manga>> searchManga(String keyword, {int page = 1}) async {
+  Future<List<Manga>> searchManga(String keyword,
+      {int page = 1, int limit = pageSize}) async {
     final q = <(String, String)>[
-      ..._basePaging(page),
+      ..._basePaging(page, limit: limit),
       ('title', keyword),
       if (lang.code != null) ('availableTranslatedLanguage[]', lang.code!),
     ];

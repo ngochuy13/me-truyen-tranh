@@ -159,12 +159,17 @@ class _DetailPageState extends State<DetailPage> {
                         'Chương (${_chapters.length})',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      OutlinedButton.icon(
-                        onPressed: _chapters.isEmpty
-                            ? null
-                            : () => _openReader(_chapters.first),
-                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                        label: const Text('Đọc từ đầu'),
+                      // Trong SliverList width là unconstrained (infinity); bọc
+                      // button để nó không bị ép giãn hết → tránh
+                      // "BoxConstraints forces an infinite width" làm body đen.
+                      Flexible(
+                        child: OutlinedButton.icon(
+                          onPressed: _chapters.isEmpty
+                              ? null
+                              : () => _openReader(_chapters.first),
+                          icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                          label: const Text('Đọc từ đầu'),
+                        ),
                       ),
                     ],
                   ),

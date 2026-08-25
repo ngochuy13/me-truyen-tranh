@@ -274,15 +274,20 @@ class _ReaderPageState extends State<ReaderPage> {
               icon: const Icon(Icons.skip_previous, color: Colors.white),
               onPressed: hasPrev ? () => _goToChapter(_chapterIndex - 1) : null,
             ),
-            OutlinedButton.icon(
-              onPressed: () => _showChapterSheet(),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Colors.white,
-                side: const BorderSide(color: Colors.white38),
-              ),
-              icon: const Icon(Icons.list, size: 18),
-              label: Text(
-                'Chương ${_chapterIndex + 1}/${widget.chapters.length}',
+            // Row spaceEvenly cấp unconstrained width → button bị ép infinity,
+            // ném "BoxConstraints forces an infinite width", treo app. Bọc
+            // Flexible để button co theo nội dung.
+            Flexible(
+              child: OutlinedButton.icon(
+                onPressed: () => _showChapterSheet(),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white38),
+                ),
+                icon: const Icon(Icons.list, size: 18),
+                label: Text(
+                  'Chương ${_chapterIndex + 1}/${widget.chapters.length}',
+                ),
               ),
             ),
             IconButton(

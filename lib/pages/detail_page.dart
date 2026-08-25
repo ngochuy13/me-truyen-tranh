@@ -138,52 +138,71 @@ class _DetailPageState extends State<DetailPage> {
             const SizedBox(width: 4),
           ],
         ),
-        body: ListView(
-          padding: const EdgeInsets.all(AppSpace.page),
-          children: [
-            _Header(manga: m, api: widget.api),
-            const SizedBox(height: AppSpace.loose),
-            _Description(
-              text: m.description,
-              expanded: _expanded,
-              onToggle: () => setState(() => _expanded = !_expanded),
+        body: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.all(AppSpace.page),
+              sliver: SliverList(
+                delegate: SliverChildListDelegate([
+                  _Header(manga: m, api: widget.api),
+                  const SizedBox(height: AppSpace.loose),
+                  _Description(
+                    text: m.description,
+                    expanded: _expanded,
+                    onToggle: () => setState(() => _expanded = !_expanded),
+                  ),
+                  const SizedBox(height: AppSpace.section),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Chương (${_chapters.length})',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: _chapters.isEmpty
+                            ? null
+                            : () => _openReader(_chapters.first),
+                        icon: const Icon(Icons.play_arrow_rounded, size: 18),
+                        label: const Text('Đọc từ đầu'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.tight),
+                ]),
+              ),
             ),
-            const SizedBox(height: AppSpace.section),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Chương (${_chapters.length})',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                OutlinedButton.icon(
-                  onPressed: _chapters.isEmpty
-                      ? null
-                      : () => _openReader(_chapters.first),
-                  icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                  label: const Text('Đọc từ đầu'),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpace.tight),
             if (_chaptersLoading)
-              const Padding(
-                padding: EdgeInsets.all(AppSpace.section),
-                child: LoadingView(),
-              )
+              const SliverToBoxAdapter(child: LoadingView())
             else if (_chapters.isEmpty)
-              const EmptyView(
-                icon: Icons.menu_book_outlined,
-                message: 'Chưa có chương nào cho ngôn ngữ này.',
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyView(
+                  icon: Icons.menu_book_outlined,
+                  message: 'Chưa có chương nào cho ngôn ngữ này.',
+                ),
               )
             else
-              ..._chapters.map(
-                (c) => _ChapterTile(
-                  chapter: c,
-                  downloaded: DownloadManager.instance.isDownloaded(m.id, c.id),
-                  onTap: () => _openReader(c),
-                  onDownload: () => _downloadChapter(c),
-                  onRemove: () => DownloadManager.instance.remove(m.id, c.id),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpace.page,
+                  0,
+                  AppSpace.page,
+                  AppSpace.loose,
+                ),
+                sliver: SliverList.builder(
+                  itemCount: _chapters.length,
+                  itemBuilder: (context, i) => _ChapterTile(
+                    chapter: _chapters[i],
+                    downloaded: DownloadManager.instance.isDownloaded(
+                      m.id,
+                      _chapters[i].id,
+                    ),
+                    onTap: () => _openReader(_chapters[i]),
+                    onDownload: () => _downloadChapter(_chapters[i]),
+                    onRemove: () =>
+                        DownloadManager.instance.remove(m.id, _chapters[i].id),
+                  ),
                 ),
               ),
           ],

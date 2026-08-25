@@ -5,7 +5,6 @@ import '../models/manga.dart';
 import '../services/manga_api.dart';
 import '../theme/tokens.dart';
 import '../widgets/load_more_footer.dart';
-import '../widgets/manga_cover.dart';
 import '../widgets/manga_tile.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
@@ -27,7 +26,7 @@ class _HomePageState extends State<HomePage> {
   final List<Manga> _manga = [];
   int _page = 0;
   bool _loading = false;
-  bool _loadMore = false;
+  bool _loadingMore = false;
   bool _hasMore = true;
   String? _error;
 
@@ -66,7 +65,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _loadMore() async {
-    if (_loading || _loadMore || !_hasMore) return;
+    if (_loading || _loadingMore || !_hasMore) return;
     await _fetch();
   }
 
@@ -74,7 +73,7 @@ class _HomePageState extends State<HomePage> {
     if (reset) {
       setState(() => _loading = true);
     } else {
-      setState(() => _loadMore = true);
+      setState(() => _loadingMore = true);
     }
     try {
       final next = _page + 1;
@@ -87,14 +86,14 @@ class _HomePageState extends State<HomePage> {
         _manga.addAll(list);
         _hasMore = list.length >= 20;
         _loading = false;
-        _loadMore = false;
+        _loadingMore = false;
         _error = null;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _loadMore = false;
+        _loadingMore = false;
         _error = e.toString();
       });
     }
@@ -172,27 +171,19 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _sortMenu(BuildContext context) {
-    final p = context.palette;
-    return MenuAnchor(
-      builder: (context, controller, _) => OutlinedButton.icon(
-        onPressed: () => controller.isOpen
-            ? controller.close()
-            : controller.open(),
-        icon: const Icon(Icons.swap_vert, size: 16),
-        label: Text(_filter.sort.label),
-      ),
-      menuChildren: [
+    return _FilterMenu(
+      icon: Icons.swap_vert,
+      label: _filter.sort.label,
+      onSelected: (s) {
+        if (s != _filter.sort) _updateFilter(_filter.copyWith(sort: s as MangaSort));
+      },
+      items: [
         for (final s in MangaSort.values)
-          CheckedPopupMenuItem(
-            checked: _filter.sort == s,
+          PopupMenuItem(
             value: s,
-            child: Text(s.label),
+            child: _menuRow(label: s.label, selected: _filter.sort == s),
           ),
       ],
-      onSelected: (v) {
-        final s = v as MangaSort;
-        if (s != _filter.sort) _updateFilter(_filter.copyWith(sort: s));
-      },
     );
   }
 
@@ -212,26 +203,20 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _langMenu(BuildContext context) {
-    return MenuAnchor(
-      builder: (context, controller, _) => OutlinedButton.icon(
-        onPressed: () => controller.isOpen
-            ? controller.close()
-            : controller.open(),
-        icon: const Icon(Icons.language, size: 16),
-        label: Text(_filter.lang.label),
-      ),
-      menuChildren: [
+    return _FilterMenu(
+      icon: Icons.language,
+      label: _filter.lang.label,
+      onSelected: (l) {
+        final v = l as MangaLang;
+        if (v != _filter.lang) _updateFilter(_filter.copyWith(lang: v));
+      },
+      items: [
         for (final l in MangaLang.values)
-          CheckedPopupMenuItem(
-            checked: _filter.lang == l,
+          PopupMenuItem(
             value: l,
-            child: Text(l.label),
+            child: _menuRow(label: l.label, selected: _filter.lang == l),
           ),
       ],
-      onSelected: (v) {
-        final l = v as MangaLang;
-        if (l != _filter.lang) _updateFilter(_filter.copyWith(lang: l));
-      },
     );
   }
 
@@ -250,7 +235,7 @@ class _HomePageState extends State<HomePage> {
     return ListView.separated(
       controller: _scroll,
       itemCount: _manga.length + 1,
-      separatorBuilder: (_, __) => const Divider(height: 1, indent: AppSpace.page),
+      separatorBuilder: (_, _) => const Divider(height: 1, indent: AppSpace.page),
       itemBuilder: (context, i) {
         if (i == _manga.length) {
           return _hasMore
@@ -269,4 +254,56 @@ class _HomePageState extends State<HomePage> {
       },
     );
   }
+}
+
+/// Nút menu lọc dạng chip: mở [PopupMenuButton], hiện check bên cạnh mục chọn.
+class _FilterMenu extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final ValueChanged<Object?> onSelected;
+  final List<PopupMenuEntry<Object?>> items;
+
+  const _FilterMenu({
+    required this.icon,
+    required this.label,
+    required this.onSelected,
+    required this.items,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final theme = Theme.of(context);
+    return PopupMenuButton<Object?>(
+      onSelected: onSelected,
+      itemBuilder: (_) => items,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: p.cardBg,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: p.divider),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 15, color: p.textSecondary),
+            const SizedBox(width: 6),
+            Text(label, style: theme.textTheme.labelMedium),
+            Icon(Icons.arrow_drop_down, size: 18, color: p.textFaint),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Widget _menuRow({required String label, required bool selected}) {
+  return Row(
+    children: [
+      Icon(selected ? Icons.check : Icons.radio_button_unchecked, size: 16),
+      const SizedBox(width: 8),
+      Text(label),
+    ],
+  );
 }

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
 import '../services/manga_api.dart';
-import '../theme/tokens.dart';
 import '../widgets/status_views.dart';
 
 /// Reader đọc ảnh manga từng trang: PageView ngang, bấm giữa mở/ẩn control,
@@ -113,12 +112,12 @@ class _ReaderPageState extends State<ReaderPage> {
             child: CachedNetworkImage(
               imageUrl: _pages[i],
               fit: BoxFit.contain,
-              placeholder: (_, __) => const SizedBox(
+              placeholder: (_, _) => const SizedBox(
                 width: 40,
                 height: 40,
                 child: CircularProgressIndicator(color: Colors.white),
               ),
-              errorWidget: (_, __, ___) => const Icon(
+              errorWidget: (_, _, _) => const Icon(
                 Icons.broken_image_outlined,
                 color: Colors.white38,
                 size: 60,

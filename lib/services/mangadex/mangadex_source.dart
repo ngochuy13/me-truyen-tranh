@@ -21,13 +21,20 @@ class MangadexBackend {
 
   Map<String, String> _headers() => const {
         'Accept': 'application/json',
-        // MangaDex yêu cầu define một User-Agent rõ ràng.
         'User-Agent': 'me-truyen-tranh/0.1 (dev; hackathon)',
       };
 
-  /// Lấy JSON, quy về ApiException thân thiện nếu lỗi.
-  Future<Map<String, dynamic>> _getJson(Uri uri) async {
-    final res = await _client.get(uri, headers: _headers());
+  /// Build query string cho phép param lặp (vd `contentRating[]` x2).
+  static String _qs(List<(String, String)> pairs) =>
+      pairs.map((e) => '${Uri.encodeQueryComponent(e.$1)}'
+              '=${Uri.encodeQueryComponent(e.$2)}')
+          .join('&');
+
+  Future<Map<String, dynamic>> _getJson(String path,
+      {List<(String, String)>? query}) async {
+    final qs = query == null || query.isEmpty ? '' : '?${_qs(query)}';
+    final res = await _client.get(Uri.parse('$apiBase$path$qs'),
+        headers: _headers());
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw ApiException('Máy chủ trả về lỗi ${res.statusCode}.',
           statusCode: res.statusCode);
@@ -35,99 +42,79 @@ class MangadexBackend {
     return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
   }
 
+  List<(String, String)> _basePaging(int page) => [
+        ('limit', '$pageSize'),
+        ('offset', '${(page - 1) * pageSize}'),
+        ('contentRating[]', 'safe'),
+        ('contentRating[]', 'suggestive'),
+        ('includes[]', 'cover_art'),
+      ];
+
   // ------------------------------------------------------------------ Truyện
 
-  /// Danh sách truyện theo [filter], phân trang 1-based.
   Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) async {
-    final q = <String, String>{
-      'limit': '$pageSize',
-      'offset': '${(page - 1) * pageSize}',
-      'contentRating[]': 'safe',
-      'contentRating[]': 'suggestive',
-      'includes[]': 'cover_art',
-      'order[${filter.sort.key}]': filter.sort.desc ? 'desc' : 'asc',
-    };
-    if (filter.status.value != null) q['status[]'] = filter.status.value!;
-    if (filter.lang.code != null) {
-      q['availableTranslatedLanguage[]'] = filter.lang.code!;
-    }
-    final uri = Uri.parse('$apiBase/manga').replace(queryParameters: q);
-    final body = await _getJson(uri);
-    final list = (body['data'] as List?) ?? const [];
-    return list.map((e) => _mapManga(e as Map<String, dynamic>)).toList();
+    final q = <(String, String)>[
+      ..._basePaging(page),
+      ('order[${filter.sort.key}]', filter.sort.desc ? 'desc' : 'asc'),
+      if (filter.status.value != null) ('status[]', filter.status.value!),
+      if (filter.lang.code != null)
+        ('availableTranslatedLanguage[]', filter.lang.code!),
+    ];
+    final body = await _getJson('/manga', query: q);
+    return _toMangaList(body);
   }
 
-  /// Tìm truyện theo từ khoá.
   Future<List<Manga>> searchManga(String keyword, {int page = 1}) async {
-    final filter = MangaFilter();
-    final q = <String, String>{
-      'limit': '$pageSize',
-      'offset': '${(page - 1) * pageSize}',
-      'contentRating[]': 'safe',
-      'contentRating[]': 'suggestive',
-      'includes[]': 'cover_art',
-      'title': keyword,
-    };
-    if (filter.lang.code != null) {
-      q['availableTranslatedLanguage[]'] = filter.lang.code!;
-    }
-    final uri = Uri.parse('$apiBase/manga').replace(queryParameters: q);
-    final body = await _getJson(uri);
-    final list = (body['data'] as List?) ?? const [];
-    return list.map((e) => _mapManga(e as Map<String, dynamic>)).toList();
+    final q = <(String, String)>[
+      ..._basePaging(page),
+      ('title', keyword),
+      if (lang.code != null) ('availableTranslatedLanguage[]', lang.code!),
+    ];
+    final body = await _getJson('/manga', query: q);
+    return _toMangaList(body);
   }
 
-  /// Chi tiết truyện (bìa lớn, tác giả, mô tả, thể loại, thống kê).
   Future<Manga> fetchMangaDetail(String id) async {
-    final uri = Uri.parse('$apiBase/manga/$id').replace(
-      queryParameters: {
-        'includes[]': 'cover_art',
-        'includes[]': 'author',
-        'includes[]': 'artist',
-      },
-    );
-    final body = await _getJson(uri);
-    final data = body['data'] as Map<String, dynamic>;
-    final manga = _mapManga(data);
-    return manga;
+    final body = await _getJson('/manga/$id', query: [
+      ('includes[]', 'cover_art'),
+      ('includes[]', 'author'),
+      ('includes[]', 'artist'),
+    ]);
+    return _mapManga(body['data'] as Map<String, dynamic>);
   }
 
-  /// Thống kê (theo dõi + đánh giá) theo id truyện.
+  /// Thống kê (follows, đánh giá) theo id truyện.
   Future<(int, double)> fetchStats(String mangaId) async {
     try {
-      final body = await _getJson(
-        Uri.parse('$apiBase/statistics/manga/$mangaId'),
-      );
-      final stat = ((body['statistics'] as Map?) ?.[mangaId]) as Map?;
-      final rating = ((stat?['rating'] as Map?)?['bayesian'] as num?)?.toDouble();
-      final follows = (stat?['follows'] as num?)?.toInt();
-      return (follows ?? 0, rating ?? 0);
+      final body = await _getJson('/statistics/manga/$mangaId');
+      final stat = (body['statistics'] as Map?)?[mangaId] as Map?;
+      final ratingMap = stat?['rating'];
+      final rating = ratingMap is Map
+          ? (ratingMap['bayesian'] as num?)?.toDouble() ?? 0.0
+          : 0.0;
+      final follows = (stat?['follows'] as num?)?.toInt() ?? 0;
+      return (follows, rating);
     } on ApiException {
-      return (0, 0);
+      return (0, 0.0);
     }
   }
 
   // ---------------------------------------------------------------- Chương
 
-  /// Danh sách chương của truyện, theo thứ tự đọc.
   Future<List<Chapter>> fetchChapters(String mangaId) async {
-    final q = <String, String>{
-      'limit': '500',
-      'translatedLanguage[]': lang.code ?? 'vi',
-      'order[chapter]': 'asc',
-      'contentRating[]': 'safe',
-      'contentRating[]': 'suggestive',
-    };
-    final uri = Uri.parse('$apiBase/manga/$mangaId/feed')
-        .replace(queryParameters: q);
-    final body = await _getJson(uri);
-    final list = (body['data'] as List?) ?? const [];
-    return list.map((e) => _mapChapter(e as Map<String, dynamic>)).toList();
+    final q = <(String, String)>[
+      ('limit', '500'),
+      ('translatedLanguage[]', lang.code ?? 'vi'),
+      ('order[chapter]', 'asc'),
+      ('contentRating[]', 'safe'),
+      ('contentRating[]', 'suggestive'),
+    ];
+    final body = await _getJson('/manga/$mangaId/feed', query: q);
+    return _toChapterList(body);
   }
 
-  /// Trả về danh sách URL ảnh các trang của một chương (chất lượng full).
   Future<List<String>> fetchChapterPages(String chapterId) async {
-    final body = await _getJson(Uri.parse('$apiBase/at-home/server/$chapterId'));
+    final body = await _getJson('/at-home/server/$chapterId');
     final baseUrl = body['baseUrl'] as String;
     final ch = body['chapter'] as Map<String, dynamic>;
     final hash = ch['hash'] as String;
@@ -137,60 +124,65 @@ class MangadexBackend {
 
   // ----------------------------------------------------------------- Mapper
 
+  List<Manga> _toMangaList(Map<String, dynamic> body) {
+    final list = (body['data'] as List?) ?? const [];
+    return list
+        .map((e) => _mapManga(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  List<Chapter> _toChapterList(Map<String, dynamic> body) {
+    final list = (body['data'] as List?) ?? const [];
+    return list
+        .map((e) => _mapChapter(e as Map<String, dynamic>))
+        .toList();
+  }
+
   Manga _mapManga(Map<String, dynamic> raw) {
     final id = raw['id'] as String;
     final attrs = (raw['attributes'] as Map<String, dynamic>?) ?? {};
     final relationships = (raw['relationships'] as List?) ?? const [];
 
-    // Tiêu đề: ưu tiên ngôn ngữ đang chọn, rồi en, rồi khoá đầu tiên.
     final titles = (attrs['title'] as Map?)?.cast<String, dynamic>() ?? {};
     String title = _pickTitle(titles);
     if (title.isEmpty) {
-      final alt = (attrs['altTitles'] as List?) ?? const [];
-      for (final a in alt) {
-        final m = (a as Map).cast<String, dynamic>();
-        title = _pickTitle(m);
+      for (final a in (attrs['altTitles'] as List?) ?? const []) {
+        title = _pickTitle((a as Map).cast<String, dynamic>());
         if (title.isNotEmpty) break;
       }
     }
 
-    // Mô tả: ưu tiên vi -> en.
     final descs = (attrs['description'] as Map?)?.cast<String, dynamic>() ?? {};
     String description = descs['vi']?.toString() ??
         descs['en']?.toString() ??
-        descs.values.whereType<String>().firstOrNull ??
-        '';
+        _firstLangValue(descs);
 
-    // Tags -> thể loại (tên tiếng Anh).
     final genres = <String>[];
     for (final t in (attrs['tags'] as List?) ?? const []) {
-      final name = ((t as Map)['attributes'] as Map?)?['name'] as Map?;
-      final g = ((name as Map?)?.cast<String, dynamic>())?['en']?.toString();
-      if (g != null && g.isNotEmpty) genres.add(g);
+      final tAttrs = (t as Map)['attributes'];
+      final name = tAttrs is Map ? tAttrs['name'] : null;
+      if (name is Map) {
+        final g = _firstLangValue(name.cast<String, dynamic>());
+        if (g.isNotEmpty) genres.add(g);
+      }
     }
 
-    // Tác giả từ relationship author/artist.
     final authors = <String>[];
     for (final r in relationships) {
       final type = (r as Map)['type'] as String?;
       if (type == 'author' || type == 'artist') {
-        final name = ((r['attributes'] as Map?)?['name'])?.toString();
-        if (name != null && name.isNotEmpty) authors.add(name);
+        final n = ((r['attributes'] as Map?)?['name'])?.toString();
+        if (n != null && n.isNotEmpty) authors.add(n);
       }
     }
 
-    // Bìa từ relation cover_art.
     String? coverName;
     for (final r in relationships) {
-      final type = (r as Map)['type'] as String?;
-      if (type == 'cover_art') {
+      if ((r as Map)['type'] == 'cover_art') {
         coverName = ((r['attributes'] as Map?)?['fileName'])?.toString();
         break;
       }
     }
-    final coverUrl = coverName == null
-        ? null
-        : '$coverBase/$id/$coverName.512.jpg';
 
     return Manga(
       id: id,
@@ -199,7 +191,7 @@ class MangadexBackend {
       authors: authors,
       genres: genres,
       status: attrs['status']?.toString() ?? '',
-      coverUrl: coverUrl,
+      coverUrl: coverName == null ? null : '$coverBase/$id/$coverName.512.jpg',
       latestChapter: attrs['latestChapter']?.toString(),
       rating: (attrs['rating'] as num?)?.toDouble() ?? 0,
       year: (attrs['year'] as num?)?.toInt(),
@@ -221,7 +213,15 @@ class MangadexBackend {
   String _pickTitle(Map<String, dynamic> titles) {
     if (titles.isEmpty) return '';
     if (titles.containsKey('en')) return titles['en']!.toString().trim();
-    final first = titles.entries.first.value?.toString().trim() ?? '';
-    return first;
+    return _firstLangValue(titles).trim();
+  }
+
+  /// Lấy giá trị ngôn ngữ đầu tiên không rỗng.
+  String _firstLangValue(Map<String, dynamic> map) {
+    for (final v in map.values) {
+      final s = v?.toString().trim();
+      if (s != null && s.isNotEmpty) return s;
+    }
+    return '';
   }
 }

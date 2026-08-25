@@ -38,10 +38,10 @@ class _DetailPageState extends State<DetailPage> {
       _error = null;
     });
     try {
-      final [manga, chapters] = await Future.wait(
-        [widget.api.fetchMangaDetail(widget.mangaId),
-         widget.api.fetchChapters(widget.mangaId)],
-      );
+      final (manga, chapters) = await (
+        widget.api.fetchMangaDetail(widget.mangaId),
+        widget.api.fetchChapters(widget.mangaId),
+      ).wait;
       if (!mounted) return;
       setState(() {
         _manga = manga;

@@ -4,7 +4,7 @@ import 'pages/home_page.dart';
 import 'services/manga_api.dart';
 import 'theme/app_theme.dart';
 
-Future<void> main() {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const MeTruyenApp());
 }

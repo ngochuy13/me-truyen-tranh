@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:me_truyen_tranh/models/api_types.dart';
-import 'package:me_truyen_tranh/pages/detail_page.dart';
 import 'package:me_truyen_tranh/widgets/status_views.dart';
 
 void main() {

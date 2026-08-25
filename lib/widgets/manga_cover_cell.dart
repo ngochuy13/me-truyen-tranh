@@ -10,11 +10,7 @@ class MangaCoverCell extends StatelessWidget {
   final Manga manga;
   final VoidCallback onTap;
 
-  const MangaCoverCell({
-    super.key,
-    required this.manga,
-    required this.onTap,
-  });
+  const MangaCoverCell({super.key, required this.manga, required this.onTap});
 
   @override
   Widget build(BuildContext context) {

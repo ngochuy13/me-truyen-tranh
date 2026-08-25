@@ -62,7 +62,11 @@ class TruyenQQBackend implements SourceBackend {
       }
     }
     if (lastErr is ApiException) throw lastErr;
-    throw ApiException('Không tải được TruyenQQ (đã thử mirror).');
+    // Kèm lý do thật: nuốt `lastErr` thì mọi sự cố (DNS, TLS, parse) đều ra
+    // đúng một câu và không lần được nguyên nhân.
+    throw ApiException(
+      'Không tải được TruyenQQ (đã thử ${_mirrors.length} mirror): $lastErr',
+    );
   }
 
   // ------------------------------------------------------------------ Truyện

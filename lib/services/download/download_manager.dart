@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:meta/meta.dart' show visibleForTesting;
 
 import '../../models/chapter.dart';
 import '../../models/manga.dart';
@@ -329,9 +328,7 @@ Future<void> downloadPages(
     }
   }
 
-  await Future.wait([
-    for (var w = 0; w < downloadConcurrency; w++) worker(),
-  ]);
+  await Future.wait([for (var w = 0; w < downloadConcurrency; w++) worker()]);
 }
 
 /// Header tải ảnh cho download — một số CDN chặn hotlink nên bắt buộc gửi

@@ -143,9 +143,7 @@ class _ActivePill extends StatelessWidget {
       ),
       child: Text(
         'Đang dùng',
-        style: Theme.of(
-          context,
-        ).textTheme.labelSmall?.copyWith(color: color),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
       ),
     );
   }

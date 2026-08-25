@@ -26,6 +26,10 @@
 | **U2** | `MangaApi` không cache; rời chi tiết rồi quay lại là gọi mạng lại. | ✅ 2026-08-25 | Thêm `TtlCache` (detail 60s/chapters 60s/stats 120s) key theo sourceId, clear khi đổi nguồn + 4 unit test. Branch `opt/u2-cache`. analyze 0, test 10/10. |
 | **D1** | Tải chương tuần tự (`_processLoop` + `for` trang). | ✅ 2026-08-25 | Thêm concurrency pool (4 trang song song trong chương, không nhiều chương cùng lúc). Branch `opt/d1-parallel-download`. analyze 0, test 10/10. |
 | **D2** | `manga_source.dart` 444 dòng nhưng 60/62 nguồn là placeholder. | ✅ 2026-08-25 | Tách metadata ra `source_catalog.dart` (`sourceCatalog` const + `MangaSource`), `manga_source.dart` re-export — còn **49 dòng** (từ 444). Branch `opt/d2-source-catalog`. analyze 0, test 10/10, build OK. |
+| **B1** | Tải xuống không gửi `Referer` → 403 TruyenQQ. | ✅ 2026-08-25 | `_downloadToFile` gửi `downloadImageHeaders()` (đọc `ImageHeaders.instance.referer`). Commit `3510b2a`. |
+| **B2** | Tiến độ tải nhảy lùi (pool xong lệch thứ tự, gán theo index). | ✅ 2026-08-25 | `downloadPages` đếm số trang **đã xong** (`++done`), gọi `onPage(done)` — không theo index. Commit `e4e87db`. |
+| **B4** | Không huỷ được download đang chạy. | ✅ 2026-08-25 | Thêm `_cancelled` Set + `shouldCancel`, `remove()` báo dừng trước khi xoá dir. Commit `e4e87db`. |
+| **T2** | Không test cho `DownloadManager` (pool/resume/huỷ — phần dễ vỡ nhất). | ⏳ test code xong, chưa commit | Tách `downloadPages` thành hàm cấp file có `download` inject để test không đụng mạng. 4 test: pool đủ N trang + progress đơn điệu, resume bỏ qua file có sẵn, huỷ dừng thật. Pass 5/5 riêng. Nằm trong cây đang có commit ngoài (smoke test) — chưa dám gộp. |
 
 ## Tab hiện tại (X1 reference)
 8 tab trong `lib/main.dart`: **Tải truyện · Mới cập nhật · Đọc online · Thư viện · Đóng gói · Ảnh trùng · Plugin · Cài đặt**.

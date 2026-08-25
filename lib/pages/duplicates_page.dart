@@ -11,7 +11,8 @@ typedef DuplicateGroup = ({String title, int count});
 
 /// Gom truyện trùng tên trong tủ. Tách hàm thuần khỏi widget để test được.
 List<DuplicateGroup> findDuplicates(List<Manga> items) {
-  String norm(String t) => t.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  String norm(String t) =>
+      t.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
   final counts = <String, int>{};
   final labels = <String, String>{};

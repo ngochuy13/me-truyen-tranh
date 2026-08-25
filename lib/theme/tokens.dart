@@ -53,8 +53,7 @@ class AppSurface {
   bool get _d => brightness == Brightness.dark;
 
   /// Hover phải nhạt — đậm lên là trông như đang được chọn.
-  Color get hoverFill =>
-      _d ? const Color(0x0DFFFFFF) : const Color(0x07000000);
+  Color get hoverFill => _d ? const Color(0x0DFFFFFF) : const Color(0x07000000);
 }
 
 /// Bề mặt card nội dung — fill + shadow theo trạng thái nghỉ/hover.

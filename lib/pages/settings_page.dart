@@ -100,7 +100,10 @@ class _SettingsPageState extends State<SettingsPage> {
                           value: ThemeMode.light,
                           label: Text('Sáng'),
                         ),
-                        ButtonSegment(value: ThemeMode.dark, label: Text('Tối')),
+                        ButtonSegment(
+                          value: ThemeMode.dark,
+                          label: Text('Tối'),
+                        ),
                       ],
                       selected: {mode},
                       onSelectionChanged: (sel) =>

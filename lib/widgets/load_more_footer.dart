@@ -9,12 +9,9 @@ class LoadMoreFooter extends StatelessWidget {
   final String? error;
   final VoidCallback? onRetry;
 
-  const LoadMoreFooter({
-    super.key,
-    this.loading = false,
-    this.hasMore = false,
-  }) : error = null,
-       onRetry = null;
+  const LoadMoreFooter({super.key, this.loading = false, this.hasMore = false})
+    : error = null,
+      onRetry = null;
 
   /// Tải thêm hỏng: hiện lý do + nút thử lại, KHÔNG spinner — spinner quay
   /// mãi khi mạng đứt là dối người dùng.

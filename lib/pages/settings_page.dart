@@ -4,12 +4,11 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../services/download/download_manager.dart';
-import '../services/storage/library_store.dart';
 import '../services/storage/persist.dart';
 import '../services/storage/storage_settings.dart';
 import '../theme/tokens.dart';
 import 'settings/cleanup_section.dart';
+import 'settings/collection_counters.dart';
 import 'settings/setting_tile.dart';
 import 'settings/storage_folder_field.dart';
 import 'settings/theme_mode_field.dart';
@@ -152,30 +151,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const ThemeModeField(),
           const Divider(height: 1),
 
-          // Hai số này đổi khi người dùng theo dõi/tải ở màn khác — phải nghe
-          // store, đọc thẳng `instance` thì màn này đứng số cũ mãi.
-          ListenableBuilder(
-            listenable: Listenable.merge([
-              LibraryStore.instance,
-              DownloadManager.instance,
-            ]),
-            builder: (context, _) => Column(
-              children: [
-                SettingTile(
-                  icon: Icons.favorite_outline,
-                  title: 'Tủ truyện',
-                  subtitle:
-                      '${LibraryStore.instance.items.length} truyện đang theo dõi',
-                ),
-                const Divider(height: 1),
-                SettingTile(
-                  icon: Icons.download_outlined,
-                  title: 'Đã tải',
-                  subtitle: '${DownloadManager.instance.tasks.length} chương',
-                ),
-              ],
-            ),
-          ),
+          const CollectionCounters(),
           const Divider(height: 1),
 
           const SizedBox(height: AppSpace.normal),

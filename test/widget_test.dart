@@ -1,30 +1,41 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:me_truyen_tranh/main.dart';
+import 'package:me_truyen_tranh/models/api_types.dart';
+import 'package:me_truyen_tranh/pages/detail_page.dart';
+import 'package:me_truyen_tranh/widgets/status_views.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('MangaFilter copyWith giữ nguyên trường không đổi', () {
+    const f = MangaFilter();
+    final g = f.copyWith(sort: MangaSort.rating);
+    expect(g.sort, MangaSort.rating);
+    expect(g.status, MangaStatus.all);
+    expect(g.lang, MangaLang.vi);
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  testWidgets('ErrorView hiện thị thông điệp và nút Thử lại', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: ErrorView(message: 'Mất mạng', onRetry: _noop),
+        ),
+      ),
+    );
+    expect(find.text('Mất mạng'), findsOneWidget);
+    expect(find.text('Thử lại'), findsOneWidget);
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('ErrorView bấm Thử lại gọi callback', (tester) async {
+    var called = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ErrorView(message: 'x', onRetry: () => called++)),
+      ),
+    );
+    await tester.tap(find.text('Thử lại'));
+    expect(called, 1);
   });
 }
+
+void _noop() {}

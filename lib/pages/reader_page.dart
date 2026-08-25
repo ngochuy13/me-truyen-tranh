@@ -43,13 +43,21 @@ class _ReaderPageState extends State<ReaderPage> {
   String? _error;
   bool _controlsVisible = true;
   int _pageIndex = 0;
+  late final PageController _pageController;
 
   @override
   void initState() {
     super.initState();
     _chapterIndex = widget.initialIndex.clamp(0, widget.chapters.length - 1);
     _pageIndex = widget.initialPage;
+    _pageController = PageController(initialPage: _pageIndex);
     _loadPages();
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadPages() async {
@@ -74,6 +82,12 @@ class _ReaderPageState extends State<ReaderPage> {
         _pages = pages;
         _offline = offline;
         _loading = false;
+      });
+      // Đổi chương: PageView vừa được dựng lại với itemCount mới, controller
+      // chưa attach ngay — jump sau frame để chắc chắn nó ở đúng trang khởi đầu.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _pageController.jumpToPage(_pageIndex);
       });
       _record(currentPage: 0);
     } catch (e) {
@@ -137,7 +151,7 @@ class _ReaderPageState extends State<ReaderPage> {
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _controlsVisible = !_controlsVisible),
       child: PageView.builder(
-        controller: PageController(initialPage: _pageIndex),
+        controller: _pageController,
         itemCount: _pages.length,
         onPageChanged: (i) {
           setState(() => _pageIndex = i);

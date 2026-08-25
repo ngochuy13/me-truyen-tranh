@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../services/download/download_manager.dart';
 import '../services/storage/library_store.dart';
@@ -94,8 +95,17 @@ class _SettingsPageState extends State<SettingsPage> {
         initialDirectory: start,
         lockParentWindow: true,
       );
-    } catch (_) {
-      _snack('Nền tảng này không mở được hộp thoại chọn thư mục.');
+    } on MissingPluginException {
+      // Bộ chọn thư mục là plugin native: thêm vào pubspec rồi hot reload thì
+      // binary đang chạy vẫn chưa có nó. Nói đúng nguyên nhân + lối đi vòng,
+      // đừng đổ cho "nền tảng không hỗ trợ".
+      _snack(
+        'Chưa nạp được bộ chọn thư mục — cần chạy lại app (hot reload không '
+        'nạp plugin native). Tạm thời cứ gõ đường dẫn vào ô rồi nhấn Enter.',
+      );
+      return;
+    } catch (e) {
+      _snack('Không mở được hộp thoại chọn thư mục: $e');
       return;
     }
     if (picked == null || picked.isEmpty) return; // người dùng bấm huỷ

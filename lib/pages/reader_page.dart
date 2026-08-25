@@ -150,16 +150,22 @@ class _ReaderPageState extends State<ReaderPage> {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _controlsVisible = !_controlsVisible),
-      child: PageView.builder(
-        controller: _pageController,
-        itemCount: _pages.length,
-        onPageChanged: (i) {
-          setState(() => _pageIndex = i);
-          _record(currentPage: i);
-        },
-        itemBuilder: (context, i) => InteractiveViewer(
-          maxScale: 4,
-          child: Center(child: _pageImage(_pages[i])),
+      // Màn chạm toàn trang là nút ngầm hiểu bật/tắt điều khiển — khai
+      // button + label để screen reader đọc được (không có là vô thanh).
+      child: Semantics(
+        button: true,
+        label: _controlsVisible ? 'Ẩn điều khiển' : 'Hiện điều khiển',
+        child: PageView.builder(
+          controller: _pageController,
+          itemCount: _pages.length,
+          onPageChanged: (i) {
+            setState(() => _pageIndex = i);
+            _record(currentPage: i);
+          },
+          itemBuilder: (context, i) => InteractiveViewer(
+            maxScale: 4,
+            child: Center(child: _pageImage(_pages[i])),
+          ),
         ),
       ),
     );
@@ -201,6 +207,7 @@ class _ReaderPageState extends State<ReaderPage> {
         child: Row(
           children: [
             IconButton(
+              tooltip: 'Quay lại',
               icon: const Icon(Icons.arrow_back, color: Colors.white),
               onPressed: () => Navigator.of(context).pop(),
             ),
@@ -263,6 +270,7 @@ class _ReaderPageState extends State<ReaderPage> {
           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
           children: [
             IconButton(
+              tooltip: 'Chương trước',
               icon: const Icon(Icons.skip_previous, color: Colors.white),
               onPressed: hasPrev ? () => _goToChapter(_chapterIndex - 1) : null,
             ),
@@ -278,6 +286,7 @@ class _ReaderPageState extends State<ReaderPage> {
               ),
             ),
             IconButton(
+              tooltip: 'Chương sau',
               icon: const Icon(Icons.skip_next, color: Colors.white),
               onPressed: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
             ),

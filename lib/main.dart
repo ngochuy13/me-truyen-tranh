@@ -185,6 +185,7 @@ class _RootShellState extends State<_RootShell> {
         leading: Builder(
           builder: (context) => IconButton(
             icon: const Icon(Icons.menu),
+            tooltip: 'Mở menu',
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),
         ),

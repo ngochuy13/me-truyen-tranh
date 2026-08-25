@@ -69,6 +69,7 @@ class _CatalogPageState extends State<CatalogPage> {
                         suffixIcon: _query.isEmpty
                             ? null
                             : IconButton(
+                                tooltip: 'Xoá tìm kiếm',
                                 icon: const Icon(Icons.clear),
                                 onPressed: () {
                                   _search.clear();

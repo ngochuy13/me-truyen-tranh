@@ -12,5 +12,11 @@
 	<false/>
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- file_picker BẮT BUỘC có entitlement này: plugin macOS đọc entitlement
+	     của tiến trình rồi mới mở NSOpenPanel, thiếu là ném
+	     ENTITLEMENT_NOT_FOUND — kể cả khi sandbox đã tắt (nó không kiểm tra
+	     sandbox). Đừng "dọn" đi vì thấy thừa. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
 </dict>
 </plist>

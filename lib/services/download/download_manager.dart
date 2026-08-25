@@ -108,6 +108,12 @@ class DownloadManager extends ChangeNotifier {
 
   String _taskKey(String mangaId, String chapterId) => '$mangaId:$chapterId';
 
+  /// Tách `mangaId:chapterId`; null nếu key hỏng (manifest cũ/ghi lỗi).
+  (String, String)? _splitKey(String key) {
+    final parts = key.split(':');
+    return parts.length == 2 ? (parts[0], parts[1]) : null;
+  }
+
   bool isDownloaded(String mangaId, String chapterId) =>
       _manifest.containsKey(_taskKey(mangaId, chapterId));
 
@@ -253,6 +259,70 @@ class DownloadManager extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ------------------------------------------------------------- dọn dẹp
+
+  /// Bỏ khỏi manifest những chương mà file không còn trên đĩa.
+  ///
+  /// Hay gặp sau khi đổi thư mục lưu, hoặc xoá file bằng Finder: manifest vẫn
+  /// bảo "đã tải" nên màn Chi tiết tick xanh, bấm vào lại không có ảnh. Trả về
+  /// số mục đã dọn.
+  Future<int> pruneMissing() async {
+    final gone = <String>[];
+    for (final key in _manifest.keys.toList()) {
+      final parts = _splitKey(key);
+      if (parts == null) {
+        gone.add(key);
+        continue;
+      }
+      final pages = await localPages(parts.$1, parts.$2);
+      if (pages.isEmpty) gone.add(key);
+    }
+    if (gone.isEmpty) return 0;
+    for (final key in gone) {
+      _manifest.remove(key);
+      _meta.remove(key);
+      _tasks.remove(key);
+    }
+    await _saveManifest();
+    notifyListeners();
+    return gone.length;
+  }
+
+  /// Xoá mọi chương đã tải (file + manifest). Trả về số chương đã xoá.
+  ///
+  /// Chỉ đụng vào những thư mục chương **có trong manifest** — không quét rồi
+  /// xoá sạch thư mục gốc, vì người dùng có thể đã trỏ nó vào một thư mục có
+  /// sẵn đồ của họ.
+  Future<int> deleteAllDownloads() async {
+    final keys = _manifest.keys.toList();
+    // Dừng mọi worker đang tải trước khi xoá, kẻo nó ghi lại file vào thư mục
+    // vừa bị xoá và để lại rác không có trong manifest.
+    _cancelled.addAll(_tasks.keys);
+    for (final key in keys) {
+      final parts = _splitKey(key);
+      if (parts == null) continue;
+      final dir = await _chapterDir(parts.$1, parts.$2, create: false);
+      if (await dir.exists()) await dir.delete(recursive: true);
+    }
+    _manifest.clear();
+    _meta.clear();
+    _tasks.clear();
+    _pending.clear();
+    await _saveManifest();
+    await _removeEmptyMangaDirs();
+    notifyListeners();
+    return keys.length;
+  }
+
+  /// Xoá các thư mục truyện rỗng còn sót sau khi xoá hết chương bên trong.
+  Future<void> _removeEmptyMangaDirs() async {
+    final root = await PersistFile.mangaRoot();
+    await for (final entry in root.list()) {
+      if (entry is! Directory) continue;
+      if (await entry.list().isEmpty) await entry.delete();
+    }
+  }
+
   Future<void> _saveManifest() async {
     await PersistFile.writeMap(_manifestFile, {
       'items': _manifest.map((k, v) => MapEntry(k, v)),
@@ -264,10 +334,9 @@ class DownloadManager extends ChangeNotifier {
   Future<List<DownloadedChapter>> downloadedChapters() async {
     final result = <DownloadedChapter>[];
     for (final key in _manifest.keys) {
-      final parts = key.split(':');
-      if (parts.length != 2) continue;
-      final mangaId = parts[0];
-      final chapterId = parts[1];
+      final parts = _splitKey(key);
+      if (parts == null) continue;
+      final (mangaId, chapterId) = parts;
       final meta = _meta[key] ?? const <String, String>{};
       final pages = await localPages(mangaId, chapterId);
       if (pages.isEmpty) continue;

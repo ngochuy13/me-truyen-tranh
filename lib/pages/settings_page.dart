@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import '../services/download/download_manager.dart';
 import '../services/storage/library_store.dart';
 import '../services/storage/persist.dart';
-import '../services/storage/storage_cleaner.dart';
 import '../services/storage/storage_settings.dart';
 import '../theme/tokens.dart';
 import 'settings/cleanup_section.dart';
@@ -26,7 +25,6 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   final TextEditingController _folder = TextEditingController();
 
-  String? _running;
   String _size = '0 B';
   String? _sizeError;
   bool _measuring = true;
@@ -134,97 +132,6 @@ class _SettingsPageState extends State<SettingsPage> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  List<CleanupAction> get _cleanupActions => [
-    (
-      icon: Icons.image_outlined,
-      label: 'Xoá cache ảnh',
-      hint: 'Ảnh bìa và trang truyện đã tải tạm. Xoá xong app tải lại khi cần.',
-      destructive: false,
-      run: () => _runCleanup('Xoá cache ảnh', StorageCleaner.clearImageCache),
-    ),
-    (
-      icon: Icons.healing_outlined,
-      label: 'Dọn mục hỏng',
-      hint:
-          'Chương ghi là "đã tải" nhưng file không còn (hay gặp sau khi đổi '
-          'thư mục lưu). Không xoá file nào.',
-      destructive: false,
-      run: () => _runCleanup('Dọn mục hỏng', StorageCleaner.pruneMissing),
-    ),
-    (
-      icon: Icons.folder_delete_outlined,
-      label: 'Xoá file CBZ',
-      hint: 'File đã xuất ở màn Đóng gói. Truyện đã tải vẫn còn.',
-      destructive: true,
-      run: () => _runCleanup(
-        'Xoá file CBZ',
-        StorageCleaner.deleteExports,
-        confirm: (
-          title: 'Xoá file CBZ đã xuất?',
-          body: 'Mọi file .cbz trong thư mục xuất sẽ bị xoá, không hoàn tác được.',
-        ),
-      ),
-    ),
-    (
-      icon: Icons.delete_sweep_outlined,
-      label: 'Xoá chương đã tải',
-      hint: 'Giải phóng nhiều chỗ nhất. Tủ truyện và lịch sử đọc vẫn giữ.',
-      destructive: true,
-      run: () => _runCleanup(
-        'Xoá chương đã tải',
-        StorageCleaner.deleteAllChapters,
-        confirm: (
-          title: 'Xoá tất cả chương đã tải?',
-          body: 'Ảnh của mọi chương sẽ bị xoá khỏi máy, không hoàn tác được. '
-              'Truyện vẫn đọc online được như thường.',
-        ),
-      ),
-    ),
-  ];
-
-  /// Chạy một thao tác dọn: hỏi trước nếu có [confirm], khoá nút trong lúc
-  /// chạy, rồi báo kết quả và tính lại dung lượng.
-  Future<void> _runCleanup(
-    String label,
-    Future<CleanupOutcome> Function() action, {
-    ({String title, String body})? confirm,
-  }) async {
-    if (confirm != null && !await _askConfirm(confirm.title, confirm.body)) {
-      return;
-    }
-    setState(() => _running = label);
-    try {
-      final outcome = await action();
-      _snack(outcome.message);
-    } catch (e) {
-      _snack('$label thất bại: $e');
-    } finally {
-      if (mounted) setState(() => _running = null);
-      await _measure();
-    }
-  }
-
-  Future<bool> _askConfirm(String title, String body) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(body),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Huỷ'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Xoá'),
-          ),
-        ],
-      ),
-    );
-    return ok ?? false;
-  }
-
   String _fmt(int bytes) {
     if (bytes >= 1 << 30) return '${(bytes / (1 << 30)).toStringAsFixed(2)} GB';
     if (bytes >= 1 << 20) return '${(bytes / (1 << 20)).toStringAsFixed(1)} MB';
@@ -296,7 +203,7 @@ class _SettingsPageState extends State<SettingsPage> {
           const Divider(height: 1),
 
           const SizedBox(height: AppSpace.normal),
-          CleanupSection(actions: _cleanupActions, running: _running),
+          CleanupSection(onFinished: _measure),
 
           const SizedBox(height: AppSpace.section),
           const Divider(),

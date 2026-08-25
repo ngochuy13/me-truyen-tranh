@@ -1,0 +1,3 @@
+tags:
+  live:
+    skip: "Cần mạng thật — tách khỏi suite offline. Chạy riêng với: flutter test --tags live"

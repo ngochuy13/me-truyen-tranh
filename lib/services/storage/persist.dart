@@ -17,8 +17,7 @@ class PersistFile {
       await getApplicationDocumentsDirectory();
 
   /// Thư mục gốc truyện đã tải — theo lựa chọn trong Cài đặt.
-  static Future<Directory> mangaRoot() =>
-      _contentDir('manga');
+  static Future<Directory> mangaRoot() => _contentDir('manga');
 
   /// Thư mục chứa file CBZ xuất ra.
   static Future<Directory> exportRoot() => _contentDir('exported');

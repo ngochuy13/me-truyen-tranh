@@ -25,7 +25,9 @@ class Chapter {
   /// Chương 12", bỏ hẳn thì MangaDex chỉ hiện mỗi con số. [position] là vị trí
   /// trong danh sách, dùng khi nguồn không cho biết gì cả.
   String label(int position) {
-    final text = title.trim().isNotEmpty ? title.trim() : (number?.trim() ?? '');
+    final text = title.trim().isNotEmpty
+        ? title.trim()
+        : (number?.trim() ?? '');
     if (text.isEmpty) return 'Chương ${position + 1}';
     return text.toLowerCase().startsWith('chương') ? text : 'Chương $text';
   }

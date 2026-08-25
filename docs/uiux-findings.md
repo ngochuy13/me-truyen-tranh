@@ -1,0 +1,30 @@
+# UI/UX findings — track Flutter (me-truyen-tranh)
+
+> Sổ phát hiện UI/UX tích luỹ từ `SOI-UIUX` (PHA A của team-loop-goal). Mỗi phát hiện: lăng kính, file:line, mô tả, mức.
+> Sổ này là **backlog phụ** — chỉ làm khi backlog chính (TONG-HOP-flutter.md) cạn hoặc mục đủ nặng để đổi hạng mục.
+> Nguồn: PHA A tick 1 (2026-08-25) — soi vùng hạ tầng test / các màn bị smoke test dựng.
+
+## Phát hiện mới
+
+| ID | Lăng kính | file:line | Mô tả | Mức |
+|----|-----------|-----------|-------|-----|
+| F1 | HIỆU NĂNG | manga_api.dart:99-103 | `fetchManga`/`searchManga` KHÔNG nằm trong TtlCache (chỉ detail/chapters/stats có) dù comment (manga_api.dart:33-35) nói "không gọi mạng lại" → mỗi lần quay về Home tải lại trang 1. Đổi ra `_detailCache.get(...)` như dòng 106. | S — CHƯA ĐO |
+| F2 | HIỆU NĂNG | detail_page.dart:92-95 | `_downloadAll` lặp `for await _downloadChapter` tải mọi chương TUẦN TỰ, không gối nhau (D1 chỉ pool 4 trang/chương, không pool giữa chương). "Tải tất cả" 50 chương nối đuôi. | S — CHƯA ĐO |
+| F3 | HIỆU NĂNG | package_page.dart:100 | `...chapters.map(...)` dựng toàn tile vào children ListView (non-lazy). Tác động thấp (list local nhỏ). | S — CHƯA ĐO |
+| U1 | ĐỘ BỀN | detail_page.dart:251-256 | `_Header._loadStats` là Future async KHÔNG try/catch trong initState. MangaDex nuốt `ApiException` nhưng `SocketException` (mất mạng) thành unhandled async — treo/crash. Các `_load` khác đều có catch. | M — đúng nguyên lý |
+| U2 | ĐỘ BỀN | home_page.dart:104; reader_page.dart:111 | `_error = e.toString()` hiện thô lên ErrorView. `SocketException` tiếng Anh kỹ thuật lọt thẳng từ Mangadex (không wrap). Màn "mất mạng" nói câu máy móc thay vì "Mất kết nối". | S — đúng nguyên lý |
+| U3 | ĐỘ BỀN | reader_page_image.dart:79-88 | Trang ảnh lỗi chỉ icon `broken_image`, không nút retry; mạng chập chờn → ảnh vỡ vô cứu. | S — đúng nguyên lý |
+| U4 | ĐỘ BỀN | library_page.dart:155-160; downloads_page.dart:42-47 | SnackBar `'Không mở được truyện: $err'` thô; `downloads_page.dart:31 if (idx<0) return` im lặng. | S |
+| UI1 | UI | detail_page.dart:280 | `Text(m.title)` không maxLines/overflow — tiêu đề dài bọc tràn, đẩy lệch hàng stats; không ellipsis. | S — đúng nguyên lý |
+| UI2 | UI | detail_page.dart:127, :422 | Màu hardcode `Colors.redAccent` (tim theo dõi), `Colors.green` (icon đã tải) — không qua token `p.online` dù tokens.dart đã khai online. Phá hệ token (sáng/tối giữ nguyên). | S — đúng nguyên lý |
+| UI3 | UI | home_page.dart:215; reader_bars.dart:123; reader_chapter_end.dart:33,40 | `fontSize: 11/12/13/14` hardcode (bypass textTheme), không theo textScaler. | S — đúng nguyên lý |
+| UI4 | UI | home_page.dart:370-386 | Chip `_FilterMenu` padding 6 + labelMedium → vùng bấm ~26-28px < 48dp. | S — đúng nguyên lý |
+| UI5 | UI | detail_page.dart:377-385 | Nút "Xem thêm/Thu gọn" `tapTargetSize: shrinkWrap` + `minimumSize: Size.zero` → vùng chạm < 48dp. | S — đúng nguyên lý |
+| UI6 | UI | tokens.dart:175-176; manga_cover.dart:42-43 | Bìa cố định 112x156 (MangaTile width/height cứng), không theo bề rộng/tỷ lệ; textScaler lớn + childAspectRatio 0.52/0.6 (home_page.dart:308) → chữ tràn/thu nhỏ. | M — CẦN ĐO |
+
+## Đã ghi nhận, không sửa tick này (trạng thái gate)
+- `screens_smoke_test.dart` đỏ 2 case Home/Detail: phân tích đọc-only cho thấy mock **khớp** scraper (fetchManga truyenqq /truyen-moi-cap-nhat → `_listHtml`; detail → `_detailHtml` h1 + 3 chương). Không tìm thấy lỗi production mà mock bắt được. 2 nghi vấn cần đo khi chạy: `_Header._loadStats` không catch (U1 trên), và test dùng `tester.pump()` nhạy timing. **Ngoài phạm vi T1** — để tick sau nếu còn đỏ thật.
+- '$HOME' `_built = {0}` lazy-dựng tab (main.dart:129-132) — đã xử đúng, note.
+- `storyColumns` <720 → 1 cột (responsive.dart:26-33) — đúng breakpoint, note.
+- Reader NavigationRail/Chrome dùng `Flexible` tránh infinite width (reader_bars.dart:181-192) — đã handle, note.
+- UI lăng kính cải thiện hơn kỳ vọng: A1 tooltip/Semantics đã đóng (detail AppBar, reader bars, downloads/catalog có tooltip; reader_strip.dart:157 Semantics toggle); token màu light/dark nhất quán; reader nền đen chữ trắng không lệch theme.

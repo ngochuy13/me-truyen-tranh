@@ -70,7 +70,8 @@ void main() {
 
     final client = MockClient((req) async {
       final path = req.url.path;
-      if (path.contains('/frontend/search/search')) return utf8Html(_searchHtml);
+      if (path.contains('/frontend/search/search'))
+        return utf8Html(_searchHtml);
       if (path.startsWith('/truyen-tranh/')) return utf8Html(_detailHtml);
       return utf8Html(_listHtml);
     });
@@ -207,32 +208,33 @@ void main() {
 
   // Nguồn liệt kê chương mới nhất trước, nên `chapters.first` từng là chương
   // MỚI NHẤT: bấm "Đọc từ đầu" nhảy thẳng vào chương cuối.
-  testWidgets('Chi tiết: "Đọc từ đầu" mở chương 1, không phải chương mới nhất', (
-    tester,
-  ) async {
-    await pumpScreen(
-      tester,
-      DetailPage(api: fakeApi(), mangaId: 'truyen-test-1'),
-      size: desktop,
-      brightness: Brightness.light,
-      inShell: false,
-    );
-    // Danh sách đã chuẩn hoá về cũ -> mới: chương 1 nằm TRÊN chương 3.
-    expect(
-      tester.getTopLeft(find.text('Chương 1')).dy,
-      lessThan(tester.getTopLeft(find.text('Chương 3')).dy),
-    );
+  testWidgets(
+    'Chi tiết: "Đọc từ đầu" mở chương 1, không phải chương mới nhất',
+    (tester) async {
+      await pumpScreen(
+        tester,
+        DetailPage(api: fakeApi(), mangaId: 'truyen-test-1'),
+        size: desktop,
+        brightness: Brightness.light,
+        inShell: false,
+      );
+      // Danh sách đã chuẩn hoá về cũ -> mới: chương 1 nằm TRÊN chương 3.
+      expect(
+        tester.getTopLeft(find.text('Chương 1')).dy,
+        lessThan(tester.getTopLeft(find.text('Chương 3')).dy),
+      );
 
-    await tester.tap(find.text('Đọc từ đầu'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
+      await tester.tap(find.text('Đọc từ đầu'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
-    // Thanh dưới trình đọc cho biết đang ở chương thứ mấy. Mở nhầm chương mới
-    // nhất thì đây là "Chương 3/3".
-    expect(find.text('Chương 1/3'), findsOneWidget);
-    // Nguồn trả title đã kèm "Chương" — không được nối tiền tố lần hai.
-    expect(find.textContaining('Chương Chương'), findsNothing);
-  });
+      // Thanh dưới trình đọc cho biết đang ở chương thứ mấy. Mở nhầm chương mới
+      // nhất thì đây là "Chương 3/3".
+      expect(find.text('Chương 1/3'), findsOneWidget);
+      // Nguồn trả title đã kèm "Chương" — không được nối tiền tố lần hai.
+      expect(find.textContaining('Chương Chương'), findsNothing);
+    },
+  );
 
   testWidgets('Chi tiết: hiện tên truyện và danh sách chương', (tester) async {
     await pumpScreen(

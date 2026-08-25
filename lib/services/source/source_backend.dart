@@ -9,6 +9,7 @@ abstract class SourceBackend {
   Future<List<Manga>> searchManga(String keyword, {int page = 1});
   Future<Manga> fetchMangaDetail(String id);
   Future<(int, double)> fetchStats(String id);
+
   /// Danh sách chương theo thứ tự **cũ → mới** (`first` = chương 1).
   ///
   /// UI dựa hẳn vào thứ tự này: "Đọc từ đầu" lấy `first`, trình đọc coi

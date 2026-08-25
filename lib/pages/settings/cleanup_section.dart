@@ -53,7 +53,8 @@ class _CleanupSectionState extends State<CleanupSection> {
       hint: 'File đã xuất ở màn Đóng gói. Chương đã tải vẫn còn nguyên.',
       confirm: (
         title: 'Xoá file CBZ đã xuất?',
-        body: 'Mọi file .cbz trong thư mục xuất sẽ bị xoá, không hoàn tác được.',
+        body:
+            'Mọi file .cbz trong thư mục xuất sẽ bị xoá, không hoàn tác được.',
       ),
       run: StorageCleaner.deleteExports,
     ),

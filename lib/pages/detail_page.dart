@@ -422,9 +422,7 @@ class _ChapterTile extends StatelessWidget {
               color: downloaded ? Colors.green : p.textSecondary,
             ),
             const SizedBox(width: AppSpace.normal),
-            Expanded(
-              child: Text(label, style: theme.textTheme.bodyMedium),
-            ),
+            Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
             if (chapter.pageCount > 0)
               Text(
                 '${chapter.pageCount} tr',

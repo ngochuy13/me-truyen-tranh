@@ -68,15 +68,24 @@ void main() {
       final outcome = await StorageCleaner.pruneMissing();
 
       expect(outcome.count, 1);
-      expect(DownloadManager.instance.isDownloaded('truyen-b', 'chap-1'), isFalse);
-      expect(DownloadManager.instance.isDownloaded('truyen-a', 'chap-1'), isTrue);
+      expect(
+        DownloadManager.instance.isDownloaded('truyen-b', 'chap-1'),
+        isFalse,
+      );
+      expect(
+        DownloadManager.instance.isDownloaded('truyen-a', 'chap-1'),
+        isTrue,
+      );
     });
 
     test('không có gì hỏng thì báo 0 và không đụng manifest', () async {
       await addChapter('truyen-a', 'chap-1', 2);
       final outcome = await StorageCleaner.pruneMissing();
       expect(outcome.count, 0);
-      expect(DownloadManager.instance.isDownloaded('truyen-a', 'chap-1'), isTrue);
+      expect(
+        DownloadManager.instance.isDownloaded('truyen-a', 'chap-1'),
+        isTrue,
+      );
     });
   });
 
@@ -88,7 +97,10 @@ void main() {
       final outcome = await StorageCleaner.deleteAllChapters();
 
       expect(outcome.count, 2);
-      expect(DownloadManager.instance.isDownloaded('truyen-a', 'chap-1'), isFalse);
+      expect(
+        DownloadManager.instance.isDownloaded('truyen-a', 'chap-1'),
+        isFalse,
+      );
       final root = await PersistFile.mangaRoot();
       expect(await Directory('${root.path}/truyen-a').exists(), isFalse);
     });

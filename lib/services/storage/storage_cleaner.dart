@@ -23,7 +23,8 @@ abstract final class StorageCleaner {
     await DefaultCacheManager().emptyCache();
     return (
       count: inMemory,
-      message: 'Đã xoá cache ảnh ($inMemory ảnh trong bộ nhớ + cache trên đĩa).',
+      message:
+          'Đã xoá cache ảnh ($inMemory ảnh trong bộ nhớ + cache trên đĩa).',
     );
   }
 
@@ -53,7 +54,9 @@ abstract final class StorageCleaner {
     }
     return (
       count: count,
-      message: count == 0 ? 'Không có file CBZ nào.' : 'Đã xoá $count file CBZ.',
+      message: count == 0
+          ? 'Không có file CBZ nào.'
+          : 'Đã xoá $count file CBZ.',
     );
   }
 

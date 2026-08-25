@@ -17,7 +17,11 @@ void main() {
         theme: brightness == Brightness.dark
             ? AppTheme.dark()
             : AppTheme.light(),
-        home: Scaffold(body: Center(child: SizedBox(width: width, child: logo))),
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(width: width, child: logo),
+          ),
+        ),
       ),
     );
     await tester.pump();

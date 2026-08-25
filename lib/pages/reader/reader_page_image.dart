@@ -15,11 +15,7 @@ class ReaderPageImage extends StatelessWidget {
   final String path;
   final bool offline;
 
-  const ReaderPageImage({
-    super.key,
-    required this.path,
-    required this.offline,
-  });
+  const ReaderPageImage({super.key, required this.path, required this.offline});
 
   @override
   Widget build(BuildContext context) {
@@ -31,9 +27,8 @@ class ReaderPageImage extends StatelessWidget {
         errorBuilder: (_, _, _) => const _Slot(child: _Broken()),
         // `wasSynchronouslyLoaded` = ảnh đã có sẵn trong cache: vẽ thẳng, chèn
         // khung chờ vào giữa chỉ tổ nháy một khung hình.
-        frameBuilder: (_, child, frame, wasSync) => frame == null && !wasSync
-            ? const _Slot(child: _Spinner())
-            : child,
+        frameBuilder: (_, child, frame, wasSync) =>
+            frame == null && !wasSync ? const _Slot(child: _Spinner()) : child,
       );
     }
     final referer = ImageHeaders.instance.referer.value;
@@ -60,7 +55,10 @@ class _Slot extends StatelessWidget {
   Widget build(BuildContext context) {
     return AspectRatio(
       aspectRatio: 1 / _slotRatio,
-      child: ColoredBox(color: Colors.white10, child: Center(child: child)),
+      child: ColoredBox(
+        color: Colors.white10,
+        child: Center(child: child),
+      ),
     );
   }
 }
@@ -80,9 +78,6 @@ class _Broken extends StatelessWidget {
   const _Broken();
 
   @override
-  Widget build(BuildContext context) => const Icon(
-    Icons.broken_image_outlined,
-    color: Colors.white38,
-    size: 48,
-  );
+  Widget build(BuildContext context) =>
+      const Icon(Icons.broken_image_outlined, color: Colors.white38, size: 48);
 }

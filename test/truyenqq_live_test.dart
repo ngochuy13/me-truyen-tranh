@@ -42,12 +42,18 @@ void main() {
       expect(pages.first, startsWith('http'));
     },
     timeout: const Timeout(Duration(seconds: 90)),
+    tags: ['live'],
   );
 
-  test('live: search', () async {
-    final r = await bk
-        .searchManga('dragon')
-        .timeout(const Duration(seconds: 30));
-    expect(r, isNotEmpty);
-  }, timeout: const Timeout(Duration(seconds: 60)));
+  test(
+    'live: search',
+    () async {
+      final r = await bk
+          .searchManga('dragon')
+          .timeout(const Duration(seconds: 30));
+      expect(r, isNotEmpty);
+    },
+    timeout: const Timeout(Duration(seconds: 60)),
+    tags: ['live'],
+  );
 }

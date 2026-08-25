@@ -114,17 +114,16 @@ class TruyenQQBackend implements SourceBackend {
   @override
   Future<List<Chapter>> fetchChapters(String id) async {
     final doc = await _fetch('/truyen-tranh/$id');
-    final scraped = doc
-        .querySelectorAll('div.works-chapter-item a[href]')
-        .map((a) {
-          final text = a.text.trim();
-          return Chapter(
-            id: idFromHref(a.attributes['href'] ?? ''),
-            title: text,
-            number: chapterNumber(text),
-          );
-        })
-        .toList();
+    final scraped = doc.querySelectorAll('div.works-chapter-item a[href]').map((
+      a,
+    ) {
+      final text = a.text.trim();
+      return Chapter(
+        id: idFromHref(a.attributes['href'] ?? ''),
+        title: text,
+        number: chapterNumber(text),
+      );
+    }).toList();
     // Trang liệt kê chương mới nhất trước — hợp đồng của SourceBackend là
     // cũ → mới, để `first` đúng là chương 1.
     return oldestFirst(scraped);

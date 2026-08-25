@@ -18,6 +18,7 @@
 |-----|-------|-----------|----------------------|
 | **F1** | `dart format .` — 29 file lệch format. | ✅ 2026-08-25 | `dart format .` (29 file), dọn 2 info lint `curly_braces` (home_page:228, library_store:27). Kết quả: analyze **No issues**, test 6/6, format 0 changed. Commit `5f161b6`. |
 | **X1** | README bảng tab lạc hậu: ghi 4 tab, `main.dart` thật 8 tab. | ✅ 2026-08-25 | Thêm bảng 8 tab, ghi tab vỏ (Đóng gói/Ảnh trùng), cập nhật nguồn MangaDex/TruyenQQ. Commit `40ed8db`. |
+| **P1** | `PageController` tạo mới trong `build()` reader_page:140 → rò rỉ + giật. | ✅ 2026-08-25 | Thành State field + dispose; jump sau frame khi đổi chương. Branch `opt/p1-pagecontroller` `dc40e60`. analyze 0, test 6/6. |
 | **A1** | `Semantics` = 0; reader + nút icon thiếu nhãn đọc được / tooltip. | ⏳ | đau nhất ở reader_page + nút only-icon. |
 | **U1** | Phân trang chỉ ở home_page; catalog/library/downloads chưa có. | ⏳ | xác định màn nào thật sự cần trước khi trích abstraction. |
 | **U2** | `MangaApi` không cache; rời chi tiết rồi quay lại là gọi mạng lại. | ⏳ | thêm TTL-cache theo sourceId, prune hết hạn. |

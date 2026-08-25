@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../models/chapter.dart';
 import '../../models/manga.dart';
+import '../source/image_headers.dart';
 import '../storage/persist.dart';
 
 enum DownloadStatus { queued, downloading, done, error }
@@ -246,7 +247,10 @@ class DownloadManager extends ChangeNotifier {
   }
 
   Future<void> _downloadToFile(String url, File file) async {
-    final res = await _client.get(Uri.parse(url));
+    final res = await _client.get(
+      Uri.parse(url),
+      headers: downloadImageHeaders(),
+    );
     if (res.statusCode != 200) {
       throw Exception('Lỗi tải ảnh ${res.statusCode}: $url');
     }
@@ -304,4 +308,12 @@ class DownloadManager extends ChangeNotifier {
     _client.close();
     super.dispose();
   }
+}
+
+/// Header tải ảnh cho download — một số CDN chặn hotlink nên bắt buộc gửi
+/// `Referer` đúng nguồn (giống reader/cover, đọc từ [ImageHeaders]). Tách hàm
+/// thuần để test được — vùng download trước giờ không có test.
+Map<String, String> downloadImageHeaders() {
+  final r = ImageHeaders.instance.referer.value;
+  return r == null ? const {} : {'Referer': r};
 }

@@ -1,16 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
 import '../models/manga.dart';
 import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
-import '../services/storage/history_store.dart';
 import '../widgets/status_views.dart';
 import 'reader/reader_bars.dart';
 import 'reader/reader_chapter_end.dart';
 import 'reader/reader_chapter_sheet.dart';
+import 'reader/reader_progress_recorder.dart';
 import 'reader/reader_strip.dart';
 
 /// Trình đọc truyện tranh: **dải dọc liên tục, ảnh kín chiều ngang** — cuộn
@@ -39,9 +37,9 @@ class ReaderPage extends StatefulWidget {
 }
 
 class _ReaderPageState extends State<ReaderPage> {
-  /// Cuộn qua vài chục trang là vài chục lượt ghi file nếu ghi ngay — gom lại
-  /// theo nhịp này, và `flush` khi rời màn để không mất trang cuối.
-  static const Duration _recordEvery = Duration(milliseconds: 600);
+  late final ReaderProgressRecorder _progress = ReaderProgressRecorder(
+    manga: widget.manga,
+  );
 
   late int _chapterIndex;
   List<String> _pages = [];
@@ -54,9 +52,6 @@ class _ReaderPageState extends State<ReaderPage> {
   /// về 0 — giữ lại sẽ nhảy thẳng vào giữa chương mới.
   late int _startPage;
   int _pageIndex = 0;
-
-  Timer? _recordTimer;
-  bool _recordPending = false;
 
   @override
   void initState() {
@@ -73,7 +68,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   @override
   void dispose() {
-    _flushRecord();
+    _progress.dispose();
     super.dispose();
   }
 
@@ -106,7 +101,10 @@ class _ReaderPageState extends State<ReaderPage> {
         _offline = downloaded;
         _loading = false;
       });
-      _record(_pageIndex);
+      _progress
+        ..useChapter(chapter, _chapterIndex)
+        ..usePageCount(pages.length)
+        ..record(_pageIndex);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -118,29 +116,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   void _onPageChanged(int index) {
     setState(() => _pageIndex = index);
-    _record(index);
-  }
-
-  /// Ghi tiến độ, gom theo nhịp [_recordEvery].
-  void _record(int page) {
-    _pageIndex = page;
-    _recordPending = true;
-    _recordTimer ??= Timer(_recordEvery, _flushRecord);
-  }
-
-  void _flushRecord() {
-    _recordTimer?.cancel();
-    _recordTimer = null;
-    if (!_recordPending) return;
-    _recordPending = false;
-    final chapter = _chapter;
-    if (chapter == null || _pages.isEmpty) return;
-    HistoryStore.instance.record(
-      widget.manga,
-      chapter,
-      _chapterIndex,
-      _pageIndex.clamp(0, _pages.length - 1),
-    );
+    _progress.record(index);
   }
 
   void _goToChapter(int index) {
@@ -149,7 +125,6 @@ class _ReaderPageState extends State<ReaderPage> {
         index == _chapterIndex) {
       return;
     }
-    _flushRecord(); // chốt chỗ đọc của chương cũ trước khi đổi
     setState(() {
       _chapterIndex = index;
       _startPage = 0;
@@ -181,36 +156,21 @@ class _ReaderPageState extends State<ReaderPage> {
       body: Stack(
         children: [
           Positioned.fill(child: _body(hasNext)),
-          if (_controlsVisible) ...[
-            Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              child: ReaderTopBar(
-                mangaTitle: widget.manga.title,
-                chapterLabel: _chapterLabel,
-                page: _pageIndex,
-                pageCount: _pages.length,
-                offline: _offline,
-              ),
+          if (_controlsVisible)
+            ReaderChrome(
+              mangaTitle: widget.manga.title,
+              chapterLabel: _chapterLabel,
+              page: _pageIndex,
+              pageCount: _pages.length,
+              offline: _offline,
+              chapterIndex: _chapterIndex,
+              chapterCount: widget.chapters.length,
+              onPrev: _chapterIndex > 0
+                  ? () => _goToChapter(_chapterIndex - 1)
+                  : null,
+              onNext: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
+              onOpenList: _openChapterSheet,
             ),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: ReaderBottomBar(
-                chapterIndex: _chapterIndex,
-                chapterCount: widget.chapters.length,
-                onPrev: _chapterIndex > 0
-                    ? () => _goToChapter(_chapterIndex - 1)
-                    : null,
-                onNext: hasNext
-                    ? () => _goToChapter(_chapterIndex + 1)
-                    : null,
-                onOpenList: _openChapterSheet,
-              ),
-            ),
-          ],
         ],
       ),
     );

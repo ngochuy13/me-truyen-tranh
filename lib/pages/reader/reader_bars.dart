@@ -4,6 +4,67 @@ import 'package:flutter/material.dart';
 /// mọi trang truyện (trang trắng lẫn trang đen).
 const _chromeFill = Color(0xD9000000);
 
+/// Lớp điều khiển nổi trên dải đọc: thanh trên bám mép trên, thanh dưới bám
+/// mép dưới. Gom vào một chỗ để trình đọc chỉ phải nói "hiện" hay "ẩn".
+class ReaderChrome extends StatelessWidget {
+  final String mangaTitle;
+  final String chapterLabel;
+  final int page;
+  final int pageCount;
+  final bool offline;
+  final int chapterIndex;
+  final int chapterCount;
+  final VoidCallback? onPrev;
+  final VoidCallback? onNext;
+  final VoidCallback onOpenList;
+
+  const ReaderChrome({
+    super.key,
+    required this.mangaTitle,
+    required this.chapterLabel,
+    required this.page,
+    required this.pageCount,
+    required this.offline,
+    required this.chapterIndex,
+    required this.chapterCount,
+    required this.onPrev,
+    required this.onNext,
+    required this.onOpenList,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: ReaderTopBar(
+            mangaTitle: mangaTitle,
+            chapterLabel: chapterLabel,
+            page: page,
+            pageCount: pageCount,
+            offline: offline,
+          ),
+        ),
+        Positioned(
+          bottom: 0,
+          left: 0,
+          right: 0,
+          child: ReaderBottomBar(
+            chapterIndex: chapterIndex,
+            chapterCount: chapterCount,
+            onPrev: onPrev,
+            onNext: onNext,
+            onOpenList: onOpenList,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Thanh trên: quay lại + tên truyện + chương/trang đang đọc.
 class ReaderTopBar extends StatelessWidget {
   final String mangaTitle;

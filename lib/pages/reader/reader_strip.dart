@@ -58,6 +58,7 @@ class _ReaderStripState extends State<ReaderStrip> {
   final Map<int, GlobalKey> _keys = {};
 
   int _current = 0;
+  bool _measureScheduled = false;
 
   @override
   void initState() {
@@ -106,10 +107,19 @@ class _ReaderStripState extends State<ReaderStrip> {
     if (_scroll.position.userScrollDirection == ScrollDirection.reverse) {
       widget.onScrollForward();
     }
-    final index = _visibleIndex();
-    if (index == null || index == _current) return;
-    _current = index;
-    widget.onPageChanged(index);
+    // Đo SAU khung hình: lúc listener chạy, các trang vẫn nằm ở chỗ của khung
+    // hình trước — đọc ngay là số trang luôn trễ một nhịp. Gộp về một lần mỗi
+    // khung hình luôn, khỏi đo lại cho từng sự kiện cuộn.
+    if (_measureScheduled) return;
+    _measureScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _measureScheduled = false;
+      if (!mounted) return;
+      final index = _visibleIndex();
+      if (index == null || index == _current) return;
+      _current = index;
+      widget.onPageChanged(index);
+    });
   }
 
   /// Trang đang đọc = trang che mép trên khung nhìn. Chỉ trang đang hiển thị

@@ -4,6 +4,7 @@ import '../models/manga.dart';
 import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
 import '../theme/tokens.dart';
+import '../widgets/glass_card.dart';
 import '../widgets/manga_cover.dart';
 import '../widgets/status_views.dart';
 import 'reader_page.dart';
@@ -109,17 +110,11 @@ class _TaskTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final theme = Theme.of(context);
-    final progress = task.total == 0 ? 0.0 : task.progress / task.total;
+    final progress = task.total == 0 ? null : task.progress / task.total;
 
-    return Container(
+    return GlassCard(
       padding: const EdgeInsets.all(AppSpace.normal),
-      decoration: BoxDecoration(
-        color: p.cardBg,
-        borderRadius: BorderRadius.circular(AppControl.radius),
-        border: Border.all(color: p.divider),
-      ),
       child: Row(
         children: [
           SizedBox(
@@ -170,7 +165,9 @@ class _TaskTile extends StatelessWidget {
 
 class _StatusBar extends StatelessWidget {
   final DownloadTask task;
-  final double progress;
+
+  /// null = chưa biết tổng số trang -> thanh chạy vô định thay vì đứng im ở 0.
+  final double? progress;
   const _StatusBar({required this.task, required this.progress});
 
   @override

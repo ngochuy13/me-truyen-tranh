@@ -15,6 +15,7 @@ import 'services/storage/library_store.dart';
 import 'services/source/manga_source.dart';
 import 'services/theme_store.dart';
 import 'theme/app_theme.dart';
+import 'utils/responsive.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -63,6 +64,7 @@ class _RootState extends State<_Root> {
       LibraryStore.instance.load(),
       HistoryStore.instance.load(),
       DownloadManager.instance.init(),
+      ThemeStore.instance.load(),
     ]);
     final saved = await SourceStore.read();
     _api.restoreSource(saved);
@@ -79,6 +81,9 @@ class _RootState extends State<_Root> {
   }
 }
 
+/// Một mục điều hướng: icon nghỉ/chọn, nhãn, và cách dựng màn tương ứng.
+typedef _Destination = ({IconData icon, IconData active, String label});
+
 class _RootShell extends StatefulWidget {
   final MangaApi api;
   const _RootShell({required this.api});
@@ -90,96 +95,106 @@ class _RootShell extends StatefulWidget {
 class _RootShellState extends State<_RootShell> {
   int _index = 0;
 
+  /// Chỉ dựng tab đã mở. IndexedStack dựng SẴN mọi child, nên trước đây mở app
+  /// là 8 màn cùng chạy `initState` — 8 lượt gọi mạng/đọc đĩa cho thứ người
+  /// dùng chưa nhìn. Tab đã mở vẫn nằm trong stack nên không mất trạng thái.
+  final Set<int> _built = {0};
+
   /// 8 màn hình theo đúng app Electron gốc (Mê Truyện Tranh).
-  List<({IconData icon, IconData active, String label, WidgetBuilder builder})>
-  get _destinations => [
+  static const List<_Destination> _destinations = [
     (
       icon: Icons.download_outlined,
       active: Icons.download,
       label: 'Tải truyện',
-      builder: (_) => DownloadsPage(api: widget.api),
     ),
     (
       icon: Icons.auto_awesome_outlined,
       active: Icons.auto_awesome,
       label: 'Mới cập nhật',
-      builder: (_) => HomePage(api: widget.api),
     ),
     (
       icon: Icons.menu_book_outlined,
       active: Icons.menu_book,
       label: 'Đọc online',
-      builder: (_) => CatalogPage(api: widget.api),
     ),
     (
       icon: Icons.auto_stories_outlined,
       active: Icons.auto_stories,
       label: 'Thư viện',
-      builder: (_) => LibraryPage(api: widget.api),
     ),
     (
       icon: Icons.inventory_2_outlined,
       active: Icons.inventory_2,
       label: 'Đóng gói',
-      builder: (_) => const PackagePage(),
     ),
     (
       icon: Icons.content_copy_outlined,
       active: Icons.content_copy,
       label: 'Ảnh trùng',
-      builder: (_) => const DuplicatesPage(),
     ),
-    (
-      icon: Icons.extension_outlined,
-      active: Icons.extension,
-      label: 'Plugin',
-      builder: (_) => PluginsPage(api: widget.api),
-    ),
-    (
-      icon: Icons.settings_outlined,
-      active: Icons.settings,
-      label: 'Cài đặt',
-      builder: (_) => const SettingsPage(),
-    ),
+    (icon: Icons.extension_outlined, active: Icons.extension, label: 'Plugin'),
+    (icon: Icons.settings_outlined, active: Icons.settings, label: 'Cài đặt'),
   ];
+
+  Widget _pageAt(int i) => switch (i) {
+    0 => DownloadsPage(api: widget.api),
+    1 => HomePage(api: widget.api),
+    2 => CatalogPage(api: widget.api),
+    3 => LibraryPage(api: widget.api),
+    4 => const PackagePage(),
+    5 => const DuplicatesPage(),
+    6 => PluginsPage(api: widget.api),
+    _ => const SettingsPage(),
+  };
+
+  void _select(int i) => setState(() {
+    _built.add(i);
+    _index = i;
+  });
 
   @override
   Widget build(BuildContext context) {
-    final d = _destinations;
     final content = IndexedStack(
       index: _index,
-      children: [for (var i = 0; i < d.length; i++) d[i].builder(context)],
+      children: [
+        for (var i = 0; i < _destinations.length; i++)
+          _built.contains(i) ? _pageAt(i) : const SizedBox.shrink(),
+      ],
     );
-    final isWide = MediaQuery.sizeOf(context).width >= 900;
 
-    if (isWide) {
-      return Scaffold(
-        body: Row(
-          children: [
-            NavigationRail(
-              extended: MediaQuery.sizeOf(context).width >= 1200,
-              minExtendedWidth: 200,
-              selectedIndex: _index,
-              onDestinationSelected: (i) => setState(() => _index = i),
-              labelType: MediaQuery.sizeOf(context).width >= 1200
-                  ? NavigationRailLabelType.none
-                  : NavigationRailLabelType.all,
-              destinations: [
-                for (final e in d)
-                  NavigationRailDestination(
-                    icon: Icon(e.icon),
-                    selectedIcon: Icon(e.active),
-                    label: Text(e.label),
-                  ),
-              ],
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(child: content),
-          ],
-        ),
-      );
-    }
+    final width = MediaQuery.sizeOf(context).width;
+    if (width < Breakpoints.medium) return _compact(content);
 
+    final extended = width >= Breakpoints.expanded;
+    return Scaffold(
+      body: Row(
+        children: [
+          NavigationRail(
+            extended: extended,
+            minExtendedWidth: 200,
+            selectedIndex: _index,
+            onDestinationSelected: _select,
+            labelType: extended
+                ? NavigationRailLabelType.none
+                : NavigationRailLabelType.all,
+            destinations: [
+              for (final d in _destinations)
+                NavigationRailDestination(
+                  icon: Icon(d.icon),
+                  selectedIcon: Icon(d.active),
+                  label: Text(d.label),
+                ),
+            ],
+          ),
+          const VerticalDivider(width: 1),
+          Expanded(child: content),
+        ],
+      ),
+    );
+  }
+
+  /// Điện thoại: drawer + app bar (8 mục quá nhiều cho thanh dưới cùng).
+  Widget _compact(Widget content) {
     return Scaffold(
       appBar: AppBar(
         leading: Builder(
@@ -189,23 +204,29 @@ class _RootShellState extends State<_RootShell> {
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),
         ),
-        title: Text(d[_index].label),
+        title: Text(_destinations[_index].label),
       ),
       drawer: Drawer(
-        child: ListView(
-          children: [
-            const DrawerHeader(child: Text('Mê Truyện Tranh')),
-            for (var i = 0; i < d.length; i++)
-              ListTile(
-                leading: Icon(i == _index ? d[i].active : d[i].icon),
-                title: Text(d[i].label),
-                selected: i == _index,
-                onTap: () {
-                  setState(() => _index = i);
-                  Navigator.of(context).pop();
-                },
-              ),
-          ],
+        child: SafeArea(
+          child: ListView(
+            children: [
+              const DrawerHeader(child: Text('Mê Truyện Tranh')),
+              for (var i = 0; i < _destinations.length; i++)
+                ListTile(
+                  leading: Icon(
+                    i == _index
+                        ? _destinations[i].active
+                        : _destinations[i].icon,
+                  ),
+                  title: Text(_destinations[i].label),
+                  selected: i == _index,
+                  onTap: () {
+                    _select(i);
+                    Navigator.of(context).pop();
+                  },
+                ),
+            ],
+          ),
         ),
       ),
       body: content,

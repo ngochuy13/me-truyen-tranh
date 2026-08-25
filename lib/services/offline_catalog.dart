@@ -14,13 +14,40 @@ class OfflineCatalog extends ChangeNotifier {
   static const String _asset = 'assets/data/manga_full_list.json';
 
   List<Manga> _all = [];
-  bool loaded = false;
+  bool _loaded = false;
+  Future<void>? _loading;
+  String? _error;
+
+  bool get loaded => _loaded;
+
+  /// Lý do nạp hỏng (null = không lỗi) — màn Danh mục hiện thay vì quay mãi.
+  String? get error => _error;
 
   List<Manga> get all => _all;
   int get count => _all.length;
 
-  Future<void> load() async {
-    if (loaded) return;
+  /// Nạp danh mục. Gọi nhiều lần an toàn: lần nạp đang chạy được chia sẻ nên
+  /// hai màn cùng mở không đọc asset 1.4MB hai lượt. Lần trước hỏng thì gọi
+  /// lại là thử lại — nếu chặn theo mỗi `_loaded`, nút "Thử lại" thành nút giả.
+  Future<void> load() {
+    if (_loaded && _error == null) return Future.value();
+    return _loading ??= _load().whenComplete(() => _loading = null);
+  }
+
+  Future<void> _load() async {
+    try {
+      await _parseAsset();
+      _error = null;
+    } catch (e) {
+      // Không bắt thì exception bay ra khỏi initState: màn Danh mục kẹt
+      // spinner vĩnh viễn còn console đỏ lòm.
+      _error = 'Không đọc được danh mục offline: $e';
+    }
+    _loaded = true;
+    notifyListeners();
+  }
+
+  Future<void> _parseAsset() async {
     final raw = await rootBundle.loadString(_asset);
     final json = jsonDecode(raw) as Map<String, dynamic>;
     final items = (json['items'] as List?) ?? const [];
@@ -43,8 +70,6 @@ class OfflineCatalog extends ChangeNotifier {
           ),
         )
         .toList();
-    loaded = true;
-    notifyListeners();
   }
 
   /// Lọc theo từ khoá (tên truyện, không phân biệt hoa thường).

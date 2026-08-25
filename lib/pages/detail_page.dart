@@ -26,7 +26,6 @@ class _DetailPageState extends State<DetailPage> {
   bool _expanded = false;
 
   List<Chapter> _chapters = [];
-  bool _chaptersLoading = true;
 
   @override
   void initState() {
@@ -49,13 +48,11 @@ class _DetailPageState extends State<DetailPage> {
         _manga = manga;
         _chapters = chapters;
         _loading = false;
-        _chaptersLoading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _chaptersLoading = false;
         _error = e.toString();
       });
     }
@@ -81,9 +78,11 @@ class _DetailPageState extends State<DetailPage> {
   Future<void> _downloadAll() async {
     final manga = _manga;
     if (manga == null) return;
-    final add = _chapters.where(
-      (c) => !DownloadManager.instance.isDownloaded(manga.id, c.id),
-    );
+    // `.toList()` không phải cho đẹp: `where` lười, mà `isDownloaded` đổi ngay
+    // trong lúc lặp -> iterable co lại giữa chừng và nhảy cóc mất chương.
+    final add = _chapters
+        .where((c) => !DownloadManager.instance.isDownloaded(manga.id, c.id))
+        .toList();
     final done = _chapters.length - add.length;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -177,9 +176,7 @@ class _DetailPageState extends State<DetailPage> {
                 ]),
               ),
             ),
-            if (_chaptersLoading)
-              const SliverToBoxAdapter(child: LoadingView())
-            else if (_chapters.isEmpty)
+            if (_chapters.isEmpty)
               const SliverFillRemaining(
                 hasScrollBody: false,
                 child: EmptyView(

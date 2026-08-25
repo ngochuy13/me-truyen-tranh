@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../models/manga.dart';
 import '../services/manga_api.dart';
 import '../services/offline_catalog.dart';
 import '../theme/tokens.dart';
-import '../widgets/manga_cover.dart';
+import '../widgets/manga_cover_cell.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
 
@@ -41,6 +40,13 @@ class _CatalogPageState extends State<CatalogPage> {
         builder: (context, _) {
           final cat = OfflineCatalog.instance;
           if (!cat.loaded) return const LoadingView();
+          final loadError = cat.error;
+          if (loadError != null) {
+            return ErrorView(
+              message: loadError,
+              onRetry: OfflineCatalog.instance.load,
+            );
+          }
           final list = cat.search(_query);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,7 +101,7 @@ class _CatalogPageState extends State<CatalogPage> {
                               childAspectRatio: 0.6,
                             ),
                         itemCount: list.length,
-                        itemBuilder: (context, i) => _Cell(
+                        itemBuilder: (context, i) => MangaCoverCell(
                           manga: list[i],
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
@@ -111,41 +117,6 @@ class _CatalogPageState extends State<CatalogPage> {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-class _Cell extends StatelessWidget {
-  final Manga manga;
-  final VoidCallback onTap;
-  const _Cell({required this.manga, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final p = context.palette;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppControl.radius),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: MangaCover(
-              url: manga.coverUrl,
-              width: double.infinity,
-              radius: AppControl.radius,
-            ),
-          ),
-          const SizedBox(height: AppSpace.tight),
-          Text(
-            manga.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: p.textPrimary),
-          ),
-        ],
       ),
     );
   }

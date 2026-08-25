@@ -18,14 +18,20 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   String? _storagePath;
-  late String _size;
+  String _size = '0 B';
+  String? _storageError;
 
   @override
   void initState() {
     super.initState();
-    _size = '0 B';
     _loadStorage();
   }
+
+  String _themeLabel(ThemeMode mode) => switch (mode) {
+    ThemeMode.light => 'Sáng',
+    ThemeMode.dark => 'Tối',
+    ThemeMode.system => 'Theo hệ thống',
+  };
 
   Future<void> _loadStorage() async {
     try {
@@ -41,8 +47,13 @@ class _SettingsPageState extends State<SettingsPage> {
       setState(() {
         _storagePath = docs.path;
         _size = _fmt(bytes);
+        _storageError = null;
       });
-    } catch (_) {}
+    } catch (e) {
+      // Nuốt im lặng thì hai dòng dưới kẹt "Đang đọc…" vĩnh viễn — nói ra.
+      if (!mounted) return;
+      setState(() => _storageError = e.toString());
+    }
   }
 
   String _fmt(int bytes) {
@@ -64,42 +75,78 @@ class _SettingsPageState extends State<SettingsPage> {
 
           ValueListenableBuilder<ThemeMode>(
             valueListenable: ThemeStore.instance.mode,
-            builder: (context, mode, _) => _SettingTile(
-              icon: Icons.dark_mode_outlined,
-              title: 'Giao diện',
-              subtitle: mode == ThemeMode.dark ? 'Tối' : 'Sáng',
-              trailing: Switch(
-                value: mode == ThemeMode.dark,
-                onChanged: (v) => ThemeStore.instance.mode.value = v
-                    ? ThemeMode.dark
-                    : ThemeMode.light,
-              ),
+            builder: (context, mode, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SettingTile(
+                  icon: Icons.dark_mode_outlined,
+                  title: 'Giao diện',
+                  subtitle: _themeLabel(mode),
+                ),
+                // Ba lựa chọn xuống hàng riêng: nhét vào `trailing` của
+                // ListTile là tràn ngang trên màn hẹp.
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.normal),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SegmentedButton<ThemeMode>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: ThemeMode.system,
+                          label: Text('Hệ thống'),
+                        ),
+                        ButtonSegment(
+                          value: ThemeMode.light,
+                          label: Text('Sáng'),
+                        ),
+                        ButtonSegment(value: ThemeMode.dark, label: Text('Tối')),
+                      ],
+                      selected: {mode},
+                      onSelectionChanged: (sel) =>
+                          ThemeStore.instance.setMode(sel.first),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const Divider(height: 1),
-          _SettingTile(
-            icon: Icons.favorite_outline,
-            title: 'Tủ truyện',
-            subtitle:
-                '${LibraryStore.instance.items.length} truyện đang theo dõi',
-          ),
-          const Divider(height: 1),
-          _SettingTile(
-            icon: Icons.download_outlined,
-            title: 'Đã tải',
-            subtitle: '${DownloadManager.instance.tasks.length} chương',
+          // Hai số này đổi khi người dùng theo dõi/tải ở màn khác — phải nghe
+          // store, đọc thẳng `instance` thì màn này đứng số cũ mãi.
+          ListenableBuilder(
+            listenable: Listenable.merge([
+              LibraryStore.instance,
+              DownloadManager.instance,
+            ]),
+            builder: (context, _) => Column(
+              children: [
+                _SettingTile(
+                  icon: Icons.favorite_outline,
+                  title: 'Tủ truyện',
+                  subtitle:
+                      '${LibraryStore.instance.items.length} truyện đang theo dõi',
+                ),
+                const Divider(height: 1),
+                _SettingTile(
+                  icon: Icons.download_outlined,
+                  title: 'Đã tải',
+                  subtitle: '${DownloadManager.instance.tasks.length} chương',
+                ),
+              ],
+            ),
           ),
           const Divider(height: 1),
           _SettingTile(
             icon: Icons.folder_outlined,
             title: 'Thư mục dữ liệu',
-            subtitle: _storagePath ?? 'Đang đọc…',
+            subtitle: _storagePath ?? _storageError ?? 'Đang đọc…',
           ),
           const Divider(height: 1),
           _SettingTile(
             icon: Icons.storage_outlined,
             title: 'Dung lượng đã dùng',
-            subtitle: _size,
+            subtitle: _storageError == null ? _size : 'Không đọc được',
           ),
 
           const SizedBox(height: AppSpace.section),
@@ -121,12 +168,10 @@ class _SettingTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
-  final Widget? trailing;
   const _SettingTile({
     required this.icon,
     required this.title,
     required this.subtitle,
-    this.trailing,
   });
 
   @override
@@ -138,7 +183,6 @@ class _SettingTile extends StatelessWidget {
       leading: Icon(icon, color: p.accentOnSurface),
       title: Text(title, style: theme.textTheme.titleSmall),
       subtitle: Text(subtitle, style: theme.textTheme.bodySmall),
-      trailing: trailing,
     );
   }
 }

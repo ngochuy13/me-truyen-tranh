@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../services/download/download_manager.dart';
 import '../theme/tokens.dart';
+import '../widgets/glass_card.dart';
 import '../widgets/status_views.dart';
 
 /// Màn Đóng gói — xuất chương đã tải thành file CBZ (zip ảnh).
@@ -23,7 +24,17 @@ class _PackagePageState extends State<PackagePage> {
   @override
   void initState() {
     super.initState();
+    // Màn này sống trong IndexedStack (không dựng lại khi quay tab), nên tải
+    // một lần trong initState là danh sách đứng im dù người dùng vừa tải thêm
+    // chương ở màn khác — nghe manifest thay vì chỉ đọc một phát.
+    DownloadManager.instance.addListener(_load);
     _load();
+  }
+
+  @override
+  void dispose() {
+    DownloadManager.instance.removeListener(_load);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -113,41 +124,39 @@ class _PackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpace.normal),
-      padding: const EdgeInsets.all(AppSpace.normal),
-      decoration: BoxDecoration(
-        color: p.cardBg,
-        borderRadius: BorderRadius.circular(AppControl.radius),
-        border: Border.all(color: p.divider),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.menu_book_outlined, color: p.accentOnSurface),
-          const SizedBox(width: AppSpace.normal),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  chapter.mangaTitle,
-                  style: theme.textTheme.titleSmall,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  'Chương ${chapter.chapterTitle} · ${chapter.pageCount} trang',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.normal),
+      child: GlassCard(
+        padding: const EdgeInsets.all(AppSpace.normal),
+        child: Row(
+          children: [
+            Icon(Icons.menu_book_outlined, color: p.accentOnSurface),
+            const SizedBox(width: AppSpace.normal),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    chapter.mangaTitle,
+                    style: theme.textTheme.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    'Chương ${chapter.chapterTitle} · ${chapter.pageCount} trang',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
             ),
-          ),
-          OutlinedButton.icon(
-            onPressed: onExport,
-            icon: const Icon(Icons.archive_outlined, size: 18),
-            label: const Text('Xuất CBZ'),
-          ),
-        ],
+            const SizedBox(width: AppSpace.normal),
+            OutlinedButton.icon(
+              onPressed: onExport,
+              icon: const Icon(Icons.archive_outlined, size: 18),
+              label: const Text('Xuất CBZ'),
+            ),
+          ],
+        ),
       ),
     );
   }

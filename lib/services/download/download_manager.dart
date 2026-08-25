@@ -76,6 +76,10 @@ class DownloadManager extends ChangeNotifier {
 
   bool _processing = false;
 
+  /// Các task đã bị user xoá giữa chừng — worker đang tải dở phải dừng lại
+  /// (B4). Xoá khỏi đây sau khi `_downloadTask` kết thúc để không tích trữ.
+  final Set<String> _cancelled = {};
+
   List<DownloadTask> get tasks {
     final list = _tasks.values.toList();
     list.sort((a, b) => a.mangaTitle.compareTo(b.mangaTitle));
@@ -119,8 +123,12 @@ class DownloadManager extends ChangeNotifier {
     return files;
   }
 
+  /// So sánh theo số thứ tự trong tên file (`0.jpg`, `1.jpg`, …). Tách bằng
+  /// cả `/` lẫn `\\` — trên Windows `File.path` dùng dấu ngược, cắt mỗi `/`
+  /// là mọi trang cùng ra 0 và thứ tự đọc loạn.
   int _byTrailingNumber(String a, String b) {
-    int num(String p) => int.tryParse(p.split('/').last.split('.').first) ?? 0;
+    int num(String p) =>
+        int.tryParse(p.split(RegExp(r'[/\\]')).last.split('.').first) ?? 0;
     return num(a).compareTo(num(b));
   }
 
@@ -199,11 +207,14 @@ class DownloadManager extends ChangeNotifier {
       await _downloadPages(
         pages,
         dir.path,
-        onPage: (i) {
-          task.progress = i + 1;
+        onPage: (done) {
+          if (_cancelled.contains(task.key)) return;
+          task.progress = done;
           notifyListeners();
         },
+        shouldCancel: () => _cancelled.contains(task.key),
       );
+      if (_cancelled.contains(task.key)) return;
       task.status = DownloadStatus.done;
       task.error = null;
       _manifest[task.key] = pages.length;
@@ -216,28 +227,38 @@ class DownloadManager extends ChangeNotifier {
       task.status = DownloadStatus.error;
       task.error = e.toString();
     } finally {
+      _cancelled.remove(task.key);
       _pending.remove(task.key);
       notifyListeners();
     }
   }
 
   /// Tải song song tối đa [_downloadConcurrency] ảnh cùng lúc vào [dirPath],
-  /// gọi [onPage](i) sau mỗi trang để cập nhật tiến độ.
+  /// gọi [onPage] với **số trang đã xong** sau mỗi trang.
+  ///
+  /// Báo theo chỉ số trang thì sai: 4 worker chạy lệch nhau nên trang 5 xong
+  /// trước trang 2 và thanh tiến độ nhảy tới rồi giật lùi. [shouldCancel] được
+  /// kiểm tra giữa các trang — khi user xoá task (B4) thì worker dừng thật
+  /// thay vì tải nốt phần còn lại.
   Future<void> _downloadPages(
     List<String> urls,
     String dirPath, {
-    required void Function(int i) onPage,
+    required void Function(int done) onPage,
+    required bool Function() shouldCancel,
   }) async {
     var next = 0;
+    var done = 0;
     Future<void> worker() async {
       while (true) {
+        if (shouldCancel()) return;
         final i = next++;
         if (i >= urls.length) return;
         final file = File('$dirPath/$i.jpg');
         if (!await file.exists()) {
           await _downloadToFile(urls[i], file);
         }
-        onPage(i);
+        if (shouldCancel()) return;
+        onPage(++done);
       }
     }
 
@@ -259,6 +280,9 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> remove(String mangaId, String chapterId) async {
     final key = _taskKey(mangaId, chapterId);
+    // Báo worker đang tải dở dừng lại ngay trước khi xoá dữ liệu, kẻo
+    // `_downloadTask` đang chạy tiếp tục ghi file vào một dir vừa bị xoá.
+    _cancelled.add(key);
     _tasks.remove(key);
     _pending.remove(key);
     _manifest.remove(key);

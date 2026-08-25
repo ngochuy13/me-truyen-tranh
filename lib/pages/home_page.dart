@@ -40,11 +40,16 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _scroll.addListener(_onScroll);
+    // Nguồn đổi ở BẤT KỲ đâu (menu ở đây, hay màn Plugin) đều phải nạp lại —
+    // nghe ở một chỗ thay vì bắt từng call site nhớ gọi `_reload`.
+    widget.api.sourceListenable.addListener(_reload);
+    widget.api.setLang(_filter.lang);
     _reload();
   }
 
   @override
   void dispose() {
+    widget.api.sourceListenable.removeListener(_reload);
     _scroll.dispose();
     super.dispose();
   }
@@ -61,22 +66,21 @@ class _HomePageState extends State<HomePage> {
       _manga.clear();
       _hasMore = true;
       _error = null;
-      _loading = true;
     });
     await _fetch(reset: true);
   }
 
   Future<void> _loadMore() async {
-    if (_loading || _loadingMore || !_hasMore) return;
+    if (_loading || _loadingMore || !_hasMore || _error != null) return;
     await _fetch();
   }
 
   Future<void> _fetch({bool reset = false}) async {
-    if (reset) {
-      setState(() => _loading = true);
-    } else {
-      setState(() => _loadingMore = true);
-    }
+    setState(() {
+      _loading = reset;
+      _loadingMore = !reset;
+      _error = null;
+    });
     try {
       final next = _page + 1;
       final list = _search == _SearchState.searching
@@ -86,13 +90,14 @@ class _HomePageState extends State<HomePage> {
       setState(() {
         _page = next;
         _manga.addAll(list);
-        _hasMore = list.length >= 20;
+        _hasMore = list.length >= _pageSize;
         _loading = false;
         _loadingMore = false;
-        _error = null;
       });
     } catch (e) {
       if (!mounted) return;
+      // Lỗi lúc tải thêm cũng phải dừng vòng cuộn: để `_hasMore` bật thì
+      // `_onScroll` gọi lại ngay và quay vòng vô hạn trên mạng hỏng.
       setState(() {
         _loading = false;
         _loadingMore = false;
@@ -100,6 +105,9 @@ class _HomePageState extends State<HomePage> {
       });
     }
   }
+
+  /// Trang đầy = còn trang sau. Khớp `limit` của backend (MangaDex 20/trang).
+  static const int _pageSize = 20;
 
   void _onSearch(String value) {
     final kw = value.trim();
@@ -111,6 +119,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _updateFilter(MangaFilter f) {
+    // Ngôn ngữ lọc phải xuống tới backend, nếu không màn chi tiết vẫn kéo
+    // chương theo ngôn ngữ cũ và hiện "chưa có chương nào".
+    if (f.lang != _filter.lang) widget.api.setLang(f.lang);
     setState(() => _filter = f);
     _reload();
   }
@@ -189,13 +200,7 @@ class _HomePageState extends State<HomePage> {
       builder: (context, current, _) => _FilterMenu(
         icon: Icons.public,
         label: current.label,
-        onSelected: (v) async {
-          final s = v as MangaSource;
-          if (s != current) {
-            await widget.api.switchSource(s);
-            _reload();
-          }
-        },
+        onSelected: (v) => widget.api.switchSource(v as MangaSource),
         items: [
           for (final s in widget.api.sources)
             PopupMenuItem(
@@ -326,8 +331,10 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _footer() {
-    if (_hasMore) return const LoadMoreFooter(loading: true);
-    return const LoadMoreFooter();
+    if (_error != null) {
+      return LoadMoreFooter.error(message: _error!, onRetry: _fetch);
+    }
+    return LoadMoreFooter(loading: _loadingMore, hasMore: _hasMore);
   }
 
   void _openDetail(Manga m) {
@@ -364,7 +371,7 @@ class _FilterMenu extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: p.cardBg,
-          borderRadius: BorderRadius.circular(999),
+          borderRadius: BorderRadius.circular(AppControl.pillRadius),
           border: Border.all(color: p.divider),
         ),
         child: Row(

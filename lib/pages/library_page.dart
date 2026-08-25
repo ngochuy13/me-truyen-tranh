@@ -6,6 +6,7 @@ import '../services/storage/history_store.dart';
 import '../services/storage/library_store.dart';
 import '../theme/tokens.dart';
 import '../widgets/manga_cover.dart';
+import '../widgets/manga_cover_cell.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
 import 'reader_page.dart';
@@ -30,7 +31,9 @@ class _LibraryPageState extends State<LibraryPage> {
         builder: (context, _) {
           final library = LibraryStore.instance;
           final history = HistoryStore.instance;
-          if (!library.loaded && !history.loaded) return const LoadingView();
+          // `&&` cũ: tủ xong mà lịch sử chưa thì màn vẽ luôn phần "Tiếp tục
+          // đọc" rỗng rồi mới nhảy số — chờ cả hai.
+          if (!library.loaded || !history.loaded) return const LoadingView();
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
@@ -84,7 +87,10 @@ class _LibraryPageState extends State<LibraryPage> {
                         ),
                     delegate: SliverChildBuilderDelegate((context, i) {
                       final m = library.items[i];
-                      return _CoverCell(manga: m, onTap: () => _openDetail(m));
+                      return MangaCoverCell(
+                        manga: m,
+                        onTap: () => _openDetail(m),
+                      );
                     }, childCount: library.items.length),
                   ),
                 ),
@@ -174,41 +180,6 @@ class _ContinueTile extends StatelessWidget {
         style: TextStyle(color: p.textFaint),
       ),
       trailing: const Icon(Icons.play_circle_outline),
-    );
-  }
-}
-
-class _CoverCell extends StatelessWidget {
-  final Manga manga;
-  final VoidCallback onTap;
-  const _CoverCell({required this.manga, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final p = context.palette;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppControl.radius),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: MangaCover(
-              url: manga.coverUrl,
-              width: double.infinity,
-              radius: AppControl.radius,
-            ),
-          ),
-          const SizedBox(height: AppSpace.tight),
-          Text(
-            manga.title,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(color: p.textPrimary),
-          ),
-        ],
-      ),
     );
   }
 }

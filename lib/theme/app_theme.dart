@@ -3,63 +3,137 @@ import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
+export 'tokens.dart';
+
+/// Transition chuyển trang nhẹ theo triết lý "calm": fade + slide rất nhỏ
+/// (4% chiều rộng, ~220ms, ease-out) thay cho slide cứng mặc định — êm hơn
+/// hẳn ở nhịp detail ↔ reader. Gắn qua [ThemeData.pageTransitionsTheme] nên
+/// áp cho mọi `MaterialPageRoute`, không phải sửa từng chỗ push.
+class CalmPageTransitions extends PageTransitionsBuilder {
+  const CalmPageTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    Route<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(parent: animation, curve: AppMotion.curve);
+    final slide = Tween<Offset>(
+      begin: const Offset(0.04, 0),
+      end: Offset.zero,
+    ).animate(curved);
+    return SlideTransition(
+      position: slide,
+      child: FadeTransition(opacity: curved, child: child),
+    );
+  }
+}
+
+/// Hệ giao diện "Grid calm" — dùng chung ngôn ngữ với `me-truyen-chu`:
+/// phân tách bằng **shadow mềm + hairline 1px** (không viền đậm), bề mặt
+/// trắng/than chì rất nhạt, accent xanh `#2F5BEA`, bo góc thang macOS
+/// (control 8 · card 12 · menu 6), system font. Sáng & tối luôn song hành —
+/// mọi màu resolve từ token trong [AppPalette], không hardcode ở call site.
 class AppTheme {
   AppTheme._();
 
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  // Dựng một lần rồi dùng lại: `MeTruyenApp.build` chạy lại mỗi lần đổi
+  // ThemeMode, và mỗi lần là dựng trọn cả hai theme (ColorScheme.fromSeed +
+  // ThemeData) — tốn vài ms CPU trên main thread. ThemeData bất biến nên
+  // cache static là an toàn.
+  static final ThemeData _light = _build(Brightness.light);
+  static final ThemeData _dark = _build(Brightness.dark);
+
+  static ThemeData light() => _light;
+  static ThemeData dark() => _dark;
 
   static ThemeData _build(Brightness brightness) {
     final p = AppPalette(brightness);
-    final scheme = ColorScheme.fromSeed(
-      seedColor: p.accent,
-      brightness: brightness,
-      surface: p.windowBg,
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: p.accent,
+          brightness: brightness,
+        ).copyWith(
+          primary: p.accent,
+          onPrimary: Colors.white,
+          primaryContainer: p.accentWash,
+          onPrimaryContainer: p.accentOnSurface,
+          secondary: p.accentOnSurface,
+          surface: p.windowBg,
+          onSurface: p.textPrimary,
+          surfaceContainerLowest: p.windowBg,
+          surfaceContainerLow: p.cardBg,
+          surfaceContainer: p.cardBg,
+          surfaceContainerHigh: p.cardBgHover,
+          surfaceContainerHighest: p.cardBgHover,
+          onSurfaceVariant: p.textSecondary,
+          outline: p.textFaint,
+          outlineVariant: p.divider,
+        );
+
+    final base = ThemeData(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: scheme.surface,
     );
-    final base = ThemeData(brightness: brightness, colorScheme: scheme);
     final text = _textTheme(base.textTheme, p);
+    const shrink = MaterialTapTargetSize.shrinkWrap;
 
     return base.copyWith(
-      scaffoldBackgroundColor: p.windowBg,
-      colorScheme: scheme.copyWith(
-        primary: p.accent,
-        onPrimary: Colors.white,
-        secondary: p.accentOnSurface,
-        surface: p.windowBg,
-        surfaceContainerHighest: p.cardBg,
-        onSurface: p.textPrimary,
-        outline: p.divider,
-      ),
       textTheme: text,
+      scaffoldBackgroundColor: p.windowBg,
+      // Top bar phẳng, không fill/blur đậm — chỉ là hàng nội dung trên pane.
       appBarTheme: AppBarTheme(
-        backgroundColor: p.panelBg,
+        backgroundColor: p.windowBg,
+        foregroundColor: p.textPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         iconTheme: IconThemeData(color: p.textPrimary),
         titleTextStyle: text.titleLarge,
       ),
+      // Card nội dung: fill nhạt, bo 12, không viền đậm — nổi bằng hairline.
       cardTheme: CardThemeData(
         color: p.cardBg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppControl.radius),
+          borderRadius: BorderRadius.circular(AppControl.cardRadius),
+          side: BorderSide(color: p.divider),
         ),
+        clipBehavior: Clip.antiAlias,
+        margin: EdgeInsets.zero,
       ),
+      // Chip chọn = fill accent, nên nhãn PHẢI đổi sang trắng. `labelStyle` là
+      // TextStyle tĩnh nên không tự đổi theo trạng thái -> dùng
+      // WidgetStateTextStyle, nếu không chữ giữ màu mực tối trên nền xanh.
       chipTheme: ChipThemeData(
         backgroundColor: p.cardBg,
         selectedColor: p.accent,
-        labelStyle: text.labelMedium?.copyWith(color: p.textSecondary),
+        checkmarkColor: Colors.white,
+        side: BorderSide(color: p.divider),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(999),
-          side: BorderSide(color: p.divider),
+          borderRadius: BorderRadius.circular(AppControl.pillRadius),
         ),
+        labelStyle: WidgetStateTextStyle.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: AppControl.pillFontSize,
+            fontWeight: AppControl.fontWeight,
+            color: selected ? Colors.white : p.textSecondary,
+          );
+        }),
+        padding: AppControl.paddingSmall.copyWith(top: 6, bottom: 6),
       ),
       dividerTheme: DividerThemeData(color: p.divider, space: 1, thickness: 1),
+      // Nút macOS: bo 8 (không stadium), shrinkWrap để không trôi trong hộp 48.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size.fromHeight(AppControl.primaryButtonHeight),
+          tapTargetSize: shrink,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppControl.radius),
           ),
@@ -69,10 +143,20 @@ class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size.fromHeight(AppControl.primaryButtonHeight),
+          tapTargetSize: shrink,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppControl.radius),
           ),
           side: BorderSide(color: p.divider),
+          textStyle: text.labelLarge,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          tapTargetSize: shrink,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppControl.radius),
+          ),
           textStyle: text.labelLarge,
         ),
       ),
@@ -90,11 +174,16 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         indicatorColor: p.accentWash,
         elevation: 0,
+        labelTextStyle: WidgetStatePropertyAll(text.labelSmall),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: p.panelBg,
         indicatorColor: p.accentWash,
         selectedIconTheme: IconThemeData(color: p.accentOnSurface),
+        selectedLabelTextStyle: text.labelMedium?.copyWith(
+          color: p.accentOnSurface,
+        ),
+        unselectedLabelTextStyle: text.labelMedium,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: p.accent),
       inputDecorationTheme: InputDecorationTheme(
@@ -102,13 +191,35 @@ class AppTheme {
         fillColor: p.cardBg,
         hintStyle: text.bodyMedium?.copyWith(color: p.textFaint),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppControl.radius),
           borderSide: BorderSide.none,
         ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppControl.radius),
+          borderSide: BorderSide(color: p.divider),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppControl.radius),
+          borderSide: BorderSide(color: p.accent, width: 1.5),
+        ),
+      ),
+      // Chuyển trang calm cho mọi MaterialPageRoute — một chỗ áp cho cả
+      // light/dark, thay vì sửa từng chỗ push.
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: CalmPageTransitions(),
+          TargetPlatform.fuchsia: CalmPageTransitions(),
+          TargetPlatform.iOS: CalmPageTransitions(),
+          TargetPlatform.linux: CalmPageTransitions(),
+          TargetPlatform.macOS: CalmPageTransitions(),
+          TargetPlatform.windows: CalmPageTransitions(),
+        },
       ),
     );
   }
 
+  /// Thang chữ theo guide (system font, heading w600). Base là font hệ thống
+  /// (SF Pro / Roboto) — hỗ trợ tiếng Việt tốt, khỏi tải font qua mạng.
   static TextTheme _textTheme(TextTheme base, AppPalette p) {
     TextStyle h(double size) => TextStyle(
       fontSize: size,
@@ -125,7 +236,7 @@ class AppTheme {
           headlineSmall: h(25),
           titleLarge: h(22),
           titleMedium: h(17),
-          titleSmall: h(15),
+          titleSmall: h(14.5),
           bodyLarge: b(16.5),
           bodyMedium: b(15),
           bodySmall: b(13.5, color: p.textSecondary),

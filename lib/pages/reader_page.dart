@@ -48,10 +48,14 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void initState() {
     super.initState();
-    _chapterIndex = widget.initialIndex.clamp(0, widget.chapters.length - 1);
+    // `chapters` rỗng thì clamp(0, -1) ném ArgumentError ngay trong initState
+    // -> màn đỏ trước cả khi kịp báo "chưa có chương". Chặn ở đây.
+    _chapterIndex = widget.chapters.isEmpty
+        ? 0
+        : widget.initialIndex.clamp(0, widget.chapters.length - 1);
     _pageIndex = widget.initialPage;
     _pageController = PageController(initialPage: _pageIndex);
-    _loadPages();
+    if (widget.chapters.isNotEmpty) _loadPages(startPage: _pageIndex);
   }
 
   @override
@@ -60,11 +64,14 @@ class _ReaderPageState extends State<ReaderPage> {
     super.dispose();
   }
 
-  Future<void> _loadPages() async {
+  /// Nạp ảnh của chương đang chọn. [startPage] là trang muốn mở — chỉ lần
+  /// đầu mới lấy từ lịch sử; đổi chương thì phải về 0, giữ `initialPage` sẽ
+  /// nhảy vào giữa chương mới.
+  Future<void> _loadPages({int startPage = 0}) async {
     setState(() {
       _loading = true;
       _error = null;
-      _pageIndex = widget.initialPage;
+      _pageIndex = startPage;
     });
     try {
       final chapter = widget.chapters[_chapterIndex];
@@ -89,7 +96,7 @@ class _ReaderPageState extends State<ReaderPage> {
         if (!mounted) return;
         _pageController.jumpToPage(_pageIndex);
       });
-      _record(currentPage: 0);
+      _record(currentPage: _pageIndex);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -137,6 +144,12 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   Widget _buildMain() {
+    if (widget.chapters.isEmpty) {
+      return const EmptyView(
+        icon: Icons.menu_book_outlined,
+        message: 'Truyện này chưa có chương nào.',
+      );
+    }
     if (_loading) return const LoadingView();
     if (_error != null) {
       return ErrorView(message: _error!, onRetry: _loadPages);
@@ -228,7 +241,10 @@ class _ReaderPageState extends State<ReaderPage> {
                   Row(
                     children: [
                       Text(
-                        '${_chapterLabel()} · Trang ${_pageIndex + 1}/${_pages.length}',
+                        _pages.isEmpty
+                            ? _chapterLabel()
+                            : '${_chapterLabel()} · Trang '
+                                  '${_pageIndex + 1}/${_pages.length}',
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 12,

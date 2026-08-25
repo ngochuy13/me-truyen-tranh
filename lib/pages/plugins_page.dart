@@ -3,11 +3,21 @@ import 'package:flutter/material.dart';
 import '../services/manga_api.dart';
 import '../services/source/manga_source.dart';
 import '../theme/tokens.dart';
+import '../widgets/glass_card.dart';
 
-/// Màn Plugin — quản lý nguồn truyện (mirror app Electron cũ).
+/// Màn Plugin — quản lý nguồn truyện (mirror app Electron cũ). Bấm vào một
+/// nguồn để chuyển sang nguồn đó.
 class PluginsPage extends StatelessWidget {
   final MangaApi api;
   const PluginsPage({super.key, required this.api});
+
+  Future<void> _switch(BuildContext context, MangaSource s) async {
+    await api.switchSource(s);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Đã chuyển sang nguồn "${s.label}".')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +38,11 @@ class PluginsPage extends StatelessWidget {
             builder: (context, current, _) => Column(
               children: [
                 for (final s in api.sources)
-                  _SourceTile(source: s, active: s == current),
+                  _SourceTile(
+                    source: s,
+                    active: s == current,
+                    onTap: s == current ? null : () => _switch(context, s),
+                  ),
               ],
             ),
           ),
@@ -48,73 +62,90 @@ class PluginsPage extends StatelessWidget {
 class _SourceTile extends StatelessWidget {
   final MangaSource source;
   final bool active;
-  const _SourceTile({required this.source, required this.active});
+  final VoidCallback? onTap;
+  const _SourceTile({
+    required this.source,
+    required this.active,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final theme = Theme.of(context);
-    return Container(
-      margin: const EdgeInsets.only(bottom: AppSpace.normal),
-      padding: const EdgeInsets.all(AppSpace.normal),
-      decoration: BoxDecoration(
-        color: p.cardBg,
-        borderRadius: BorderRadius.circular(AppControl.radius),
-        border: Border.all(color: active ? p.accent : p.divider),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: p.accentWash,
-            child: Icon(
-              Icons.extension_outlined,
-              size: 20,
-              color: p.accentOnSurface,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpace.normal),
+      child: GlassCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(AppSpace.normal),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: p.accentWash,
+              child: Icon(
+                Icons.extension_outlined,
+                size: 20,
+                color: p.accentOnSurface,
+              ),
             ),
-          ),
-          const SizedBox(width: AppSpace.normal),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Text(source.label, style: theme.textTheme.titleSmall),
-                    if (active) ...[
-                      const SizedBox(width: AppSpace.tight),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: p.online.withValues(alpha: 0.15),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
+            const SizedBox(width: AppSpace.normal),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
                         child: Text(
-                          'Đang dùng',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: p.online,
-                          ),
+                          source.label,
+                          style: theme.textTheme.titleSmall,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      if (active) ...[
+                        const SizedBox(width: AppSpace.tight),
+                        _ActivePill(color: p.online),
+                      ],
                     ],
-                  ],
-                ),
-                const SizedBox(height: 2),
-                Text(source.host, style: theme.textTheme.bodySmall),
-                const SizedBox(height: 4),
-                Text(
-                  source.description,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: p.textSecondary,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(source.host, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: AppSpace.xs),
+                  Text(
+                    source.description,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: p.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActivePill extends StatelessWidget {
+  final Color color;
+  const _ActivePill({required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.15),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        'Đang dùng',
+        style: Theme.of(
+          context,
+        ).textTheme.labelSmall?.copyWith(color: color),
       ),
     );
   }

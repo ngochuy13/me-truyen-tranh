@@ -1,8 +1,5 @@
-import 'dart:io';
+import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
-
-import '../services/source/image_headers.dart';
 import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
@@ -11,10 +8,16 @@ import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
 import '../services/storage/history_store.dart';
 import '../widgets/status_views.dart';
+import 'reader/reader_bars.dart';
+import 'reader/reader_chapter_end.dart';
+import 'reader/reader_chapter_sheet.dart';
+import 'reader/reader_strip.dart';
 
-/// Reader đọc ảnh manga từng trang: PageView ngang, bấm giữa mở/ẩn control,
-/// phóng to, chuyển chương qua bottom sheet. Ưu tiên ảnh local (offline) nếu
-/// chương đã tải, tự ghi tiến độ vào lịch sử.
+/// Trình đọc truyện tranh: **dải dọc liên tục, ảnh kín chiều ngang** — cuộn
+/// một mạch hết chương như mọi trang đọc truyện, không lật ngang từng trang.
+///
+/// Chạm để ẩn/hiện thanh điều khiển, cuộn xuống thì thanh tự lui. Ưu tiên ảnh
+/// đã tải về máy nếu có, và ghi tiến độ đọc vào lịch sử.
 class ReaderPage extends StatefulWidget {
   final MangaApi api;
   final Manga manga;
@@ -36,14 +39,24 @@ class ReaderPage extends StatefulWidget {
 }
 
 class _ReaderPageState extends State<ReaderPage> {
+  /// Cuộn qua vài chục trang là vài chục lượt ghi file nếu ghi ngay — gom lại
+  /// theo nhịp này, và `flush` khi rời màn để không mất trang cuối.
+  static const Duration _recordEvery = Duration(milliseconds: 600);
+
   late int _chapterIndex;
   List<String> _pages = [];
   bool _offline = false;
   bool _loading = true;
   String? _error;
   bool _controlsVisible = true;
+
+  /// Trang mở đầu của chương đang xem: lần đầu lấy từ lịch sử, đổi chương thì
+  /// về 0 — giữ lại sẽ nhảy thẳng vào giữa chương mới.
+  late int _startPage;
   int _pageIndex = 0;
-  late final PageController _pageController;
+
+  Timer? _recordTimer;
+  bool _recordPending = false;
 
   @override
   void initState() {
@@ -53,54 +66,47 @@ class _ReaderPageState extends State<ReaderPage> {
     _chapterIndex = widget.chapters.isEmpty
         ? 0
         : widget.initialIndex.clamp(0, widget.chapters.length - 1);
-    _pageIndex = widget.initialPage;
-    _pageController = PageController(initialPage: _pageIndex);
-    if (widget.chapters.isNotEmpty) _loadPages(startPage: _pageIndex);
+    _startPage = widget.initialPage;
+    _pageIndex = _startPage;
+    if (widget.chapters.isNotEmpty) _loadPages();
   }
 
   @override
   void dispose() {
-    _pageController.dispose();
+    _flushRecord();
     super.dispose();
   }
 
-  /// Nạp ảnh của chương đang chọn. [startPage] là trang muốn mở — chỉ lần
-  /// đầu mới lấy từ lịch sử; đổi chương thì phải về 0, giữ `initialPage` sẽ
-  /// nhảy vào giữa chương mới.
-  Future<void> _loadPages({int startPage = 0}) async {
+  Chapter? get _chapter =>
+      widget.chapters.isEmpty ? null : widget.chapters[_chapterIndex];
+
+  String get _chapterLabel {
+    final c = _chapter;
+    if (c == null) return '';
+    return 'Chương ${c.display.isNotEmpty ? c.display : _chapterIndex + 1}';
+  }
+
+  Future<void> _loadPages() async {
+    final chapter = _chapter;
+    if (chapter == null) return;
     setState(() {
       _loading = true;
       _error = null;
-      _pageIndex = startPage;
+      _pageIndex = _startPage;
     });
     try {
-      final chapter = widget.chapters[_chapterIndex];
       final dm = DownloadManager.instance;
-      List<String> pages;
-      var offline = false;
-      if (dm.isDownloaded(widget.manga.id, chapter.id)) {
-        pages = await dm.localPages(widget.manga.id, chapter.id);
-        offline = true;
-      } else {
-        pages = await widget.api.fetchChapterPages(chapter.id);
-      }
+      final downloaded = dm.isDownloaded(widget.manga.id, chapter.id);
+      final pages = downloaded
+          ? await dm.localPages(widget.manga.id, chapter.id)
+          : await widget.api.fetchChapterPages(chapter.id);
       if (!mounted) return;
       setState(() {
         _pages = pages;
-        _offline = offline;
+        _offline = downloaded;
         _loading = false;
       });
-      // Đổi chương: PageView vừa được dựng lại với itemCount mới, controller
-      // chưa attach ngay — jump sau frame để chắc chắn nó ở đúng trang khởi đầu.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        // `mounted` KHÔNG đủ: chương ra 0 trang (CDN đổi layout, ảnh bị chặn)
-        // thì `_buildMain` trả EmptyView — không có PageView nào để controller
-        // bám vào, và `jumpToPage` assert "not attached" làm đỏ màn thay vì
-        // hiện "Chương này chưa có ảnh".
-        if (!mounted || !_pageController.hasClients) return;
-        _pageController.jumpToPage(_pageIndex);
-      });
-      _record(currentPage: _pageIndex);
+      _record(_pageIndex);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -110,14 +116,30 @@ class _ReaderPageState extends State<ReaderPage> {
     }
   }
 
-  void _record({required int currentPage}) {
-    if (_chapterIndex < 0 || _chapterIndex >= widget.chapters.length) return;
-    if (_pages.isEmpty) return;
+  void _onPageChanged(int index) {
+    setState(() => _pageIndex = index);
+    _record(index);
+  }
+
+  /// Ghi tiến độ, gom theo nhịp [_recordEvery].
+  void _record(int page) {
+    _pageIndex = page;
+    _recordPending = true;
+    _recordTimer ??= Timer(_recordEvery, _flushRecord);
+  }
+
+  void _flushRecord() {
+    _recordTimer?.cancel();
+    _recordTimer = null;
+    if (!_recordPending) return;
+    _recordPending = false;
+    final chapter = _chapter;
+    if (chapter == null || _pages.isEmpty) return;
     HistoryStore.instance.record(
       widget.manga,
-      widget.chapters[_chapterIndex],
+      chapter,
       _chapterIndex,
-      currentPage.clamp(0, _pages.length - 1),
+      _pageIndex.clamp(0, _pages.length - 1),
     );
   }
 
@@ -127,27 +149,74 @@ class _ReaderPageState extends State<ReaderPage> {
         index == _chapterIndex) {
       return;
     }
-    setState(() => _chapterIndex = index);
+    _flushRecord(); // chốt chỗ đọc của chương cũ trước khi đổi
+    setState(() {
+      _chapterIndex = index;
+      _startPage = 0;
+      _controlsVisible = true;
+    });
     _loadPages();
+  }
+
+  Future<void> _openChapterSheet() async {
+    final picked = await showReaderChapterSheet(
+      context: context,
+      mangaId: widget.manga.id,
+      chapters: widget.chapters,
+      currentIndex: _chapterIndex,
+    );
+    if (picked != null) _goToChapter(picked);
+  }
+
+  void _hideControls() {
+    if (!_controlsVisible) return;
+    setState(() => _controlsVisible = false);
   }
 
   @override
   Widget build(BuildContext context) {
+    final hasNext = _chapterIndex < widget.chapters.length - 1;
     return Scaffold(
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          Positioned.fill(child: _buildMain()),
+          Positioned.fill(child: _body(hasNext)),
           if (_controlsVisible) ...[
-            Positioned(top: 0, left: 0, right: 0, child: _buildTopBar()),
-            Positioned(bottom: 0, left: 0, right: 0, child: _buildBottomBar()),
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: ReaderTopBar(
+                mangaTitle: widget.manga.title,
+                chapterLabel: _chapterLabel,
+                page: _pageIndex,
+                pageCount: _pages.length,
+                offline: _offline,
+              ),
+            ),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: ReaderBottomBar(
+                chapterIndex: _chapterIndex,
+                chapterCount: widget.chapters.length,
+                onPrev: _chapterIndex > 0
+                    ? () => _goToChapter(_chapterIndex - 1)
+                    : null,
+                onNext: hasNext
+                    ? () => _goToChapter(_chapterIndex + 1)
+                    : null,
+                onOpenList: _openChapterSheet,
+              ),
+            ),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildMain() {
+  Widget _body(bool hasNext) {
     if (widget.chapters.isEmpty) {
       return const EmptyView(
         icon: Icons.menu_book_outlined,
@@ -155,213 +224,26 @@ class _ReaderPageState extends State<ReaderPage> {
       );
     }
     if (_loading) return const LoadingView();
-    if (_error != null) {
-      return ErrorView(message: _error!, onRetry: _loadPages);
-    }
+    if (_error != null) return ErrorView(message: _error!, onRetry: _loadPages);
     if (_pages.isEmpty) {
       return const EmptyView(
         icon: Icons.image_not_supported_outlined,
         message: 'Chương này chưa có ảnh.',
       );
     }
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return ReaderStrip(
+      // Đổi chương = dải mới hoàn toàn: khoá theo id chương để state cuộn dựng
+      // lại sạch, thay vì gỡ rối vị trí cũ trong `didUpdateWidget`.
+      key: ValueKey(_chapter!.id),
+      pages: _pages,
+      offline: _offline,
+      initialPage: _startPage,
+      onPageChanged: _onPageChanged,
       onTap: () => setState(() => _controlsVisible = !_controlsVisible),
-      // Màn chạm toàn trang là nút ngầm hiểu bật/tắt điều khiển — khai
-      // button + label để screen reader đọc được (không có là vô thanh).
-      child: Semantics(
-        button: true,
-        label: _controlsVisible ? 'Ẩn điều khiển' : 'Hiện điều khiển',
-        child: PageView.builder(
-          controller: _pageController,
-          itemCount: _pages.length,
-          onPageChanged: (i) {
-            setState(() => _pageIndex = i);
-            _record(currentPage: i);
-          },
-          itemBuilder: (context, i) => InteractiveViewer(
-            maxScale: 4,
-            child: Center(child: _pageImage(_pages[i])),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _pageImage(String path) {
-    final loading = const SizedBox(
-      width: 40,
-      height: 40,
-      child: CircularProgressIndicator(color: Colors.white),
-    );
-    final error = const Icon(
-      Icons.broken_image_outlined,
-      color: Colors.white38,
-      size: 60,
-    );
-    if (_offline) {
-      return Image.file(
-        File(path),
-        fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => error,
-      );
-    }
-    final ref = ImageHeaders.instance.referer.value;
-    return CachedNetworkImage(
-      imageUrl: path,
-      fit: BoxFit.contain,
-      httpHeaders: ref == null ? null : {'Referer': ref},
-      placeholder: (_, _) => loading,
-      errorWidget: (_, _, _) => error,
-    );
-  }
-
-  Widget _buildTopBar() {
-    return Container(
-      color: Colors.black.withValues(alpha: 0.85),
-      child: SafeArea(
-        bottom: false,
-        child: Row(
-          children: [
-            IconButton(
-              tooltip: 'Quay lại',
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            Expanded(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.manga.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      Text(
-                        _pages.isEmpty
-                            ? _chapterLabel()
-                            : '${_chapterLabel()} · Trang '
-                                  '${_pageIndex + 1}/${_pages.length}',
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12,
-                        ),
-                      ),
-                      if (_offline) ...[
-                        const SizedBox(width: 6),
-                        const Icon(
-                          Icons.offline_pin,
-                          color: Colors.lightGreenAccent,
-                          size: 14,
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _chapterLabel() {
-    if (widget.chapters.isEmpty) return '';
-    final c = widget.chapters[_chapterIndex];
-    return 'Chương ${c.display.isNotEmpty ? c.display : _chapterIndex + 1}';
-  }
-
-  Widget _buildBottomBar() {
-    final hasPrev = _chapterIndex > 0;
-    final hasNext = _chapterIndex < widget.chapters.length - 1;
-    return Container(
-      color: Colors.black.withValues(alpha: 0.85),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            IconButton(
-              tooltip: 'Chương trước',
-              icon: const Icon(Icons.skip_previous, color: Colors.white),
-              onPressed: hasPrev ? () => _goToChapter(_chapterIndex - 1) : null,
-            ),
-            // Row spaceEvenly cấp unconstrained width → button bị ép infinity,
-            // ném "BoxConstraints forces an infinite width", treo app. Bọc
-            // Flexible để button co theo nội dung.
-            Flexible(
-              child: OutlinedButton.icon(
-                onPressed: () => _showChapterSheet(),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Colors.white38),
-                ),
-                icon: const Icon(Icons.list, size: 18),
-                label: Text(
-                  'Chương ${_chapterIndex + 1}/${widget.chapters.length}',
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Chương sau',
-              icon: const Icon(Icons.skip_next, color: Colors.white),
-              onPressed: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showChapterSheet() {
-    final dm = DownloadManager.instance;
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.7,
-        maxChildSize: 0.9,
-        builder: (context, scrollController) => ListView.builder(
-          controller: scrollController,
-          itemCount: widget.chapters.length,
-          itemBuilder: (context, i) {
-            final selected = i == _chapterIndex;
-            final downloaded = dm.isDownloaded(
-              widget.manga.id,
-              widget.chapters[i].id,
-            );
-            return ListTile(
-              leading: Icon(
-                downloaded ? Icons.check_circle : Icons.menu_book_outlined,
-                color: downloaded ? Colors.green : null,
-              ),
-              title: Text(
-                widget.chapters[i].display,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: selected
-                  ? const Icon(Icons.check, color: Colors.blue)
-                  : null,
-              selected: selected,
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _goToChapter(i);
-              },
-            );
-          },
-        ),
+      onScrollForward: _hideControls,
+      footer: ReaderChapterEnd(
+        chapterLabel: _chapterLabel,
+        onNext: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
       ),
     );
   }

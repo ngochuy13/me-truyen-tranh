@@ -93,7 +93,11 @@ class _ReaderPageState extends State<ReaderPage> {
       // Đổi chương: PageView vừa được dựng lại với itemCount mới, controller
       // chưa attach ngay — jump sau frame để chắc chắn nó ở đúng trang khởi đầu.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        // `mounted` KHÔNG đủ: chương ra 0 trang (CDN đổi layout, ảnh bị chặn)
+        // thì `_buildMain` trả EmptyView — không có PageView nào để controller
+        // bám vào, và `jumpToPage` assert "not attached" làm đỏ màn thay vì
+        // hiện "Chương này chưa có ảnh".
+        if (!mounted || !_pageController.hasClients) return;
         _pageController.jumpToPage(_pageIndex);
       });
       _record(currentPage: _pageIndex);

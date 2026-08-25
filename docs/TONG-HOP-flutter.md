@@ -8,9 +8,9 @@
 
 ## Gate (định nghĩa hoàn thành)
 1. `flutter analyze` → No issues. *(giữ sạch)*
-2. `flutter test` → xanh; `truyenqq_live_test.dart` gọi mạng thật.
+2. `flutter test` → xanh; `truyenqq_live_test.dart` gọi mạng thật. *⚠️ 2026-08-25: `screens_smoke_test.dart` (mới, của phiên khác) đỏ 2 case — Home/Detail dựng test với MockClient. Không liên quan download, chưa xử.*
 3. `dart format .` không còn diff.
-4. Không file nào trong `lib/` > 400 dòng. *(vượt: manga_source 444, detail_page 404)*
+4. Không file nào trong `lib/` > 400 dòng. *(vượt: detail_page 443, source_catalog 403; download_manager 340 ✓)*
 5. Backlog dưới đây đóng hết.
 
 ## Backlog

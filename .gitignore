@@ -1,14 +1,20 @@
-# Dependencies
-node_modules/
+# Flutter/Dart/Pub
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.buildlog/
+.pub-cache/
+.pub/
+build/
+**/ios/Flutter/.last_build_id
+**/doc/api/
+app.*.symbols
+app.*.map.json
 
-# Build output — dựng lại bằng `pnpm build`
-dist/
-out/
-release/
-*.tsbuildinfo
-
-# Artifact gốc: 178MB, đã giải nén ra electron/ — giữ để extract lại khi cần
-*.dmg
+# Android
+/android/app/debug
+/android/app/profile
+/android/app/release
 
 # Môi trường (SUPABASE_URL, SUPABASE_ANON_KEY, FLARESOLVERR_URL…)
 .env
@@ -24,6 +30,10 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 .idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
 
 # Công cụ
 .playwright-mcp/

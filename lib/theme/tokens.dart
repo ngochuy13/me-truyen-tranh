@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 ///
 /// Đồng bộ với hệ "Grid calm" của `me-truyen-chu`: bảng màu và thang bo góc
 /// giống hệt để hai app đọc như một bộ. Cách dùng: `context.palette`,
-/// `context.surface`, `context.glass`, `context.card` (extension cuối file)
+/// `context.surface`, `context.card` (extension cuối file)
 /// thay vì tự dựng `AppPalette(Theme.of(context)...)`.
 
 /// Bảng màu nền tảng. Light = giấy trắng ấm + mực gần đen; Dark = than chì sâu
@@ -42,7 +42,7 @@ class AppPalette {
   Color get textFaint => _p(const Color(0xFF8E8D86), const Color(0xFF6E6E68));
 }
 
-/// Lớp chrome: fill hover/selected, shadow nâng bề mặt.
+/// Lớp chrome: overlay trạng thái trên bề mặt.
 ///
 /// Overlay đen (trên nền sáng) ↔ trắng (trên nền tối) để trạng thái thấy được ở
 /// cả hai theme.
@@ -51,74 +51,10 @@ class AppSurface {
   const AppSurface(this.brightness);
 
   bool get _d => brightness == Brightness.dark;
-  Color _p(Color light, Color dark) => _d ? dark : light;
 
-  Color get selectedFill =>
-      _p(const Color(0x0D000000), const Color(0x14FFFFFF));
-
-  /// Nhạt hơn [selectedFill] — hover **không được** trông như selected.
-  Color get hoverFill => _p(const Color(0x07000000), const Color(0x0DFFFFFF));
-
-  Color get accentWash => _p(const Color(0x142F5BEA), const Color(0x242F5BEA));
-
-  /// Lift mềm cho bề mặt nổi — độ sâu đến từ hairline + shadow, không từ viền.
-  List<BoxShadow> get shadow => _d
-      ? const [
-          BoxShadow(
-            color: Color(0x66000000),
-            blurRadius: 18,
-            offset: Offset(0, 6),
-          ),
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ]
-      : const [
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 16,
-            offset: Offset(0, 5),
-          ),
-          BoxShadow(
-            color: Color(0x0A000000),
-            blurRadius: 3,
-            offset: Offset(0, 1),
-          ),
-        ];
-}
-
-/// Chrome mờ: pill, menu, thanh công cụ nổi trên nội dung.
-class AppGlass {
-  final Brightness brightness;
-  const AppGlass(this.brightness);
-
-  bool get _d => brightness == Brightness.dark;
-  Color _p(Color light, Color dark) => _d ? dark : light;
-
-  Color get surfaceFill => _p(const Color(0xFFFFFFFF), const Color(0xFF202020));
-  Color get surfaceHoverFill =>
-      _p(const Color(0xFFF7F7F6), const Color(0xFF272727));
-
-  /// Rim hairline quanh bề mặt kính.
-  Color get hair => _p(const Color(0x14000000), const Color(0x1FFFFFFF));
-
-  List<BoxShadow> get cardShadow => _d
-      ? const [
-          BoxShadow(
-            color: Color(0x59000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ]
-      : const [
-          BoxShadow(
-            color: Color(0x1A000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ];
+  /// Hover phải nhạt — đậm lên là trông như đang được chọn.
+  Color get hoverFill =>
+      _d ? const Color(0x0DFFFFFF) : const Color(0x07000000);
 }
 
 /// Bề mặt card nội dung — fill + shadow theo trạng thái nghỉ/hover.
@@ -130,9 +66,6 @@ class AppCard {
   Color _p(Color light, Color dark) => _d ? dark : light;
 
   static const double radius = 12;
-  static const double insetRadius = 8;
-
-  Color get base => _p(const Color(0xFFFFFFFF), const Color(0xFF1E1E1E));
 
   /// Tile lõm bên trong một card.
   Color get inset => _p(const Color(0xFFF7F7F5), const Color(0xFF181818));
@@ -185,8 +118,6 @@ class AppCard {
 /// animation* thì đã quá dài cho một hover.
 abstract final class AppMotion {
   static const Duration hover = Duration(milliseconds: 130);
-  static const Duration swap = Duration(milliseconds: 160);
-  static const Duration page = Duration(milliseconds: 220);
   static const Curve curve = Curves.easeOut;
 }
 
@@ -213,18 +144,13 @@ abstract final class AppControl {
   static const double pillRadius = 11;
   static const double menuRadius = 6;
 
-  static const double iconSize = 16;
-  static const double iconSizeChip = 13;
-
   /// ⚠️ Lệch guide desktop có chủ đích: app build cả Android/iOS nên nút
   /// full-width giữ 44 cho vừa ngón tay (Apple HIG tối thiểu 44).
   static const double primaryButtonHeight = 44;
 
-  static const double fontSize = 13;
   static const double pillFontSize = 13.5;
   static const FontWeight fontWeight = FontWeight.w600;
 
-  static const EdgeInsets padding = EdgeInsets.symmetric(horizontal: 14);
   static const EdgeInsets paddingSmall = EdgeInsets.symmetric(horizontal: 10);
 
   static const double coverWidth = 112;
@@ -237,6 +163,5 @@ extension AppTokens on BuildContext {
 
   AppPalette get palette => AppPalette(_b);
   AppSurface get surface => AppSurface(_b);
-  AppGlass get glass => AppGlass(_b);
   AppCard get card => AppCard(_b);
 }

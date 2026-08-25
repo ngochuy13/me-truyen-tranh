@@ -47,7 +47,7 @@ class _GlassCardState extends State<GlassCard> {
             ? card.inset
             : (lifted ? p.cardBgHover : p.cardBg),
         borderRadius: radius,
-        border: Border.all(color: context.glass.hair),
+        border: Border.all(color: p.divider),
         boxShadow: widget.isInset
             ? null
             : (lifted ? card.heroShadow : card.shadow),

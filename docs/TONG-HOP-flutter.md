@@ -24,7 +24,7 @@
 | **A1** | `Semantics` = 0; reader + nút icon thiếu nhãn đọc được / tooltip. | ✅ 2026-08-25 | `Semantics` toggle controls trong reader + tooltip 5 nút only-icon (menu, clear search, reader back/prev/next). Branch `opt/a1-semantics`. analyze 0 (toàn repo), test 6/6, build OK. |
 | **U1** | Phân trang chỉ ở home_page; catalog/library/downloads chưa có. | ⏳ | xác định màn nào thật sự cần trước khi trích abstraction. |
 | **U2** | `MangaApi` không cache; rời chi tiết rồi quay lại là gọi mạng lại. | ✅ 2026-08-25 | Thêm `TtlCache` (detail 60s/chapters 60s/stats 120s) key theo sourceId, clear khi đổi nguồn + 4 unit test. Branch `opt/u2-cache`. analyze 0, test 10/10. |
-| **D1** | Tải chương tuần tự (`_processLoop` + `for` trang). | ⏳ | chỉ tăng luồng *trong một chương*, không nhiều chương song song. |
+| **D1** | Tải chương tuần tự (`_processLoop` + `for` trang). | ✅ 2026-08-25 | Thêm concurrency pool (4 trang song song trong chương, không nhiều chương cùng lúc). Branch `opt/d1-parallel-download`. analyze 0, test 10/10. |
 | **D2** | `manga_source.dart` 444 dòng nhưng 60/62 nguồn là placeholder. | ⏳ | tách bảng metadata ra `source_catalog.dart` để về < 400. |
 
 ## Tab hiện tại (X1 reference)

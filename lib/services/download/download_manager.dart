@@ -183,6 +183,11 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
+  /// Số ảnh tải song song trong một chương. Giới hạn cứng để không làm nghẽn
+  /// I/O/đường truyền khi một chương có vài chục trang. Không tăng luồng lên
+  /// nhiều chương cùng lúc — chỉ song song hoá *trong* chương đang tải.
+  static const int _downloadConcurrency = 4;
+
   Future<void> _downloadTask(DownloadTask task) async {
     final pages = _pending[task.key] ?? const [];
     task.status = DownloadStatus.downloading;
@@ -190,14 +195,14 @@ class DownloadManager extends ChangeNotifier {
     notifyListeners();
     try {
       final dir = await _chapterDir(task.mangaId, task.chapterId, create: true);
-      for (var i = 0; i < pages.length; i++) {
-        final file = File('${dir.path}/$i.jpg');
-        if (!await file.exists()) {
-          await _downloadToFile(pages[i], file);
-        }
-        task.progress = i + 1;
-        notifyListeners();
-      }
+      await _downloadPages(
+        pages,
+        dir.path,
+        onPage: (i) {
+          task.progress = i + 1;
+          notifyListeners();
+        },
+      );
       task.status = DownloadStatus.done;
       task.error = null;
       _manifest[task.key] = pages.length;
@@ -213,6 +218,31 @@ class DownloadManager extends ChangeNotifier {
       _pending.remove(task.key);
       notifyListeners();
     }
+  }
+
+  /// Tải song song tối đa [_downloadConcurrency] ảnh cùng lúc vào [dirPath],
+  /// gọi [onPage](i) sau mỗi trang để cập nhật tiến độ.
+  Future<void> _downloadPages(
+    List<String> urls,
+    String dirPath, {
+    required void Function(int i) onPage,
+  }) async {
+    var next = 0;
+    Future<void> worker() async {
+      while (true) {
+        final i = next++;
+        if (i >= urls.length) return;
+        final file = File('$dirPath/$i.jpg');
+        if (!await file.exists()) {
+          await _downloadToFile(urls[i], file);
+        }
+        onPage(i);
+      }
+    }
+
+    await Future.wait([
+      for (var w = 0; w < _downloadConcurrency; w++) worker(),
+    ]);
   }
 
   Future<void> _downloadToFile(String url, File file) async {

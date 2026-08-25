@@ -29,7 +29,10 @@ class MangaCover extends StatelessWidget {
   /// Bìa cỡ lớn (1000px+) thường phóng to gấp nhiều lần so với ô hiển thị;
   /// decode full-size vào RAM cho từng ô lưới lãng phí bộ nhớ. Không áp dụng
   /// cho reader — chỗ đó ảnh được phóng to, cần nguyên cỡ.
+  /// `width` có thể là `double.infinity` (ô grid `Expanded`); lúc đó không đặt
+  /// trần decode — `Infinity.round()` sẽ ném "Infinity or NaN toInt".
   int? _memCacheWidth(double devicePixelRatio, double w) {
+    if (!w.isFinite || w <= 0) return null;
     return (w * devicePixelRatio).round();
   }
 

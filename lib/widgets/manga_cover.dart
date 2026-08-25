@@ -25,11 +25,23 @@ class MangaCover extends StatelessWidget {
     return r == null ? null : {'Referer': r};
   }
 
+  /// Trần decode ảnh vào RAM theo cỡ hiển thị × devicePixelRatio.
+  /// Bìa cỡ lớn (1000px+) thường phóng to gấp nhiều lần so với ô hiển thị;
+  /// decode full-size vào RAM cho từng ô lưới lãng phí bộ nhớ. Không áp dụng
+  /// cho reader — chỗ đó ảnh được phóng to, cần nguyên cỡ.
+  int? _memCacheWidth(double devicePixelRatio, double w) {
+    return (w * devicePixelRatio).round();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final w = width ?? AppControl.coverWidth;
     final h = height ?? AppControl.coverHeight;
+    final memCacheWidth = _memCacheWidth(
+      MediaQuery.devicePixelRatioOf(context),
+      w,
+    );
     final placeholder = Container(
       width: w,
       height: h,
@@ -50,6 +62,7 @@ class MangaCover extends StatelessWidget {
         width: w,
         height: h,
         fit: BoxFit.cover,
+        memCacheWidth: memCacheWidth,
         httpHeaders: _headers,
         placeholder: (_, _) => placeholder,
         errorWidget: (_, _, _) => placeholder,

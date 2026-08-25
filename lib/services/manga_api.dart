@@ -15,18 +15,31 @@ import 'truyenqq/truyenqq_source.dart';
 class MangaApi {
   /// [backends] chỉ dành cho test và **thay hẳn** bảng đăng ký mặc định:
   /// nguồn không có trong map sẽ ném `StateError` chứ không lặng lẽ chạy nguồn
-  /// khác. Map tiêm vào vì thế bắt buộc phải có nguồn fallback — nguồn được
-  /// chọn ngay khi dựng.
-  MangaApi({Map<String, SourceBackend>? backends})
+  /// khác. Instance tiêm sẵn nên chỉ dùng cho test không quan tâm lúc dựng —
+  /// muốn gác *thời điểm* dựng thì dùng [MangaApi.withFactories].
+  MangaApi({@visibleForTesting Map<String, SourceBackend>? backends})
+    : this._(
+        backends == null
+            ? defaultBackends()
+            : backends.map((id, b) => MapEntry(id, () => b)),
+        {...?backends},
+      );
+
+  /// Seam tiêm **factory** cho test: backend chỉ sinh ra khi `MangaApi` thật
+  /// sự chạm tới nguồn đó, nên test quan sát được cả tính lười (dựng mấy lần)
+  /// lẫn trạng thái truyền vào lúc dựng (ngôn ngữ hiện hành).
+  @visibleForTesting
+  MangaApi.withFactories(Map<String, SourceBackend Function()> factories)
+    : this._(factories, {});
+
+  /// Bảng factory bắt buộc phải có nguồn fallback — đó là nguồn được chọn
+  /// ngay khi dựng, thiếu nó là `imageReferer` ném ngay trong constructor.
+  MangaApi._(this._factories, this._instances)
     : assert(
-        backends == null || backends.containsKey(SourceRegistry.fallback.id),
-        'backends tiêm vào phải có nguồn fallback '
+        _factories.containsKey(SourceRegistry.fallback.id),
+        'bảng backend phải có nguồn fallback '
         '"${SourceRegistry.fallback.id}" — nguồn đang chọn lúc khởi tạo.',
-      ),
-      _factories = backends == null
-          ? defaultBackends()
-          : backends.map((id, b) => MapEntry(id, () => b)),
-      _instances = {...?backends} {
+      ) {
     _applyImageReferer();
   }
 
@@ -95,6 +108,10 @@ class MangaApi {
   /// Đổi nguồn (lưu lựa chọn để lần sau mở lại giữ nguyên).
   Future<void> switchSource(MangaSource s) async {
     if (s == _source.value) return;
+    // Kiểm tra **trước** khi đụng vào state: gán `_source` đã bắn listener
+    // (Home nạp lại ngay) nên ném từ giữa hàm sẽ để lại nguồn hiển thị mới
+    // nhưng lựa chọn chưa được ghi xuống — nửa vời, khó lần ra.
+    if (!_factories.containsKey(s.id)) throw _missingBackend(s.id);
     _source.value = s;
     _applyImageReferer();
     _invalidateCaches();
@@ -140,13 +157,14 @@ class MangaApi {
     final built = _instances[id];
     if (built != null) return built;
     final make = _factories[id];
-    if (make == null) {
-      throw StateError('Chưa đăng ký backend cho nguồn "$id".');
-    }
+    if (make == null) throw _missingBackend(id);
     final b = make()..setLang(_lang);
     _instances[id] = b;
     return b;
   }
+
+  static StateError _missingBackend(String id) =>
+      StateError('Chưa đăng ký backend cho nguồn "$id".');
 
   /// Referer ảnh của nguồn đang chọn — nguồn nào CDN không chặn hotlink thì
   /// backend trả `null` và app không gửi header.

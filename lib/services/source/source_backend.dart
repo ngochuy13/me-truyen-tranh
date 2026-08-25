@@ -18,9 +18,13 @@ abstract class SourceBackend {
   Future<List<Chapter>> fetchChapters(String id);
   Future<List<String>> fetchChapterPages(String chapterId);
 
-  /// Referer bắt buộc khi tải ảnh — CDN của một số nguồn chặn hotlink. Nguồn
-  /// không cần thì để mặc định `null` (không gửi header).
-  String? get referer => null;
+  /// Referer bắt buộc khi tải ảnh — CDN của nhiều nguồn chặn hotlink, thiếu
+  /// header là ảnh 403 trắng màn mà không exception, không log.
+  ///
+  /// Cố tình **không có mặc định**: nguồn nào không cần thì phải tự viết
+  /// `=> null`. Quên khai báo là lỗi biên dịch ngay, thay vì một nguồn mới im
+  /// lặng chạy sai cho tới khi có người mở đúng truyện đó.
+  String? get referer;
 
   /// Đổi ngôn ngữ nội dung. No-op mặc định: chỉ nguồn đa ngữ (MangaDex) mới
   /// override — nguồn một-ngôn-ngữ bỏ qua mà không cần biết tới lời gọi này.

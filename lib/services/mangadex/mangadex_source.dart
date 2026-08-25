@@ -17,6 +17,10 @@ class MangadexBackend extends SourceBackend {
   static const String coverBase = 'https://uploads.mangadex.org/covers';
   static const int pageSize = 20;
 
+  /// API MangaDex phục vụ ảnh không chặn hotlink.
+  @override
+  String? get referer => null;
+
   /// Ngôn ngữ nội dung đang chọn (vi/en).
   MangaLang _lang = MangaLang.vi;
 

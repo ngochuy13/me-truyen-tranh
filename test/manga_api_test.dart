@@ -5,82 +5,23 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:me_truyen_tranh/models/api_types.dart';
-import 'package:me_truyen_tranh/models/chapter.dart';
-import 'package:me_truyen_tranh/models/manga.dart';
 import 'package:me_truyen_tranh/services/download/download_manager.dart';
 import 'package:me_truyen_tranh/services/manga_api.dart';
 import 'package:me_truyen_tranh/services/mangadex/mangadex_source.dart';
 import 'package:me_truyen_tranh/services/source/image_headers.dart';
-import 'package:me_truyen_tranh/services/source/manga_source.dart';
-import 'package:me_truyen_tranh/services/source/source_backend.dart';
 import 'package:me_truyen_tranh/services/truyenqq/truyenqq_source.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-/// Backend giả: ghi lại lời gọi `setLang`, referer cấu hình được. Không chạm
-/// mạng — mọi phương thức dữ liệu đều không được gọi trong các test này.
-class _FakeBackend extends SourceBackend {
-  _FakeBackend({this.referer});
+import 'support/manga_api_fixture.dart';
 
-  @override
-  final String? referer;
-
-  /// Mọi lời gọi `setLang` theo thứ tự nhận được.
-  final List<MangaLang> langCalls = <MangaLang>[];
-
-  @override
-  void setLang(MangaLang lang) => langCalls.add(lang);
-
-  @override
-  Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) =>
-      throw UnimplementedError();
-
-  @override
-  Future<List<Manga>> searchManga(String keyword, {int page = 1}) =>
-      throw UnimplementedError();
-
-  @override
-  Future<Manga> fetchMangaDetail(String id) => throw UnimplementedError();
-
-  @override
-  Future<(int, double)> fetchStats(String id) => throw UnimplementedError();
-
-  /// Số lần thực sự chạm backend — soi cache của `MangaApi` từ bên ngoài.
-  int fetchChaptersCount = 0;
-
-  @override
-  Future<List<Chapter>> fetchChapters(String id) async {
-    fetchChaptersCount++;
-    return const <Chapter>[];
-  }
-
-  @override
-  Future<List<String>> fetchChapterPages(String chapterId) =>
-      throw UnimplementedError();
-}
-
-/// `MangaApi` là chỗ duy nhất biết nguồn nào đang chạy, nên cũng là chỗ duy
-/// nhất ba thứ dưới đây có thể hỏng lặng lẽ:
+/// `MangaApi` là chỗ duy nhất biết nguồn nào đang chạy và ngôn ngữ nào đang
+/// chọn, nên cũng là chỗ duy nhất hai thứ dưới đây có thể hỏng lặng lẽ:
 /// - referer ảnh không tới `ImageHeaders` -> CDN trả 403, ảnh trắng, không log;
-/// - `setLang` không tới backend chưa được chọn -> đổi ngôn ngữ xong mở nguồn
-///   khác vẫn ra ngôn ngữ cũ;
-/// - nguồn thiếu backend -> lùi ngầm sang nguồn khác, UI hiện sai tên nguồn.
+/// - `setLang` không tới một backend -> đổi ngôn ngữ xong mở nguồn khác vẫn ra
+///   ngôn ngữ cũ.
+///
+/// Phần "nguồn nào có backend, dựng lúc nào" nằm ở `manga_api_backend_test.dart`.
 void main() {
-  // `switchSource` ghi lựa chọn xuống shared_preferences — cần binding + kho
-  // giả, nếu không test đỏ vì thiếu binding chứ không vì hành vi.
-  TestWidgetsFlutterBinding.ensureInitialized();
-
-  final fallbackId = SourceRegistry.fallback.id;
-  final otherSource = SourceRegistry.supported.firstWhere(
-    (s) => s.id != fallbackId,
-  );
-
-  setUp(() {
-    SharedPreferences.setMockInitialValues({});
-    // `ImageHeaders` là singleton toàn app — không dọn thì test này rò referer
-    // sang test khác.
-    ImageHeaders.instance.referer.value = null;
-  });
-  tearDown(() => ImageHeaders.instance.referer.value = null);
+  useCleanSourceState();
 
   group('referer ảnh theo nguồn', () {
     test(
@@ -100,8 +41,8 @@ void main() {
     test('A2: MangaDex không cần referer -> không gửi header nào', () {
       final api = MangaApi(
         backends: {
-          'truyenqq': TruyenQQBackend(client: _noNetworkClient()),
-          'mangadex': MangadexBackend(client: _noNetworkClient()),
+          'truyenqq': TruyenQQBackend(client: noNetworkClient()),
+          'mangadex': MangadexBackend(client: noNetworkClient()),
         },
       )..restoreSource('mangadex');
 
@@ -113,8 +54,8 @@ void main() {
     test('A3: đổi nguồn thì referer đi theo nguồn mới (kể cả về null)', () {
       final api = MangaApi(
         backends: {
-          fallbackId: _FakeBackend(referer: 'https://a.test/'),
-          otherSource.id: _FakeBackend(),
+          fallbackId: FakeBackend(referer: 'https://a.test/'),
+          otherSource.id: FakeBackend(),
         },
       );
       expect(ImageHeaders.instance.referer.value, 'https://a.test/');
@@ -127,48 +68,53 @@ void main() {
   });
 
   group('ngôn ngữ', () {
-    test('B1: setLang tới mọi backend, kể cả nguồn không được chọn', () {
-      final selected = _FakeBackend();
-      final unselected = _FakeBackend();
-      MangaApi(
-        backends: {fallbackId: selected, otherSource.id: unselected},
-      ).setLang(MangaLang.en);
-
-      expect(selected.langCalls, [MangaLang.en]);
-      expect(unselected.langCalls, [MangaLang.en]);
-    });
-
     test(
-      'B2: đổi ngôn ngữ xoá cache chương, giữ nguyên khi lang không đổi',
+      'B1: setLang tới mọi backend đã dựng, kể cả nguồn không được chọn',
+      () {
+        final selected = FakeBackend();
+        final unselected = FakeBackend();
+        MangaApi(
+          backends: {fallbackId: selected, otherSource.id: unselected},
+        ).setLang(MangaLang.en);
+
+        expect(selected.langCalls, [MangaLang.en]);
+        expect(unselected.langCalls, [MangaLang.en]);
+      },
+    );
+
+    /// Cả ba cache đều khoá theo `sourceId:id`, **không** có ngôn ngữ — không
+    /// xoá thì trong vòng TTL vẫn trả dữ liệu của ngôn ngữ cũ. Đếm cả ba vì thu
+    /// hẹp `_invalidateCaches()` xuống riêng cache chương là hỏng lặng lẽ hai
+    /// cache còn lại (mô tả/thống kê đứng lại ở ngôn ngữ trước).
+    test(
+      'B2: đổi ngôn ngữ xoá cả ba cache, giữ nguyên khi lang không đổi',
       () async {
-        final backend = _FakeBackend();
+        final backend = FakeBackend();
         final api = MangaApi(backends: {fallbackId: backend});
 
-        await api.fetchChapters('m1');
-        await api.fetchChapters('m1');
-        expect(
-          backend.fetchChaptersCount,
-          1,
-          reason: 'lần hai phải lấy từ cache',
+        Future<void> warm() async {
+          await api.fetchChapters('m1');
+          await api.fetchMangaDetail('m1');
+          await api.fetchStats('m1');
+        }
+
+        void expectFetched(int n, String reason) => expect(
+          backend.fetchCounts,
+          (chapters: n, detail: n, stats: n),
+          reason: reason,
         );
 
-        // Key cache chỉ gồm `sourceId:id`, không có ngôn ngữ — không xoá thì
-        // trong vòng TTL vẫn trả danh sách chương của ngôn ngữ cũ.
-        api.setLang(MangaLang.en);
-        await api.fetchChapters('m1');
-        expect(
-          backend.fetchChaptersCount,
-          2,
-          reason: 'đổi ngôn ngữ phải nạp lại',
-        );
+        await warm();
+        await warm();
+        expectFetched(1, 'lần hai phải lấy từ cache');
 
         api.setLang(MangaLang.en);
-        await api.fetchChapters('m1');
-        expect(
-          backend.fetchChaptersCount,
-          2,
-          reason: 'gọi lại cùng ngôn ngữ thì không được xoá cache',
-        );
+        await warm();
+        expectFetched(2, 'đổi ngôn ngữ phải nạp lại cả ba cache');
+
+        api.setLang(MangaLang.en);
+        await warm();
+        expectFetched(2, 'gọi lại cùng ngôn ngữ thì không được xoá cache');
       },
     );
 
@@ -190,43 +136,24 @@ void main() {
         contains('availableTranslatedLanguage[]=en'),
       );
     });
-  });
 
-  group('dựng backend', () {
-    test('D1: chỉ dựng backend của nguồn được mở, mỗi nguồn một lần', () {
-      // Mỗi backend ôm một `http.Client` sống suốt đời app; bảng đăng ký sắp
-      // lên hàng chục nguồn nên dựng sẵn cả bảng là trả giá cho nguồn không ai
-      // mở.
-      final api = MangaApi();
-      expect(api.builtBackendIds, {fallbackId});
+    /// Kịch bản thật: đổi ngôn ngữ sang EN **rồi mới** chuyển nguồn. Backend
+    /// nguồn mới dựng sau lời gọi `setLang` nên không nằm trong vòng lặp của
+    /// [MangaApi.setLang]; chỉ `make()..setLang(_lang)` lúc dựng cứu được nó.
+    /// Mất dòng đó là nhận danh sách chương tiếng Việt mà không báo gì.
+    test('B4: nguồn dựng sau khi đổi ngôn ngữ vẫn nhận đúng ngôn ngữ', () {
+      final lateBackend = FakeBackend();
+      final api = MangaApi.withFactories({
+        fallbackId: FakeBackend.new,
+        otherSource.id: () => lateBackend,
+      });
+
+      api.setLang(MangaLang.en);
+      expect(lateBackend.langCalls, isEmpty, reason: 'chưa dựng thì chưa nhận');
 
       api.restoreSource(otherSource.id);
-      api.restoreSource(fallbackId);
-      api.restoreSource(otherSource.id);
 
-      expect(api.builtBackendIds, {fallbackId, otherSource.id});
-    });
-  });
-
-  group('nguồn thiếu backend', () {
-    test('C1: báo lỗi có tên nguồn, không "Null check operator"', () async {
-      final api = MangaApi(backends: {fallbackId: _FakeBackend()});
-
-      await expectLater(
-        api.switchSource(otherSource),
-        throwsA(
-          isA<StateError>().having(
-            (e) => e.message,
-            'message',
-            contains(otherSource.id),
-          ),
-        ),
-      );
+      expect(lateBackend.langCalls, [MangaLang.en]);
     });
   });
 }
-
-/// Client cho backend chỉ được hỏi `referer` — chạm mạng là test sai chỗ.
-MockClient _noNetworkClient() => MockClient(
-  (req) async => throw StateError('không được gọi mạng: ${req.url}'),
-);

@@ -70,12 +70,13 @@ void main() {
 
     final client = MockClient((req) async {
       final path = req.url.path;
-      if (path.contains('/frontend/search/search'))
+      if (path.contains('/frontend/search/search')) {
         return utf8Html(_searchHtml);
+      }
       if (path.startsWith('/truyen-tranh/')) return utf8Html(_detailHtml);
       return utf8Html(_listHtml);
     });
-    return MangaApi(truyenqq: TruyenQQBackend(client: client));
+    return MangaApi(backends: {'truyenqq': TruyenQQBackend(client: client)});
   }
 
   /// [inShell] = màn tab: trong app thật nó nằm trong `body` của Scaffold ở

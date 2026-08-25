@@ -12,7 +12,7 @@ import '../source/source_backend.dart';
 
 /// Nguồn TruyenQQ — HTML scraper (engine NetTruyen-clone). Mirror theo thứ tự
 /// ưu tiên; đổi domain mới rẻ hơn việc sửa đây.
-class TruyenQQBackend implements SourceBackend {
+class TruyenQQBackend extends SourceBackend {
   TruyenQQBackend({http.Client? client, List<String>? mirrors})
     : _client = client ?? http.Client(),
       _mirrors =
@@ -22,6 +22,7 @@ class TruyenQQBackend implements SourceBackend {
   final List<String> _mirrors;
 
   /// Referer bắt buộc khi tải ảnh (CDN chặn hotlink).
+  @override
   String get referer => '${_mirrors.first}/';
 
   static const String _ua =

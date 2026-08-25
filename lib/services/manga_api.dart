@@ -13,17 +13,25 @@ import 'truyenqq/truyenqq_source.dart';
 /// Facade nguồn truyện: giữ nguồn đang chọn + ngôn ngữ, chuyển tiếp mọi lời
 /// gọi tới backend tương ứng. UI chỉ nói chuyện với lớp này.
 class MangaApi {
-  MangaApi({MangadexBackend? mangadex, TruyenQQBackend? truyenqq})
-    : _backends = {
-        'mangadex': mangadex ?? MangadexBackend(),
-        'truyenqq': truyenqq ?? TruyenQQBackend(),
-      } {
+  MangaApi({Map<String, SourceBackend>? backends})
+    : _backends = backends ?? defaultBackends() {
     _applyImageReferer();
   }
+
+  /// Bảng đăng ký backend thật. Key **phải** là `id` của nguồn
+  /// `hasBackend: true` trong `sourceCatalog` — `source_registry_test.dart`
+  /// gác cho hai bên không trôi lệch khi thêm nguồn mới.
+  static Map<String, SourceBackend> defaultBackends() => {
+    'mangadex': MangadexBackend(),
+    'truyenqq': TruyenQQBackend(),
+  };
 
   /// Nguồn đã có backend thật trong Flutter — các nguồn còn lại trong registry
   /// là metadata placeholder (đổi sang sẽ quay về MangaDex).
   final Map<String, SourceBackend> _backends;
+
+  /// Id các nguồn đang có backend — điểm đọc cho test đối chiếu registry.
+  Set<String> get backendIds => _backends.keys.toSet();
 
   /// Nguồn đang chọn — UI lắng nghe để dựng lại khi đổi nguồn.
   final ValueNotifier<MangaSource> _source = ValueNotifier(
@@ -76,22 +84,20 @@ class MangaApi {
   /// Key cache gắn nguồn hiện tại, tránh trộn khi đổi nguồn trong vòng TTL.
   String _cacheKey(String id) => '${_source.value.id}:$id';
 
-  /// Ngôn ngữ chương cho backend MangaDex. Bộ lọc ở màn Home gọi vào đây —
-  /// không gọi thì `fetchChapters` vẫn kéo tiếng Việt và màn chi tiết báo
-  /// "chưa có chương nào cho ngôn ngữ này".
+  /// Ngôn ngữ chương, chuyển tiếp tới mọi backend (nguồn một-ngôn-ngữ no-op).
+  /// Bộ lọc ở màn Home gọi vào đây — không gọi thì `fetchChapters` vẫn kéo
+  /// tiếng Việt và màn chi tiết báo "chưa có chương nào cho ngôn ngữ này".
   void setLang(MangaLang l) {
-    final b = _backends['mangadex'];
-    if (b is MangadexBackend) b.lang = l;
+    for (final b in _backends.values) {
+      b.setLang(l);
+    }
   }
 
   SourceBackend get _backend =>
       _backends[_source.value.id] ?? _backends['mangadex']!;
 
   /// Referer ảnh nguồn đang chọn (MangaDex không cần → null).
-  String? get imageReferer {
-    final b = _backends[_source.value.id];
-    return b is TruyenQQBackend ? b.referer : null;
-  }
+  String? get imageReferer => _backends[_source.value.id]?.referer;
 
   void _applyImageReferer() =>
       ImageHeaders.instance.referer.value = imageReferer;

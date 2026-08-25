@@ -8,7 +8,7 @@ import '../../models/manga.dart';
 import '../source/source_backend.dart';
 
 /// Nguồn MangaDex — API REST công khai, không cần auth để đọc.
-class MangadexBackend implements SourceBackend {
+class MangadexBackend extends SourceBackend {
   MangadexBackend({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
@@ -18,7 +18,10 @@ class MangadexBackend implements SourceBackend {
   static const int pageSize = 20;
 
   /// Ngôn ngữ nội dung đang chọn (vi/en).
-  MangaLang lang = MangaLang.vi;
+  MangaLang _lang = MangaLang.vi;
+
+  @override
+  void setLang(MangaLang lang) => _lang = lang;
 
   Map<String, String> _headers() => const {
     'Accept': 'application/json',
@@ -88,7 +91,7 @@ class MangadexBackend implements SourceBackend {
     final q = <(String, String)>[
       ..._basePaging(page, limit: limit),
       ('title', keyword),
-      if (lang.code != null) ('availableTranslatedLanguage[]', lang.code!),
+      if (_lang.code != null) ('availableTranslatedLanguage[]', _lang.code!),
     ];
     final body = await _getJson('/manga', query: q);
     return _toMangaList(body);
@@ -130,7 +133,7 @@ class MangadexBackend implements SourceBackend {
   Future<List<Chapter>> fetchChapters(String mangaId) async {
     final q = <(String, String)>[
       ('limit', '500'),
-      ('translatedLanguage[]', lang.code ?? 'vi'),
+      ('translatedLanguage[]', _lang.code ?? 'vi'),
       ('order[chapter]', 'asc'),
       ('contentRating[]', 'safe'),
       ('contentRating[]', 'suggestive'),

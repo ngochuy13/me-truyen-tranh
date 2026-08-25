@@ -17,4 +17,12 @@ abstract class SourceBackend {
   /// liệt kê ngược thì chuẩn hoá bằng `oldestFirst` (`chapter_order.dart`).
   Future<List<Chapter>> fetchChapters(String id);
   Future<List<String>> fetchChapterPages(String chapterId);
+
+  /// Referer bắt buộc khi tải ảnh — CDN của một số nguồn chặn hotlink. Nguồn
+  /// không cần thì để mặc định `null` (không gửi header).
+  String? get referer => null;
+
+  /// Đổi ngôn ngữ nội dung. No-op mặc định: chỉ nguồn đa ngữ (MangaDex) mới
+  /// override — nguồn một-ngôn-ngữ bỏ qua mà không cần biết tới lời gọi này.
+  void setLang(MangaLang lang) {}
 }

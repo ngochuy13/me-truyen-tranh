@@ -17,7 +17,7 @@ Future<void> main(List<String> args) async {
   final out = args.length > 1 ? args[1] : 'manga_full_list.json';
 
   final api = MangadexBackend();
-  api.lang = lang;
+  api.setLang(lang);
   final filter = MangaFilter(lang: lang);
 
   const batch = 100;

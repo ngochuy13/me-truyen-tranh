@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/api_types.dart';
+import 'ttl_cache.dart';
 import '../models/chapter.dart';
 import '../models/manga.dart';
 import 'mangadex/mangadex_source.dart';
@@ -30,6 +31,19 @@ class MangaApi {
     SourceRegistry.fallback,
   );
 
+  /// Cache chi tiết/chương/thống kê theo `sourceId:id` để không gọi mạng lại
+  /// mỗi lần rời rồi quay lại màn chi tiết. Key gồm cả nguồn — tránh trộn dữ
+  /// liệu khi đổi nguồn (đổi nguồn sẽ `clear`).
+  final TtlCache<String, Manga> _detailCache = TtlCache(
+    ttl: const Duration(seconds: 60),
+  );
+  final TtlCache<String, List<Chapter>> _chaptersCache = TtlCache(
+    ttl: const Duration(seconds: 60),
+  );
+  final TtlCache<String, (int, double)> _statsCache = TtlCache(
+    ttl: const Duration(seconds: 120),
+  );
+
   ValueListenable<MangaSource> get sourceListenable => _source;
   MangaSource get source => _source.value;
 
@@ -50,8 +64,20 @@ class MangaApi {
     if (s == _source.value) return;
     _source.value = s;
     _applyImageReferer();
+    _invalidateCaches();
     await SourceStore.write(s.id);
   }
+
+  /// Xoá cache theo-nguồn khi đổi nguồn — dữ liệu cũ của nguồn trước không
+  /// được trả cho nguồn mới.
+  void _invalidateCaches() {
+    _detailCache.clear();
+    _chaptersCache.clear();
+    _statsCache.clear();
+  }
+
+  /// Key cache gắn nguồn hiện tại, tránh trộn khi đổi nguồn trong vòng TTL.
+  String _cacheKey(String id) => '${_source.value.id}:$id';
 
   MangaLang get lang {
     final b = _backends['mangadex'];
@@ -81,11 +107,14 @@ class MangaApi {
   Future<List<Manga>> searchManga(String keyword, {int page = 1}) =>
       _backend.searchManga(keyword, page: page);
 
-  Future<Manga> fetchMangaDetail(String id) => _backend.fetchMangaDetail(id);
+  Future<Manga> fetchMangaDetail(String id) =>
+      _detailCache.get(_cacheKey(id), () => _backend.fetchMangaDetail(id));
 
-  Future<(int, double)> fetchStats(String id) => _backend.fetchStats(id);
+  Future<(int, double)> fetchStats(String id) =>
+      _statsCache.get(_cacheKey(id), () => _backend.fetchStats(id));
 
-  Future<List<Chapter>> fetchChapters(String id) => _backend.fetchChapters(id);
+  Future<List<Chapter>> fetchChapters(String id) =>
+      _chaptersCache.get(_cacheKey(id), () => _backend.fetchChapters(id));
 
   Future<List<String>> fetchChapterPages(String chapterId) =>
       _backend.fetchChapterPages(chapterId);

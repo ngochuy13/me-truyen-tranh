@@ -1,14 +1,18 @@
 import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../services/download/download_manager.dart';
 import '../services/storage/library_store.dart';
-import '../services/theme_store.dart';
+import '../services/storage/persist.dart';
+import '../services/storage/storage_settings.dart';
 import '../theme/tokens.dart';
+import 'settings/setting_tile.dart';
+import 'settings/storage_folder_field.dart';
+import 'settings/theme_mode_field.dart';
 
-/// Màn Cài đặt (mirror app Electron cũ): giao diện + thông tin bộ nhớ.
+/// Màn Cài đặt: giao diện, thư mục tải truyện và thông tin bộ nhớ.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
 
@@ -17,43 +21,104 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  String? _storagePath;
+  final TextEditingController _folder = TextEditingController();
+
   String _size = '0 B';
-  String? _storageError;
+  String? _sizeError;
+  bool _measuring = true;
 
   @override
   void initState() {
     super.initState();
-    _loadStorage();
+    _folder.text = StorageSettings.instance.root.value;
+    StorageSettings.instance.root.addListener(_onRootChanged);
+    _measure();
   }
 
-  String _themeLabel(ThemeMode mode) => switch (mode) {
-    ThemeMode.light => 'Sáng',
-    ThemeMode.dark => 'Tối',
-    ThemeMode.system => 'Theo hệ thống',
-  };
+  @override
+  void dispose() {
+    StorageSettings.instance.root.removeListener(_onRootChanged);
+    _folder.dispose();
+    super.dispose();
+  }
 
-  Future<void> _loadStorage() async {
+  void _onRootChanged() {
+    _folder.text = StorageSettings.instance.root.value;
+    _measure();
+  }
+
+  Future<void> _measure() async {
+    setState(() => _measuring = true);
     try {
-      final docs = await getApplicationDocumentsDirectory();
-      final mangaDir = Directory('${docs.path}/manga');
+      final dir = await PersistFile.mangaRoot();
       var bytes = 0;
-      if (await mangaDir.exists()) {
-        await for (final f in mangaDir.list(recursive: true)) {
-          if (f is File) bytes += await f.length();
-        }
+      await for (final f in dir.list(recursive: true)) {
+        if (f is File) bytes += await f.length();
       }
       if (!mounted) return;
       setState(() {
-        _storagePath = docs.path;
         _size = _fmt(bytes);
-        _storageError = null;
+        _sizeError = null;
+        _measuring = false;
       });
     } catch (e) {
-      // Nuốt im lặng thì hai dòng dưới kẹt "Đang đọc…" vĩnh viễn — nói ra.
+      // Nuốt im lặng thì dòng dung lượng kẹt "Đang đọc…" vĩnh viễn — nói ra.
       if (!mounted) return;
-      setState(() => _storageError = e.toString());
+      setState(() {
+        _sizeError = e.toString();
+        _measuring = false;
+      });
     }
+  }
+
+  Future<void> _applyFolder(String path) async {
+    try {
+      await StorageSettings.instance.setRoot(path);
+      _snack('Đã đổi thư mục tải truyện.');
+    } catch (e) {
+      // Trả ô nhập về giá trị đang thật sự dùng, đừng để nó hiện đường dẫn
+      // hỏng như thể đã lưu.
+      _folder.text = StorageSettings.instance.root.value;
+      _snack('Không dùng được thư mục này: $e');
+    }
+  }
+
+  Future<void> _pickFolder() async {
+    final current = StorageSettings.instance.root.value;
+    // Chỉ gợi ý thư mục hiện tại khi nó có thật, kẻo hộp thoại lỗi vì path rác.
+    final start = await Directory(current).exists() ? current : null;
+    String? picked;
+    try {
+      picked = await FilePicker.getDirectoryPath(
+        dialogTitle: 'Chọn thư mục tải truyện',
+        initialDirectory: start,
+        lockParentWindow: true,
+      );
+    } catch (_) {
+      _snack('Nền tảng này không mở được hộp thoại chọn thư mục.');
+      return;
+    }
+    if (picked == null || picked.isEmpty) return; // người dùng bấm huỷ
+    await _applyFolder(picked);
+  }
+
+  Future<void> _openFolder() async {
+    try {
+      final dir = await PersistFile.mangaRoot();
+      final command = Platform.isMacOS
+          ? 'open'
+          : (Platform.isWindows ? 'explorer' : 'xdg-open');
+      await Process.run(command, [dir.path]);
+    } catch (e) {
+      _snack('Không mở được thư mục: $e');
+    }
+  }
+
+  void _snack(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   String _fmt(int bytes) {
@@ -73,48 +138,9 @@ class _SettingsPageState extends State<SettingsPage> {
           Text('Cài đặt', style: theme.textTheme.headlineSmall),
           const SizedBox(height: AppSpace.loose),
 
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: ThemeStore.instance.mode,
-            builder: (context, mode, _) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _SettingTile(
-                  icon: Icons.dark_mode_outlined,
-                  title: 'Giao diện',
-                  subtitle: _themeLabel(mode),
-                ),
-                // Ba lựa chọn xuống hàng riêng: nhét vào `trailing` của
-                // ListTile là tràn ngang trên màn hẹp.
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpace.normal),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SegmentedButton<ThemeMode>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(
-                          value: ThemeMode.system,
-                          label: Text('Hệ thống'),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.light,
-                          label: Text('Sáng'),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.dark,
-                          label: Text('Tối'),
-                        ),
-                      ],
-                      selected: {mode},
-                      onSelectionChanged: (sel) =>
-                          ThemeStore.instance.setMode(sel.first),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const ThemeModeField(),
           const Divider(height: 1),
+
           // Hai số này đổi khi người dùng theo dõi/tải ở màn khác — phải nghe
           // store, đọc thẳng `instance` thì màn này đứng số cũ mãi.
           ListenableBuilder(
@@ -124,14 +150,14 @@ class _SettingsPageState extends State<SettingsPage> {
             ]),
             builder: (context, _) => Column(
               children: [
-                _SettingTile(
+                SettingTile(
                   icon: Icons.favorite_outline,
                   title: 'Tủ truyện',
                   subtitle:
                       '${LibraryStore.instance.items.length} truyện đang theo dõi',
                 ),
                 const Divider(height: 1),
-                _SettingTile(
+                SettingTile(
                   icon: Icons.download_outlined,
                   title: 'Đã tải',
                   subtitle: '${DownloadManager.instance.tasks.length} chương',
@@ -140,16 +166,28 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           const Divider(height: 1),
-          _SettingTile(
-            icon: Icons.folder_outlined,
-            title: 'Thư mục dữ liệu',
-            subtitle: _storagePath ?? _storageError ?? 'Đang đọc…',
+
+          const SizedBox(height: AppSpace.normal),
+          ValueListenableBuilder<String>(
+            valueListenable: StorageSettings.instance.root,
+            builder: (context, _, _) => StorageFolderField(
+              controller: _folder,
+              isDefault: StorageSettings.instance.isDefault,
+              onSubmitted: _applyFolder,
+              onPick: _pickFolder,
+              onReset: () => _applyFolder(StorageSettings.instance.defaultRoot),
+              onOpen: _openFolder,
+            ),
           ),
+          const SizedBox(height: AppSpace.normal),
           const Divider(height: 1),
-          _SettingTile(
+
+          SettingTile(
             icon: Icons.storage_outlined,
             title: 'Dung lượng đã dùng',
-            subtitle: _storageError == null ? _size : 'Không đọc được',
+            subtitle: _measuring
+                ? 'Đang tính…'
+                : (_sizeError == null ? _size : 'Không đọc được'),
           ),
 
           const SizedBox(height: AppSpace.section),
@@ -163,29 +201,6 @@ class _SettingsPageState extends State<SettingsPage> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _SettingTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  const _SettingTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final theme = Theme.of(context);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: p.accentOnSurface),
-      title: Text(title, style: theme.textTheme.titleSmall),
-      subtitle: Text(subtitle, style: theme.textTheme.bodySmall),
     );
   }
 }

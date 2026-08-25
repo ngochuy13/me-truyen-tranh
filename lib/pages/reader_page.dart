@@ -87,14 +87,17 @@ class _ReaderPageState extends State<ReaderPage> {
     });
     try {
       final dm = DownloadManager.instance;
-      final downloaded = dm.isDownloaded(widget.manga.id, chapter.id);
-      final pages = downloaded
+      var pages = dm.isDownloaded(widget.manga.id, chapter.id)
           ? await dm.localPages(widget.manga.id, chapter.id)
-          : await widget.api.fetchChapterPages(chapter.id);
+          : const <String>[];
+      // Manifest bảo "đã tải" nhưng file không còn (đổi thư mục lưu, hoặc xoá
+      // ngoài app) -> quay về tải mạng, đừng bắt người đọc nhìn "chưa có ảnh".
+      final offline = pages.isNotEmpty;
+      if (pages.isEmpty) pages = await widget.api.fetchChapterPages(chapter.id);
       if (!mounted) return;
       setState(() {
         _pages = pages;
-        _offline = downloaded;
+        _offline = offline;
         _loading = false;
       });
       _progress

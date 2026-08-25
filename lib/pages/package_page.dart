@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../services/download/download_manager.dart';
+import '../services/storage/persist.dart';
 import '../theme/tokens.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/status_views.dart';
@@ -48,9 +48,7 @@ class _PackagePageState extends State<PackagePage> {
 
   Future<void> _export(DownloadedChapter ch) async {
     try {
-      final docs = await getApplicationDocumentsDirectory();
-      final dir = Directory('${docs.path}/exported');
-      if (!await dir.exists()) await dir.create(recursive: true);
+      final dir = await PersistFile.exportRoot();
       final filename =
           '${_sanitize(ch.mangaTitle)}-${_sanitize(ch.chapterTitle)}'
               .replaceAll(' ', '_');

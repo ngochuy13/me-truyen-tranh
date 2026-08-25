@@ -3,17 +3,29 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import 'storage_settings.dart';
+
 /// Helper lưu/đọc một file JSON trong thư mục ứng dụng.
 class PersistFile {
   PersistFile._();
 
-  /// Thư mục gốc dữ liệu (documents) của app.
+  /// Thư mục trạng thái của app (tủ truyện, lịch sử, manifest tải).
+  ///
+  /// **Cố định trong vùng của app**, không đi theo thư mục tải mà người dùng
+  /// chọn: đem theo là đổi thư mục xong mất sạch tủ truyện và lịch sử đọc.
   static Future<Directory> _root() async =>
       await getApplicationDocumentsDirectory();
 
-  /// Thư mục gốc truyện đã tải — dùng cho download/offline.
-  static Future<Directory> mangaRoot() async {
-    final dir = Directory('${(await _root()).path}/manga');
+  /// Thư mục gốc truyện đã tải — theo lựa chọn trong Cài đặt.
+  static Future<Directory> mangaRoot() =>
+      _contentDir('manga');
+
+  /// Thư mục chứa file CBZ xuất ra.
+  static Future<Directory> exportRoot() => _contentDir('exported');
+
+  static Future<Directory> _contentDir(String name) async {
+    final root = await StorageSettings.instance.effectiveRoot();
+    final dir = Directory('$root${Platform.pathSeparator}$name');
     if (!await dir.exists()) await dir.create(recursive: true);
     return dir;
   }

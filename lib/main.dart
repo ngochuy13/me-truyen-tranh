@@ -12,6 +12,7 @@ import 'services/download/download_manager.dart';
 import 'services/manga_api.dart';
 import 'services/storage/history_store.dart';
 import 'services/storage/library_store.dart';
+import 'services/storage/storage_settings.dart';
 import 'services/source/manga_source.dart';
 import 'services/theme_store.dart';
 import 'theme/app_theme.dart';
@@ -61,6 +62,9 @@ class _RootState extends State<_Root> {
   }
 
   Future<void> _bootstrap() async {
+    // Nạp TRƯỚC: mọi đường dẫn tải về giải qua đây, chạy song song là có lúc
+    // DownloadManager hỏi thư mục lúc nó còn rỗng.
+    await StorageSettings.instance.load();
     await Future.wait([
       LibraryStore.instance.load(),
       HistoryStore.instance.load(),

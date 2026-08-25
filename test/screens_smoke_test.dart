@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -35,7 +37,25 @@ void main() {
   const phone = Size(390, 844);
   const desktop = Size(1440, 900);
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  late Directory docs;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    docs = await Directory.systemTemp.createTemp('screens_smoke_');
+    // path_provider là plugin nền tảng, trong test không có bản cài đặt thật.
+    // Giả lập để màn Cài đặt giải được thư mục lưu như lúc chạy thật.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (call) async => call.method == 'getApplicationDocumentsDirectory'
+              ? docs.path
+              : null,
+        );
+  });
+
+  tearDown(() async {
+    if (await docs.exists()) await docs.delete(recursive: true);
+  });
 
   /// Mọi request đều được trả bằng HTML dựng sẵn — không chạm mạng thật.
   MangaApi fakeApi() {
@@ -150,6 +170,24 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.text('Truyện này chưa có chương nào.'), findsOneWidget);
+  });
+
+  testWidgets('Cài đặt: hiện thư mục tải truyện, đổi được', (tester) async {
+    await pumpScreen(
+      tester,
+      const SettingsPage(),
+      size: desktop,
+      brightness: Brightness.light,
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.text('Thư mục tải truyện'), findsOneWidget);
+
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller?.text, docs.path);
+    expect(field.enabled, isTrue); // desktop thì sửa được
+    // Có lối chọn thư mục và lối quay về mặc định.
+    expect(find.byIcon(Icons.folder_open), findsOneWidget);
+    expect(find.byIcon(Icons.restart_alt), findsOneWidget);
   });
 
   testWidgets('Mới cập nhật: hiện danh sách trả về từ nguồn', (tester) async {

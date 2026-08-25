@@ -2,8 +2,14 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Tắt sandbox: app ghi ảnh truyện + file CBZ ra thư mục người dùng chọn
+	     trong Cài đặt, nằm ngoài container của app. Bật sandbox thì mọi đường
+	     dẫn ngoài `~/Library/Containers/...` đều bị chặn và nút "Chọn thư mục"
+	     thành vô nghĩa.
+	     Đánh đổi: bản dựng này không phát hành qua Mac App Store được. Giống
+	     cách me-truyen-chu đang làm. -->
 	<key>com.apple.security.app-sandbox</key>
-	<true/>
+	<false/>
 	<key>com.apple.security.cs.allow-jit</key>
 	<true/>
 	<key>com.apple.security.network.server</key>

@@ -18,7 +18,6 @@ class MangaApi {
         'mangadex': mangadex ?? MangadexBackend(),
         'truyenqq': truyenqq ?? TruyenQQBackend(),
       } {
-    _source.value = SourceRegistry.fallback;
     _applyImageReferer();
   }
 
@@ -51,8 +50,6 @@ class MangaApi {
   /// rồi dữ liệu lặng lẽ quay về nguồn khác.
   List<MangaSource> get sources => SourceRegistry.supported;
 
-  /// Backend đang dùng — theo nguồn đã chọn; chưa có thì rơi về MangaDex.
-
   /// Khôi phục nguồn đã lưu (không ghi đè).
   void restoreSource(String? id) {
     _source.value = SourceRegistry.byId(id);
@@ -79,11 +76,9 @@ class MangaApi {
   /// Key cache gắn nguồn hiện tại, tránh trộn khi đổi nguồn trong vòng TTL.
   String _cacheKey(String id) => '${_source.value.id}:$id';
 
-  MangaLang get lang {
-    final b = _backends['mangadex'];
-    return b is MangadexBackend ? b.lang : MangaLang.vi;
-  }
-
+  /// Ngôn ngữ chương cho backend MangaDex. Bộ lọc ở màn Home gọi vào đây —
+  /// không gọi thì `fetchChapters` vẫn kéo tiếng Việt và màn chi tiết báo
+  /// "chưa có chương nào cho ngôn ngữ này".
   void setLang(MangaLang l) {
     final b = _backends['mangadex'];
     if (b is MangadexBackend) b.lang = l;

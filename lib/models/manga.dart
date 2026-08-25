@@ -26,10 +26,6 @@ class Manga {
     this.year,
   });
 
-  bool get hasCover => coverUrl != null && coverUrl!.isNotEmpty;
-
-  static const Manga unknown = Manga(id: '', title: '');
-
   /// Bản gọn để lưu vào thư viện/local (chỉ trường cần render + mở lại).
   Map<String, dynamic> toStore() => {
     'id': id,

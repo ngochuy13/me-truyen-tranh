@@ -23,31 +23,26 @@ class MangaPosterCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Bìa tỉ lệ cố định 3:4 -> mọi thẻ cùng chiều cao ảnh, không nhấp nhô.
-          // GlassCard (repo tranh chưa có `clip`) chia viewport bằng bo tròn ở
-          // đúng đầu bìa — bo riêng phía trên để góc vuông của ảnh không lòi ra.
+          // Không cần ClipRRect ở đây: GlassCard clip antiAlias theo bo góc của
+          // chính nó, nên góc vuông của ảnh không lòi ra.
           AspectRatio(
             aspectRatio: 3 / 4,
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(AppControl.radius),
-              ),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  MangaCover(
-                    url: manga.coverUrl,
-                    width: double.infinity,
-                    height: double.infinity,
-                    radius: 0,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                MangaCover(
+                  url: manga.coverUrl,
+                  width: double.infinity,
+                  height: double.infinity,
+                  radius: 0,
+                ),
+                if (_statusLabel.isNotEmpty)
+                  Positioned(
+                    left: AppSpace.tight,
+                    top: AppSpace.tight,
+                    child: _StatusPill(text: _statusLabel),
                   ),
-                  if (_statusLabel.isNotEmpty)
-                    Positioned(
-                      left: AppSpace.tight,
-                      top: AppSpace.tight,
-                      child: _StatusPill(text: _statusLabel),
-                    ),
-                ],
-              ),
+              ],
             ),
           ),
           // Phần chữ co giãn để lấp phần cao còn lại của ô lưới (không tràn).
@@ -126,7 +121,7 @@ class _StatusPill extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(AppControl.menuRadius),
       ),
       child: Text(
         text,

@@ -68,8 +68,6 @@ class HistoryStore extends ChangeNotifier {
     return list;
   }
 
-  HistoryEntry? forManga(String mangaId) => _entries[mangaId];
-
   Future<void> load() async {
     if (_loaded) return;
     final raw = await PersistFile.readMap(_file);

@@ -111,9 +111,6 @@ class DownloadManager extends ChangeNotifier {
   bool isDownloaded(String mangaId, String chapterId) =>
       _manifest.containsKey(_taskKey(mangaId, chapterId));
 
-  int? downloadedPageCount(String mangaId, String chapterId) =>
-      _manifest[_taskKey(mangaId, chapterId)];
-
   /// Đường dẫn local của các trang chương đã tải (thứ tự đúng).
   Future<List<String>> localPages(String mangaId, String chapterId) async {
     final dir = await _chapterDir(mangaId, chapterId, create: false);

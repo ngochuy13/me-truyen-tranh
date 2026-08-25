@@ -69,10 +69,4 @@ class MangaFilter {
       lang: lang ?? this.lang,
     );
   }
-
-  /// Có điều khiển lọc nào đang khác mặc định không (để báo "đang lọc").
-  bool get isFiltered => status != MangaStatus.all || lang != MangaLang.vi;
 }
-
-/// Trạng thái tải dữ liệu chung cho một list.
-enum LoadStatus { loading, ready, empty, error }

@@ -39,12 +39,14 @@
 
 ## Backlog (đo 2026-08-25 — tất cả đều có dẫn chứng, không phải phỏng đoán)
 
+> ⚠️ **Backlog rữa rất nhanh** — có agent khác chạy song song. **Trước khi nhận một mục, grep xác minh nó còn mở**; đã đóng thì đánh dấu ✅ và đi tiếp, **cấm sửa lại thứ đã sửa**.
+
 **Bug — làm trước, đây là thứ người dùng đang chịu**
 
-- **B1 🔴 Tải truyện về máy không gửi `Referer` → nhiều khả năng 403.** `DownloadManager._downloadToFile` gọi `_client.get(Uri.parse(url))` **không header nào** (`download_manager.dart:248-254`), trong khi `TruyenQQBackend` khai rõ `referer` là **bắt buộc vì CDN chặn hotlink** (`truyenqq_source.dart:23-24`). Reader và bìa thì đúng (cùng đọc `ImageHeaders`) — **chỉ đường tải xuống bị bỏ quên**.
+- **B1 ✅ ĐÃ ĐÓNG (`3510b2a`)** — tải xuống giờ gửi `Referer` qua `downloadImageHeaders()` (`download_manager.dart:252`). *Giữ lại để đừng ai phát hiện lại.* ~~Tải truyện về máy không gửi `Referer` → 403.~~ `DownloadManager._downloadToFile` gọi `_client.get(Uri.parse(url))` **không header nào** (`download_manager.dart:248-254`), trong khi `TruyenQQBackend` khai rõ `referer` là **bắt buộc vì CDN chặn hotlink** (`truyenqq_source.dart:23-24`). Reader và bìa thì đúng (cùng đọc `ImageHeaders`) — **chỉ đường tải xuống bị bỏ quên**.
   *Bước 1: xác nhận bằng đúng 2 request (một có Referer, một không) trên 1 URL ảnh TruyenQQ thật, in status code.* Đúng như dự đoán thì cho `DownloadManager` đọc `ImageHeaders.instance.referer` (hoặc nhận header từ `MangaApi`). Sai thì ghi lại là không phải bug và đóng mục.
 - **B2 🔴 Tiến độ tải nhảy lùi — hồi quy do D1.** Pool song song 4 luồng đúng, nhưng callback vẫn đặt `task.progress = i + 1` theo **chỉ số trang**, mà pool hoàn thành **không theo thứ tự**: xong trang 7 → progress 8, rồi xong trang 2 → progress 3. Đếm **số trang đã xong** (`task.progress++`), đừng gán theo index.
-- **B3 🔴 `duplicates_page` không cập nhật khi tủ truyện đổi.** `items` / `groups` / `dupGroups` được tính ở `build()` **dòng 24-33**, tức **ngoài** `ListenableBuilder` (bắt đầu dòng 36). Store `notifyListeners()` thì builder chạy lại nhưng vẫn đóng gói dữ liệu cũ → `ListenableBuilder` ở đây **vô tác dụng**. Đưa phần tính vào trong `builder`, và tính một lần thôi (đang chạy mỗi build).
+- **B3 ✅ ĐÃ ĐÓNG** — `duplicates_page` giờ đọc `items` **bên trong** `builder` (có comment cảnh báo tại chỗ). *Giữ lại để đừng ai phát hiện lại.* ~~Không cập nhật khi tủ truyện đổi.~~ `items` / `groups` / `dupGroups` được tính ở `build()` **dòng 24-33**, tức **ngoài** `ListenableBuilder` (bắt đầu dòng 36). Store `notifyListeners()` thì builder chạy lại nhưng vẫn đóng gói dữ liệu cũ → `ListenableBuilder` ở đây **vô tác dụng**. Đưa phần tính vào trong `builder`, và tính một lần thôi (đang chạy mỗi build).
 - **B4 Không huỷ được download đang chạy.** `remove()` xoá task khỏi `_tasks`/`_pending` (`download_manager.dart:256`) nhưng **worker vẫn tải tiếp** — không có cờ abort. Thêm cờ huỷ theo `task.key`, worker kiểm tra giữa các trang.
 
 **Độ bền**
@@ -93,8 +95,8 @@ Mức chấp nhận là **leader/senior**, không phải "chạy được". Trư
 
 ## Cách làm mỗi phiên
 
-- Mỗi phiên chọn **1–2 mục**, không ôm cả backlog. Thứ tự: **B1 → B2 → B3 → T1 → B4 → T2 → R1 → S1/X1**.
-  Lý do B1 đứng đầu: nếu tải xuống đang 403 thì cả tính năng chính của app đang hỏng, mọi thứ khác là thứ yếu.
+- Mỗi phiên chọn **1–2 mục**, không ôm cả backlog. Thứ tự: **B2 → T1 → B4 → T2 → R1 → S1/X1** (B1, B3 đã đóng).
+  Lý do B2 đứng đầu: nó là hồi quy do chính D1 gây ra, và người dùng nhìn thấy tiến độ chạy lùi.
 - Trước khi sửa một hàm/lớp: `impact` upstream, báo blast radius trong câu trả lời.
 - Sau mỗi mục: `flutter analyze` + `flutter test` + `dart format .`, rồi commit trên nhánh `opt/<slug>` (branch từ `main`). **KHÔNG push, KHÔNG merge** — chờ tao bảo.
 - Cập nhật `docs/TONG-HOP-flutter.md` (✅/⏳ + số dòng thật + output), để phiên sau không làm lại.

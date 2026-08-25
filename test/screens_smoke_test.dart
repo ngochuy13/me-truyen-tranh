@@ -163,6 +163,35 @@ void main() {
     expect(find.text('Truyện Test 1'), findsOneWidget);
   });
 
+  // Nguồn liệt kê chương mới nhất trước, nên `chapters.first` từng là chương
+  // MỚI NHẤT: bấm "Đọc từ đầu" nhảy thẳng vào chương cuối.
+  testWidgets('Chi tiết: "Đọc từ đầu" mở chương 1, không phải chương mới nhất', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      DetailPage(api: fakeApi(), mangaId: 'truyen-test-1'),
+      size: desktop,
+      brightness: Brightness.light,
+      inShell: false,
+    );
+    // Danh sách đã chuẩn hoá về cũ -> mới: chương 1 nằm TRÊN chương 3.
+    expect(
+      tester.getTopLeft(find.text('Chương 1')).dy,
+      lessThan(tester.getTopLeft(find.text('Chương 3')).dy),
+    );
+
+    await tester.tap(find.text('Đọc từ đầu'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Thanh dưới trình đọc cho biết đang ở chương thứ mấy. Mở nhầm chương mới
+    // nhất thì đây là "Chương 3/3".
+    expect(find.text('Chương 1/3'), findsOneWidget);
+    // Nguồn trả title đã kèm "Chương" — không được nối tiền tố lần hai.
+    expect(find.textContaining('Chương Chương'), findsNothing);
+  });
+
   testWidgets('Chi tiết: hiện tên truyện và danh sách chương', (tester) async {
     await pumpScreen(
       tester,
@@ -173,7 +202,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.text('Truyện Chi Tiết'), findsOneWidget);
-    expect(find.text('Chương 2'), findsWidgets);
+    expect(find.text('Chương 3'), findsWidgets);
   });
 }
 
@@ -205,6 +234,9 @@ const _searchHtml = '''
 </ul></body></html>
 ''';
 
+/// Chương xếp MỚI NHẤT TRƯỚC — đúng như TruyenQQ trả về, để test bắt được
+/// việc "Đọc từ đầu" mở nhầm chương cuối.
+///
 /// Không có `div.page-chapter img` -> reader ra 0 trang: đủ để dựng thanh
 /// điều khiển (chỗ từng crash vì width vô hạn) mà không tải ảnh mạng.
 const _detailHtml = '''
@@ -213,10 +245,13 @@ const _detailHtml = '''
   <div class="book_avatar"></div>
   <div class="detail-content"><p>Mô tả truyện dùng cho test.</p></div>
   <div class="works-chapter-item">
-    <a href="/truyen-tranh/truyen-test-1/chap-1">Chương 1</a>
+    <a href="/truyen-tranh/truyen-test-1/chap-3">Chương 3</a>
   </div>
   <div class="works-chapter-item">
     <a href="/truyen-tranh/truyen-test-1/chap-2">Chương 2</a>
+  </div>
+  <div class="works-chapter-item">
+    <a href="/truyen-tranh/truyen-test-1/chap-1">Chương 1</a>
   </div>
   <div class="chapter_content"></div>
 </body></html>

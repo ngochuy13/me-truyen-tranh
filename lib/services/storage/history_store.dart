@@ -95,7 +95,7 @@ class HistoryStore extends ChangeNotifier {
       mangaTitle: manga.title,
       coverUrl: manga.coverUrl,
       chapterId: chapter.id,
-      chapterTitle: chapter.display,
+      chapterTitle: chapter.label(chapterIndex),
       chapterIndex: chapterIndex,
       pageIndex: pageIndex,
       lastRead: DateTime.now(),

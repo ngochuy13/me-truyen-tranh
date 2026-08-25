@@ -134,7 +134,13 @@ class _LibraryPageState extends State<LibraryPage> {
         );
         return;
       }
-      final idx = e.chapterIndex.clamp(0, chapters.length - 1);
+      // Index lưu trong lịch sử chỉ đúng với danh sách chương LÚC ĐÓ: nguồn ra
+      // thêm chương là mọi index xê dịch. Tìm theo id trước, index chỉ là
+      // phương án cuối.
+      final byId = chapters.indexWhere((c) => c.id == e.chapterId);
+      final idx = byId >= 0
+          ? byId
+          : e.chapterIndex.clamp(0, chapters.length - 1);
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => ReaderPage(
@@ -176,7 +182,7 @@ class _ContinueTile extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
       ),
       subtitle: Text(
-        'Chương ${entry.chapterTitle} · Trang ${entry.pageIndex + 1}',
+        '${entry.chapterTitle} · Trang ${entry.pageIndex + 1}',
         style: TextStyle(color: p.textFaint),
       ),
       trailing: const Icon(Icons.play_circle_outline),

@@ -7,6 +7,7 @@ import 'package:html/parser.dart' as parser;
 import '../../models/api_types.dart';
 import '../../models/chapter.dart';
 import '../../models/manga.dart';
+import '../source/chapter_order.dart';
 import '../source/source_backend.dart';
 
 /// Nguồn TruyenQQ — HTML scraper (engine NetTruyen-clone). Mirror theo thứ tự
@@ -113,14 +114,20 @@ class TruyenQQBackend implements SourceBackend {
   @override
   Future<List<Chapter>> fetchChapters(String id) async {
     final doc = await _fetch('/truyen-tranh/$id');
-    return doc.querySelectorAll('div.works-chapter-item a[href]').map((a) {
-      final text = a.text.trim();
-      return Chapter(
-        id: idFromHref(a.attributes['href'] ?? ''),
-        title: text,
-        number: chapterNumber(text),
-      );
-    }).toList();
+    final scraped = doc
+        .querySelectorAll('div.works-chapter-item a[href]')
+        .map((a) {
+          final text = a.text.trim();
+          return Chapter(
+            id: idFromHref(a.attributes['href'] ?? ''),
+            title: text,
+            number: chapterNumber(text),
+          );
+        })
+        .toList();
+    // Trang liệt kê chương mới nhất trước — hợp đồng của SourceBackend là
+    // cũ → mới, để `first` đúng là chương 1.
+    return oldestFirst(scraped);
   }
 
   @override

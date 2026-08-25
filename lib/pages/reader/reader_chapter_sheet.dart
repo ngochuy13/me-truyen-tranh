@@ -60,7 +60,7 @@ class _ChapterList extends StatelessWidget {
             color: downloaded ? Colors.green : null,
           ),
           title: Text(
-            chapters[i].display,
+            chapters[i].label(i),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

@@ -44,6 +44,7 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.14.4
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -56,6 +57,23 @@ dev_dependencies:
 # following page: https://dart.dev/tools/pub/pubspec
 
 # The following section is specific to Flutter packages.
+# Sinh icon launcher cho mọi nền tảng từ một nguồn duy nhất. Nguồn do
+# `tool/make_app_icon.py` vẽ (cùng glyph với AppLogo trong app), nên đổi logo
+# là chạy lại script rồi `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  macos:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+  web:
+    generate: true
+  windows:
+    generate: true
+    icon_size: 256
+
 flutter:
 
   # The following line ensures that the Material Icons font is

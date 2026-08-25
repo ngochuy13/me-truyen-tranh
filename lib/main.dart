@@ -16,6 +16,7 @@ import 'services/source/manga_source.dart';
 import 'services/theme_store.dart';
 import 'theme/app_theme.dart';
 import 'utils/responsive.dart';
+import 'widgets/app_logo.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -74,10 +75,36 @@ class _RootState extends State<_Root> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_ready) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
+    if (!_ready) return const _Splash();
     return _RootShell(api: _api);
+  }
+}
+
+/// Màn chờ lúc đọc dữ liệu đã lưu — có logo để không phải nhìn màn trắng trơn.
+class _Splash extends StatelessWidget {
+  const _Splash();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const AppLogo(size: 72),
+            const SizedBox(height: AppSpace.section),
+            SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -171,12 +198,19 @@ class _RootShellState extends State<_RootShell> {
         children: [
           NavigationRail(
             extended: extended,
-            minExtendedWidth: 200,
+            minExtendedWidth: 208,
             selectedIndex: _index,
             onDestinationSelected: _select,
             labelType: extended
                 ? NavigationRailLabelType.none
                 : NavigationRailLabelType.all,
+            leading: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: extended ? AppSpace.loose : 0,
+                vertical: AppSpace.normal,
+              ),
+              child: AppLogo(size: 40, showText: extended),
+            ),
             destinations: [
               for (final d in _destinations)
                 NavigationRailDestination(
@@ -210,7 +244,12 @@ class _RootShellState extends State<_RootShell> {
         child: SafeArea(
           child: ListView(
             children: [
-              const DrawerHeader(child: Text('Mê Truyện Tranh')),
+              const DrawerHeader(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppLogo(size: 44, showText: true),
+                ),
+              ),
               for (var i = 0; i < _destinations.length; i++)
                 ListTile(
                   leading: Icon(

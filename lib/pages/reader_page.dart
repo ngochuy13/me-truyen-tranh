@@ -75,11 +75,7 @@ class _ReaderPageState extends State<ReaderPage> {
   Chapter? get _chapter =>
       widget.chapters.isEmpty ? null : widget.chapters[_chapterIndex];
 
-  String get _chapterLabel {
-    final c = _chapter;
-    if (c == null) return '';
-    return 'Chương ${c.display.isNotEmpty ? c.display : _chapterIndex + 1}';
-  }
+  String get _chapterLabel => _chapter?.label(_chapterIndex) ?? '';
 
   Future<void> _loadPages() async {
     final chapter = _chapter;

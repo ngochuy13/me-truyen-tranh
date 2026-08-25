@@ -195,6 +195,7 @@ class _DetailPageState extends State<DetailPage> {
                 sliver: SliverList.builder(
                   itemCount: _chapters.length,
                   itemBuilder: (context, i) => _ChapterTile(
+                    label: _chapters[i].label(i),
                     chapter: _chapters[i],
                     downloaded: DownloadManager.instance.isDownloaded(
                       m.id,
@@ -389,12 +390,14 @@ class _Description extends StatelessWidget {
 
 class _ChapterTile extends StatelessWidget {
   final Chapter chapter;
+  final String label;
   final bool downloaded;
   final VoidCallback onTap;
   final VoidCallback onDownload;
   final VoidCallback onRemove;
   const _ChapterTile({
     required this.chapter,
+    required this.label,
     required this.downloaded,
     required this.onTap,
     required this.onDownload,
@@ -420,7 +423,7 @@ class _ChapterTile extends StatelessWidget {
             ),
             const SizedBox(width: AppSpace.normal),
             Expanded(
-              child: Text(chapter.display, style: theme.textTheme.bodyMedium),
+              child: Text(label, style: theme.textTheme.bodyMedium),
             ),
             if (chapter.pageCount > 0)
               Text(

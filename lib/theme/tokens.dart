@@ -113,6 +113,26 @@ class AppCard {
         ];
 }
 
+/// Màu thương hiệu — **cố định cả hai theme**: logo phải nhận ra được như nhau
+/// ở sáng lẫn tối, và phải khớp icon trên Dock (`tool/make_app_icon.py` đọc
+/// đúng ba màu này).
+abstract final class AppBrand {
+  static const List<Color> colors = [
+    Color(0xFF5C7CF0),
+    Color(0xFF2F5BEA),
+    Color(0xFF3550C8),
+  ];
+
+  static const LinearGradient gradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: colors,
+  );
+
+  /// Glyph của logo — cùng codepoint với icon launcher.
+  static const IconData mark = Icons.collections_bookmark_rounded;
+}
+
 /// Chuyển động: liền mạch chứ không trang trí. Dài tới mức *nhận ra là
 /// animation* thì đã quá dài cho một hover.
 abstract final class AppMotion {

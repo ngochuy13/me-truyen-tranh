@@ -4,61 +4,68 @@
 
 ---
 
-**MỤC TIÊU:** đưa app Mê Truyện Tranh (Manga Crawler) về chuẩn "senior" đo được — test xanh thật, file không phình, màn hình không im lặng — mà **không đổi hành vi tải/parse của bất kỳ connector nào**.
+**MỤC TIÊU:** đưa app Mê Truyện Tranh (bản **Flutter**) về chuẩn "senior" đo được — code sạch, màn hình mượt, UX không im lặng — mà **không đổi hành vi parse/tải của nguồn truyện nào**.
 
 **Repo:** `/Users/macbook/WorkPlace/Hackathon/me-truyen-tranh`
-**Stack:** Electron 33 + React 19 + TypeScript + Vite 6 + Zustand 5, **pnpm ≥ 10**.
-**Quy mô (đo 2026-08-24):** `src/` 54 file `.ts/.tsx` (~4.4k dòng) · `electron/` 415 file `.js` (~94k dòng, gồm test) · 189 file test Jest · **61 connector** trong `REGISTRY` · 71 service · **110** `ipcMain.handle`.
+**Nhánh code hiện tại:** `nguon/domain-maintenance` — **đây là bản Flutter**, code ở `lib/` **ngay tại root**.
+**Flutter:** `/Users/macbook/WorkPlace/Flutter/flutter/bin/flutter`
+**Quy mô (đo 2026-08-25):** 35 file `.dart` trong `lib/` (~4.8k dòng) · 2 file test (6 test) · registry 62 nguồn nhưng **chỉ 2 nguồn có backend thật** (`mangadex`, `truyenqq`).
+
+## ⚠️ Đọc kỹ đoạn này trước, kẻo làm nhầm codebase
+
+Repo có **hai app khác nhau ở hai nhánh**:
+
+| Nhánh | Codebase | Trạng thái |
+|---|---|---|
+| `main` | **Electron 33 + React 19 + TS** (Manga Crawler 3.0.14, `electron/` + `src/`, 61 connector) | app gốc, không đụng trong phiên này |
+| `nguon/domain-maintenance` ← **đang ở đây** | **Flutter** (`lib/`, `pubspec.yaml`) | app đang viết lại, **đây là thứ phải tối ưu** |
+
+Hệ quả bắt buộc nhớ:
+- **`ARCHITECTURE.md` trên nhánh này vẫn là tài liệu của app Electron** — nó tả `electron/main.js`, `ipcMain.handle`, `BaseConnectorService`… **những thứ KHÔNG tồn tại ở nhánh này**. Dùng nó làm **spec của bản gốc để port**, tuyệt đối **không** dùng làm bản đồ code hiện tại.
+- **`docs/TONG-HOP.md` và `docs/research-feature-2026-08-24.md` là backlog thời Electron** (`pnpm typecheck`, `npx jest`, `main.js` 2716 dòng…). **Không dùng làm backlog Flutter.** Sổ trạng thái của track Flutter là **`docs/TONG-HOP-flutter.md`** — chưa có thì phiên đầu tạo ra.
+- Không có `pnpm`, không có `package.json`, không có Jest ở nhánh này. Mọi lệnh là `flutter` / `dart`.
 
 **Đọc trước khi làm bất cứ gì (bắt buộc):**
-- `AGENTS.md` / `CLAUDE.md` — luật GitNexus: **chạy `impact({target, direction:"upstream"})` trước khi sửa một symbol**, `detect_changes()` trước khi commit, cảnh báo nếu HIGH/CRITICAL.
-- `ARCHITECTURE.md` — 18 mục, đọc kỹ **§8 tầng connector** (hợp đồng connector, 3 lớp base, 14 bước `downloadChapter`), **§16 công thức thêm site**, **§18 rủi ro khi tiếp quản**.
-- `README.md` — cách chạy, cách đóng gói, danh sách **màn hình đã dựng** và **phần backend chưa nối UI**.
-- `src/styles/tokens.css` — token màu/độ mờ/bo góc là nguồn sự thật. **Không hardcode màu**, CSS Modules (`.module.css`), không inline style.
-
-**⚠️ Bẫy môi trường:** biến `ELECTRON_RUN_AS_NODE=1` có sẵn trong terminal VS Code/Claude Code khiến `electron .` chạy như Node và crash tại `app.whenReady()` mà **không log gì**. Muốn chạy app: `env -u ELECTRON_RUN_AS_NODE pnpm dev`.
+- `AGENTS.md` / `CLAUDE.md` — luật GitNexus: **chạy `impact({target, direction:"upstream"})` trước khi sửa một symbol**, `detect_changes()` trước khi commit, cảnh báo nếu HIGH/CRITICAL. *(Lưu ý: index GitNexus đang đánh theo cây Electron ở `main` — kết quả có thể lệch với code Flutter. Lệch thì nói ra, đừng tin mù.)*
+- `README.md` — tính năng bản Flutter (bảng tab trong đó **đã lạc hậu**: ghi 4 tab, `lib/main.dart` hiện có **8 tab**).
+- `lib/theme/tokens.dart` — `AppPalette` / `AppSurface` / `AppSpace` / `AppControl` là nguồn sự thật cho màu/spacing/bo góc. **Không hardcode màu, không hardcode số đo** đã có token.
+- `lib/services/manga_api.dart` (facade) + `lib/services/source/source_backend.dart` (hợp đồng 6 hàm) — hiểu tầng nguồn trước khi đụng UI.
 
 ## Định nghĩa HOÀN THÀNH (gate, phải đo, không được tự nhận)
 
-1. `pnpm typecheck` → **0 lỗi**. *(Đo 2026-08-24: sạch — gate này là **giữ**, không phải **đạt**; mọi lần chẻ file phải đo lại.)*
-2. `npx jest` → xanh. **Hiện đang ĐỎ: 38 suite / 114 test fail, 3487 pass** (đo 2026-08-24). Mỗi test đỏ phải được xếp đúng **một** nhãn, kèm output làm bằng chứng:
-   - **LỖI CODE** — sửa. Ví dụ đã xác định: 7 suite trong `electron/lib/__tests__/base/` chết ở dòng `require('./BaseConnectorService')` — file thật nằm ở `electron/lib/base/BaseConnectorService.js`, đường dẫn tương đối gãy sau khi tách test ra `__tests__/`. Đây là **fix đường dẫn, không phải viết lại test**. `cmangaxBasic.test.js` cũng fail 3 case **không** dính mạng.
-   - **CẦN MẠNG** — suite có chữ `(network)` / `Functional` / `Integration` gọi site thật (`comixCrypto`, `dtveBookFunctional`, `luottruyenFunctional`, `gocTruyenTranhFunctional`, `connectorErrorHandling.integration`…). Chạy tách, in output chứng minh fail vì mạng/domain chết, **không được lờ đi và không được tính là xanh**.
-   - **DOMAIN CHẾT** — site đã đổi tên miền → cập nhật `extraDomains` trong connector + `connectors/defaultTestUrls.js`, hoặc ghi rõ site đã sập.
-3. `pnpm build` chạy được (typecheck + vite build).
-4. **Không file nào trong `electron/lib/services/` > 900 dòng và `electron/main.js` phải nhỏ lại.** Hiện: `main.js` **2716**, `batcaveService.js` 1233, `dtveBookService.js` 1189, `minotruyenService.js` 1144, `mangaballService.js` 1125, `comixService.js` 1056, `diliberService.js` 980, `connectors/index.js` 968, `JsPluginManager.js` 840.
-   `main.js` chứa **110 IPC handler** trong một file — tách theo nhóm (core / offline library / ebook / plugin / auth) thành `electron/lib/ipc/<nhóm>.js`, mỗi module xuất một hàm `register(ipcMain, deps)`. **Tách là dời code, không viết lại logic.**
-5. **Không file nào trong `src/` > 200 dòng.** Hiện: `types/electron-api.ts` 313, `types/domain.ts` 275, `store/useQueueStore.ts` 207. (File `types/*` được miễn nếu chỉ là khai báo kiểu thuần — nói rõ khi miễn.)
-6. Backlog dưới đây đóng hết, mỗi mục một commit riêng **hoặc** một dòng lý do bỏ trong `docs/TONG-HOP.md` (chưa có file này → tạo ở phiên đầu, đây là sổ trạng thái để phiên sau không làm lại):
-   - **T1** sửa 7 suite `__tests__/base/` gãy `require` (xem gate 2) — **rẻ nhất, làm trước**.
-   - **T2** phân loại + ghi bảng toàn bộ 38 suite đỏ theo 3 nhãn ở gate 2.
-   - **M1** chẻ `electron/main.js` (2716 dòng) theo nhóm IPC.
-   - **M2** hàng đợi tải chạy **tuần tự** vì cờ abort và kênh progress trong `main.js` đều là **global** (`ARCHITECTURE.md` §8.4, `README.md`). Muốn tải song song nhiều chương thì phải cho abort/progress mang `requestId` — **việc L, có rủi ro, khảo sát trước khi sửa**.
-   - **U1** rà mọi thao tác dài trong `src/screens/` (tải, quét trùng, đóng gói, load online) — **không được im lặng**: phải có trạng thái đang chạy, có thông báo lỗi đọc được, có nút huỷ nếu backend hỗ trợ. Liệt kê chỗ nào thiếu trước khi sửa.
-   - **U2** accessibility: nút chỉ có icon phải có `aria-label`, vùng bấm đọc truyện phải bấm được bằng bàn phím, không dùng `div onClick` thay `button`.
-   - **U3** màu/spacing hardcode trong `.module.css` → thay bằng biến trong `src/styles/tokens.css`. Grep hex màu trong `src/**/*.module.css` để lấy danh sách.
-   - **D1** doc lệch số, sửa cho khớp thực tế: `ARCHITECTURE.md` ghi "106 IPC / 191 test" (thực tế **110** / **189**), `electron/lib/README.md` ghi "49 test / 27 site" (thực tế **189** / **61**), bảng "Màn hình đã dựng" trong `README.md` **thiếu màn Đọc online** (`src/screens/read/`) mới thêm; `ARCHITECTURE.md` §8.1 + §18 còn nhắc `connectors/disabled/weebdex` nhưng **thư mục đó đã bị xoá**.
+1. `flutter analyze` → **No issues found**. *(Đo 2026-08-25: sạch, 1.2s — gate này là **giữ**, không phải **đạt**; mọi lần chẻ file phải đo lại.)*
+2. `flutter test` → xanh. *(Đo 2026-08-25: 6/6 pass.)* Riêng **`test/truyenqq_live_test.dart` gọi mạng thật** — chạy tách, nếu fail phải chỉ ra fail vì mạng/đổi domain (in output), **không được lờ, không được xoá**.
+3. `dart format .` không còn diff. **⚠️ Hiện ĐANG BẨN: 29/38 file lệch format** (đo 2026-08-25) — đây là mục **F1**, rẻ nhất, làm phiên đầu và commit riêng để diff các phiên sau đọc được.
+4. **Không file nào trong `lib/` > 400 dòng.** Hiện vượt: `lib/services/source/manga_source.dart` **444**, `lib/pages/detail_page.dart` **404**. Sát ngưỡng, phải theo dõi: `home_page.dart` 380, `reader_page.dart` 301, `download_manager.dart` 282. Chẻ thành widget con đặt trong thư mục con cùng tên (`lib/pages/detail/`, `lib/pages/home/`…) — **tách là dời code, không viết lại logic**.
+5. Backlog dưới đây đóng hết, mỗi mục một commit riêng **hoặc** một dòng lý do bỏ trong `docs/TONG-HOP-flutter.md`:
+   - **F1** `dart format .` — 29 file lệch (gate 3).
+   - **A1** **`Semantics` = 0 trong toàn bộ `lib/`** (đã grep). Reader (`reader_page.dart`) và các nút chỉ-có-icon là chỗ đau nhất: vùng bấm chuyển trang/chương phải có nhãn đọc được, nút icon phải có `tooltip`/`Semantics(label:)`.
+   - **U1** phân trang chỉ tồn tại ở `home_page.dart` (`_hasMore` / `_loadingMore` / `_error` / `ScrollController` + `LoadMoreFooter`). Các màn danh sách khác (`catalog_page`, `library_page`, `downloads_page`) **không có gì**. Xác định màn nào *thật sự* cần phân trang (`catalog` đọc asset offline 1.4MB, `library` đọc local — có thể **không cần**) rồi mới quyết: hoặc trích controller dùng chung, hoặc ghi rõ "không cần" vào sổ. **Đừng trích abstraction cho 1 chỗ dùng.**
+   - **U2** `MangaApi` **không có cache** — rời chi tiết truyện rồi quay lại là gọi mạng lại từ đầu. Thêm TTL-cache theo `sourceId` (mẫu tốt: `_Entry<T>{value, expires}` + **prune entry hết hạn**, đừng để map phình theo phiên). Đo trước/sau bằng số request, đừng nói suông.
+   - **D1** tải chương **hoàn toàn tuần tự**: `_processLoop` chạy 1 task một lúc, và trong `_downloadTask` các trang tải bằng `for` tuần tự (`download_manager.dart:173` `_processLoop`, `:200` vòng `for` trang). Bản Electron gốc tải **1–5 luồng/chương**. Thêm giới hạn luồng cấu hình được cho các **trang trong một chương** (không phải nhiều chương song song — dễ vỡ thứ tự và bị site chặn). Có cờ huỷ chưa? Khảo sát trước, báo rồi mới sửa.
+   - **D2** `manga_source.dart` 444 dòng nhưng **60/62 nguồn chỉ là metadata-placeholder** (`hasBackend: false`, xem `TODO(BE)` ở dòng 34). Tách bảng dữ liệu ra `lib/services/source/source_catalog.dart`, giữ `MangaSource` + `SourceRegistry` + `SourceStore` mỏng lại. Đây là cách rẻ nhất để về dưới 400 dòng mà không đụng logic.
+   - **X1** doc lệch: bảng tab trong `README.md` ghi 4 tab (Truyện mới / Danh mục / Tủ truyện / Tải xuống), `lib/main.dart` thực tế **8 tab** (Tải truyện · Mới cập nhật · Đọc online · Thư viện · Đóng gói · Ảnh trùng · Plugin · Cài đặt). Sửa README cho khớp và ghi rõ tab nào còn là vỏ.
 
 ## Cách làm mỗi phiên
 
-- Mỗi phiên chọn **1–2 mục**, không ôm cả backlog. Thứ tự: **test đỏ (T1, T2)** → **doc sai (D1)** → **UX im lặng (U1)** → **accessibility (U2, U3)** → **refactor (M1, M2)**.
+- Mỗi phiên chọn **1–2 mục**, không ôm cả backlog. Thứ tự: **F1 (format)** → **X1 (doc sai)** → **A1 (accessibility)** → **U2/D1 (mượt + đúng)** → **U1/D2 (refactor)**.
 - Trước khi sửa một hàm/lớp: `impact` upstream, báo blast radius trong câu trả lời.
-- Sau mỗi mục: `pnpm typecheck` + `npx jest <file liên quan>`, rồi commit trên nhánh `opt/<slug>` (branch từ `main`). **KHÔNG push, KHÔNG merge vào `main`** — chờ tao bảo.
-- Cập nhật trạng thái mục đó trong `docs/TONG-HOP.md` (✅/⏳ + số dòng thật + số test thật).
+- Sau mỗi mục: `flutter analyze` + `flutter test` + `dart format .`, rồi commit trên nhánh `opt/<slug>` (branch từ `nguon/domain-maintenance`, **không phải từ `main`** — `main` là app Electron). **KHÔNG push, KHÔNG merge** — chờ tao bảo.
+- Cập nhật trạng thái mục đó trong `docs/TONG-HOP-flutter.md` (✅/⏳ + số dòng thật), để phiên sau không làm lại.
 
 ## Cấm
 
-- **Cấm đụng logic parse/tải của connector khi đang làm việc UI.** 61 site có test riêng và `responseContract.test.js` ràng buộc hình dạng response — nếu buộc phải đụng, nói trước.
-- Cấm thêm dependency mới (Redux/RTK/React Query/component library…) — app dùng **Zustand + CSS Modules** và **thế là đủ ở quy mô này**.
-- Cấm gọi IPC bằng `window.electronAPI` rải rác trong component — mọi lời gọi đi qua `src/api/client.ts` (`getApi` / `isOk` / `errorOf` / `safeCall`).
-- Cấm tuyên bố "nhanh hơn / mượt hơn X%" nếu chưa đo. Chưa đo thì viết thẳng "chưa đo, kỳ vọng…".
-- **Cấm xoá test hoặc thêm `.skip` để cho xanh.** Test đỏ = phân loại theo gate 2, sửa hoặc chứng minh là mạng.
-- Cấm chạy `pnpm dist` / `pnpm dist:mac` để "kiểm tra" — đóng gói mất vài phút và không phải gate.
+- **Cấm đụng `electron/` hay `src/`** — hai thư mục đó không có ở nhánh này; thấy mình đang sửa `.ts/.tsx/.js` là **đã checkout nhầm nhánh**, dừng lại và báo.
+- Cấm đổi logic parse/tải của `mangadex_source.dart` / `truyenqq_source.dart` khi đang làm việc UI. `test/truyenqq_live_test.dart` canh nguồn — nếu buộc phải đụng, nói trước.
+- Cấm đổi `id` của nguồn trong registry — người dùng lưu lựa chọn theo `id` (`SourceStore`, key `active_source`).
+- Cấm thêm dependency mới (Bloc/Riverpod/GetX/go_router…) — app dùng `setState` + `ValueNotifier` + `ChangeNotifier` và **thế là đủ ở quy mô 4.8k dòng này**.
+- Cấm tuyên bố "mượt hơn / nhanh hơn X%" nếu chưa đo. Chưa đo thì viết thẳng "chưa đo, kỳ vọng…".
+- Cấm xoá test hoặc `skip` để cho xanh. Test đỏ = sửa code, hoặc chứng minh bằng output là do mạng.
 - Cấm sửa code chỉ vì "cho đẹp" mà không nằm trong gate ở trên.
 
 ## Báo cáo cuối mỗi phiên (bằng tiếng Việt, ngắn)
 
-| Mục | file:line | Đã làm gì | Bằng chứng (typecheck/jest/số dòng) |
-|-----|-----------|-----------|--------------------------------------|
+| Mục | file:line | Đã làm gì | Bằng chứng (analyze/test/format/số đo) |
+|-----|-----------|-----------|-----------------------------------------|
 
-Kết thúc bằng: còn lại bao nhiêu mục trong gate, số suite đỏ còn lại, và mục kế tiếp nên làm là gì.
+Kết thúc bằng: còn lại bao nhiêu mục trong gate, và mục kế tiếp nên làm là gì.

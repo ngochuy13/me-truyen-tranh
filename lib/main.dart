@@ -12,6 +12,7 @@ import 'services/download/download_manager.dart';
 import 'services/manga_api.dart';
 import 'services/storage/history_store.dart';
 import 'services/storage/library_store.dart';
+import 'services/source/manga_source.dart';
 import 'services/theme_store.dart';
 import 'theme/app_theme.dart';
 
@@ -63,6 +64,8 @@ class _RootState extends State<_Root> {
       HistoryStore.instance.load(),
       DownloadManager.instance.init(),
     ]);
+    final saved = await SourceStore.read();
+    _api.restoreSource(saved);
     if (!mounted) return;
     setState(() => _ready = true);
   }
@@ -130,7 +133,7 @@ class _RootShellState extends State<_RootShell> {
           icon: Icons.extension_outlined,
           active: Icons.extension,
           label: 'Plugin',
-          builder: (_) => const PluginsPage(),
+          builder: (_) => PluginsPage(api: widget.api),
         ),
         (
           icon: Icons.settings_outlined,

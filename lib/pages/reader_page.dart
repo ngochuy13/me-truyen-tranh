@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
+
+import '../services/source/image_headers.dart';
 import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
@@ -163,9 +165,11 @@ class _ReaderPageState extends State<ReaderPage> {
         errorBuilder: (_, _, _) => error,
       );
     }
+    final ref = ImageHeaders.instance.referer.value;
     return CachedNetworkImage(
       imageUrl: path,
       fit: BoxFit.contain,
+      httpHeaders: ref == null ? null : {'Referer': ref},
       placeholder: (_, _) => loading,
       errorWidget: (_, _, _) => error,
     );

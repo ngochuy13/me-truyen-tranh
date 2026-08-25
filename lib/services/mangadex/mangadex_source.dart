@@ -5,9 +5,10 @@ import 'package:http/http.dart' as http;
 import '../../models/api_types.dart';
 import '../../models/chapter.dart';
 import '../../models/manga.dart';
+import '../source/source_backend.dart';
 
 /// Nguồn MangaDex — API REST công khai, không cần auth để đọc.
-class MangadexBackend {
+class MangadexBackend implements SourceBackend {
   MangadexBackend({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
@@ -52,6 +53,7 @@ class MangadexBackend {
 
   // ------------------------------------------------------------------ Truyện
 
+  @override
   Future<List<Manga>> fetchManga(MangaFilter filter,
       {int page = 1, int limit = pageSize}) async {
     final q = <(String, String)>[
@@ -65,6 +67,7 @@ class MangadexBackend {
     return _toMangaList(body);
   }
 
+  @override
   Future<List<Manga>> searchManga(String keyword,
       {int page = 1, int limit = pageSize}) async {
     final q = <(String, String)>[
@@ -76,6 +79,7 @@ class MangadexBackend {
     return _toMangaList(body);
   }
 
+  @override
   Future<Manga> fetchMangaDetail(String id) async {
     final body = await _getJson('/manga/$id', query: [
       ('includes[]', 'cover_art'),
@@ -86,6 +90,7 @@ class MangadexBackend {
   }
 
   /// Thống kê (follows, đánh giá) theo id truyện.
+  @override
   Future<(int, double)> fetchStats(String mangaId) async {
     try {
       final body = await _getJson('/statistics/manga/$mangaId');
@@ -103,6 +108,7 @@ class MangadexBackend {
 
   // ---------------------------------------------------------------- Chương
 
+  @override
   Future<List<Chapter>> fetchChapters(String mangaId) async {
     final q = <(String, String)>[
       ('limit', '500'),
@@ -115,6 +121,7 @@ class MangadexBackend {
     return _toChapterList(body);
   }
 
+  @override
   Future<List<String>> fetchChapterPages(String chapterId) async {
     final body = await _getJson('/at-home/server/$chapterId');
     final baseUrl = body['baseUrl'] as String;

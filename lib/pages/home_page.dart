@@ -3,8 +3,11 @@ import 'package:flutter/material.dart';
 import '../models/api_types.dart';
 import '../models/manga.dart';
 import '../services/manga_api.dart';
+import '../services/source/manga_source.dart';
 import '../theme/tokens.dart';
+import '../utils/responsive.dart';
 import '../widgets/load_more_footer.dart';
+import '../widgets/manga_card.dart';
 import '../widgets/manga_tile.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
@@ -162,9 +165,45 @@ class _HomePageState extends State<HomePage> {
         runSpacing: AppSpace.tight,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
+          _sourceMenu(context),
           _sortMenu(context),
           _statusMenu(context),
           _langMenu(context),
+        ],
+      ),
+    );
+  }
+
+  Widget _sourceMenu(BuildContext context) {
+    return ValueListenableBuilder<MangaSource>(
+      valueListenable: widget.api.sourceListenable,
+      builder: (context, current, _) => _FilterMenu(
+        icon: Icons.public,
+        label: current.label,
+        onSelected: (v) async {
+          final s = v as MangaSource;
+          if (s != current) {
+            await widget.api.switchSource(s);
+            _reload();
+          }
+        },
+        items: [
+          for (final s in widget.api.sources)
+            PopupMenuItem(
+              value: s,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _menuRow(label: s.label, selected: current == s),
+                  Text(s.host,
+                      style: TextStyle(
+                          fontSize: 11,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant)),
+                ],
+              ),
+            ),
         ],
       ),
     );
@@ -232,26 +271,58 @@ class _HomePageState extends State<HomePage> {
             : 'Thử đổi bộ lọc hoặc ngôn ngữ.',
       );
     }
-    return ListView.separated(
+    final columns = Breakpoints.storyColumns(MediaQuery.sizeOf(context).width);
+    return CustomScrollView(
       controller: _scroll,
-      itemCount: _manga.length + 1,
-      separatorBuilder: (_, _) => const Divider(height: 1, indent: AppSpace.page),
-      itemBuilder: (context, i) {
-        if (i == _manga.length) {
-          return _hasMore
-              ? const LoadMoreFooter(loading: true)
-              : const LoadMoreFooter();
-        }
-        final m = _manga[i];
-        return MangaTile(
-          manga: m,
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => DetailPage(api: widget.api, mangaId: m.id),
+      slivers: [
+        if (columns <= 1)
+          SliverList.separated(
+            itemCount: _manga.length,
+            separatorBuilder: (_, _) =>
+                const Divider(height: 1, indent: AppSpace.page),
+            itemBuilder: (context, i) => _tile(i),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.all(AppSpace.loose),
+            sliver: SliverGrid(
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                childAspectRatio: 0.52,
+                mainAxisSpacing: AppSpace.loose,
+                crossAxisSpacing: AppSpace.loose,
+              ),
+              delegate: SliverChildBuilderDelegate(
+                (context, i) => _cell(i),
+                childCount: _manga.length,
+              ),
             ),
           ),
-        );
-      },
+        SliverToBoxAdapter(child: _footer()),
+      ],
+    );
+  }
+
+  Widget _cell(int i) {
+    final m = _manga[i];
+    return MangaPosterCard(manga: m, onTap: () => _openDetail(m));
+  }
+
+  Widget _tile(int i) {
+    final m = _manga[i];
+    return MangaTile(manga: m, onTap: () => _openDetail(m));
+  }
+
+  Widget _footer() {
+    if (_hasMore) return const LoadMoreFooter(loading: true);
+    return const LoadMoreFooter();
+  }
+
+  void _openDetail(Manga m) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DetailPage(api: widget.api, mangaId: m.id),
+      ),
     );
   }
 }

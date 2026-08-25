@@ -43,16 +43,15 @@
 
 **Bug — làm trước, đây là thứ người dùng đang chịu**
 
-- **B1 ✅ ĐÃ ĐÓNG (`3510b2a`)** — tải xuống giờ gửi `Referer` qua `downloadImageHeaders()` (`download_manager.dart:252`). *Giữ lại để đừng ai phát hiện lại.* ~~Tải truyện về máy không gửi `Referer` → 403.~~ `DownloadManager._downloadToFile` gọi `_client.get(Uri.parse(url))` **không header nào** (`download_manager.dart:248-254`), trong khi `TruyenQQBackend` khai rõ `referer` là **bắt buộc vì CDN chặn hotlink** (`truyenqq_source.dart:23-24`). Reader và bìa thì đúng (cùng đọc `ImageHeaders`) — **chỉ đường tải xuống bị bỏ quên**.
-  *Bước 1: xác nhận bằng đúng 2 request (một có Referer, một không) trên 1 URL ảnh TruyenQQ thật, in status code.* Đúng như dự đoán thì cho `DownloadManager` đọc `ImageHeaders.instance.referer` (hoặc nhận header từ `MangaApi`). Sai thì ghi lại là không phải bug và đóng mục.
+- **B1 ✅ ĐÃ ĐÓNG** (`3510b2a`) — tải xuống giờ gửi `Referer` qua `downloadImageHeaders()` (`download_manager.dart:252`), khớp với `referer` mà `TruyenQQBackend` khai là bắt buộc. *Giữ dòng này để đừng ai "phát hiện" lại.*
 - **B2 🔴 Tiến độ tải nhảy lùi — hồi quy do D1.** Pool song song 4 luồng đúng, nhưng callback vẫn đặt `task.progress = i + 1` theo **chỉ số trang**, mà pool hoàn thành **không theo thứ tự**: xong trang 7 → progress 8, rồi xong trang 2 → progress 3. Đếm **số trang đã xong** (`task.progress++`), đừng gán theo index.
-- **B3 ✅ ĐÃ ĐÓNG** — `duplicates_page` giờ đọc `items` **bên trong** `builder` (có comment cảnh báo tại chỗ). *Giữ lại để đừng ai phát hiện lại.* ~~Không cập nhật khi tủ truyện đổi.~~ `items` / `groups` / `dupGroups` được tính ở `build()` **dòng 24-33**, tức **ngoài** `ListenableBuilder` (bắt đầu dòng 36). Store `notifyListeners()` thì builder chạy lại nhưng vẫn đóng gói dữ liệu cũ → `ListenableBuilder` ở đây **vô tác dụng**. Đưa phần tính vào trong `builder`, và tính một lần thôi (đang chạy mỗi build).
+- **B3 ✅ ĐÃ ĐÓNG** — `duplicates_page` giờ đọc `items` **bên trong** `builder`, có comment cảnh báo ngay tại chỗ. *Giữ dòng này để đừng ai "phát hiện" lại.*
 - **B4 Không huỷ được download đang chạy.** `remove()` xoá task khỏi `_tasks`/`_pending` (`download_manager.dart:256`) nhưng **worker vẫn tải tiếp** — không có cờ abort. Thêm cờ huỷ theo `task.key`, worker kiểm tra giữa các trang.
 
 **Độ bền**
 
 - **T1 Test gọi mạng thật đang nằm trong suite mặc định.** `test/truyenqq_live_test.dart` chạy mỗi lần `flutter test`; mất mạng hoặc TruyenQQ đổi domain là **cả suite đỏ** và không phân biệt được lỗi code với lỗi mạng. Thêm `@Tags(['live'])` ở đầu file + `dart_test.yaml` khai tag đó, để `flutter test` bỏ qua mặc định và `flutter test --tags live` mới chạy. **Gate 2 sau đó nghĩa là: suite offline xanh, live chạy tách và báo riêng.**
-- **T2 Không có test nào cho phần dễ vỡ nhất.** `DownloadManager` (307 dòng, **vừa thêm pool song song ở D1**), `HistoryStore`, `LibraryStore` — 0 test. Ít nhất: pool tải đủ N trang không sót/không trùng, progress đơn điệu tăng (canh B2), resume bỏ qua file đã có, huỷ thì dừng thật (canh B4). Dùng `http` client giả, **không gọi mạng**.
+- **T2 Thiếu test ở phần dễ vỡ nhất.** `download_manager_test.dart` đã có (**2 test** — mỏng so với 307 dòng và pool song song vừa thêm ở D1); `HistoryStore` và `LibraryStore` vẫn **0 test**. Ít nhất: pool tải đủ N trang không sót/không trùng, progress đơn điệu tăng (canh B2), resume bỏ qua file đã có, huỷ thì dừng thật (canh B4). Dùng `http` client giả, **không gọi mạng**.
 - **R1 Tải ảnh không retry.** `_downloadToFile` lỗi một phát là hỏng cả chương; bản Electron retry **3 lần/trang** (`ARCHITECTURE.md` §8.4). Thêm retry có backoff. Đồng thời `res.bodyBytes` giữ nguyên ảnh trong RAM — với pool 4 luồng là 4 ảnh cùng lúc; cân nhắc stream xuống file.
 
 **Kích thước & doc**
@@ -91,7 +90,7 @@ Mức chấp nhận là **leader/senior**, không phải "chạy được". Trư
 **Cổng bắt buộc trước khi nói xong**
 - `flutter analyze` → 0 issue, `flutter test` → xanh, `dart format .` → không diff. Cả ba, mỗi lần, **dán output**. Nói xong mà chưa chạy = báo cáo sai.
 - Đụng hiệu năng thì kèm số theo gate 5.
-- **Cấm curl/gọi site thật để "kiểm chứng" trong phiên GOAL** — đọc code hoặc hỏi tao. *Ngoại lệ duy nhất: đúng 2 request của bước 1 mục B1.*
+- **Cấm curl/gọi site thật để "kiểm chứng" trong phiên GOAL** — đọc code hoặc hỏi tao.
 
 ## Cách làm mỗi phiên
 

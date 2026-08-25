@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:meta/meta.dart' show visibleForTesting;
 
 import '../../models/chapter.dart';
 import '../../models/manga.dart';
@@ -189,11 +190,6 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  /// Số ảnh tải song song trong một chương. Giới hạn cứng để không làm nghẽn
-  /// I/O/đường truyền khi một chương có vài chục trang. Không tăng luồng lên
-  /// nhiều chương cùng lúc — chỉ song song hoá *trong* chương đang tải.
-  static const int _downloadConcurrency = 4;
-
   Future<void> _downloadTask(DownloadTask task) async {
     final pages = _pending[task.key] ?? const [];
     task.status = DownloadStatus.downloading;
@@ -201,7 +197,7 @@ class DownloadManager extends ChangeNotifier {
     notifyListeners();
     try {
       final dir = await _chapterDir(task.mangaId, task.chapterId, create: true);
-      await _downloadPages(
+      await downloadPages(
         pages,
         dir.path,
         onPage: (done) {
@@ -210,6 +206,7 @@ class DownloadManager extends ChangeNotifier {
           notifyListeners();
         },
         shouldCancel: () => _cancelled.contains(task.key),
+        download: _downloadToFile,
       );
       if (_cancelled.contains(task.key)) return;
       task.status = DownloadStatus.done;
@@ -228,40 +225,6 @@ class DownloadManager extends ChangeNotifier {
       _pending.remove(task.key);
       notifyListeners();
     }
-  }
-
-  /// Tải song song tối đa [_downloadConcurrency] ảnh cùng lúc vào [dirPath],
-  /// gọi [onPage] với **số trang đã xong** sau mỗi trang.
-  ///
-  /// Báo theo chỉ số trang thì sai: 4 worker chạy lệch nhau nên trang 5 xong
-  /// trước trang 2 và thanh tiến độ nhảy tới rồi giật lùi. [shouldCancel] được
-  /// kiểm tra giữa các trang — khi user xoá task (B4) thì worker dừng thật
-  /// thay vì tải nốt phần còn lại.
-  Future<void> _downloadPages(
-    List<String> urls,
-    String dirPath, {
-    required void Function(int done) onPage,
-    required bool Function() shouldCancel,
-  }) async {
-    var next = 0;
-    var done = 0;
-    Future<void> worker() async {
-      while (true) {
-        if (shouldCancel()) return;
-        final i = next++;
-        if (i >= urls.length) return;
-        final file = File('$dirPath/$i.jpg');
-        if (!await file.exists()) {
-          await _downloadToFile(urls[i], file);
-        }
-        if (shouldCancel()) return;
-        onPage(++done);
-      }
-    }
-
-    await Future.wait([
-      for (var w = 0; w < _downloadConcurrency; w++) worker(),
-    ]);
   }
 
   Future<void> _downloadToFile(String url, File file) async {
@@ -329,6 +292,46 @@ class DownloadManager extends ChangeNotifier {
     _client.close();
     super.dispose();
   }
+}
+
+/// Tải song song tối đa [downloadConcurrency] ảnh cùng lúc vào [dirPath],
+/// gọi [onPage] với **số trang đã xong** sau mỗi trang.
+///
+/// Báo theo chỉ số trang thì sai: 4 worker chạy lệch nhau nên trang 5 xong
+/// trước trang 2 và thanh tiến độ nhảy tới rồi giật lùi. [shouldCancel] được
+/// kiểm tra giữa các trang — khi user xoá task (B4) thì worker dừng thật
+/// thay vì tải nốt phần còn lại. [download] tách ra để test được pool mà
+/// không cần mạng thật (giống cách `downloadImageHeaders` được test).
+@visibleForTesting
+int downloadConcurrency = 4;
+
+@visibleForTesting
+Future<void> downloadPages(
+  List<String> urls,
+  String dirPath, {
+  required void Function(int done) onPage,
+  required bool Function() shouldCancel,
+  required Future<void> Function(String url, File file) download,
+}) async {
+  var next = 0;
+  var done = 0;
+  Future<void> worker() async {
+    while (true) {
+      if (shouldCancel()) return;
+      final i = next++;
+      if (i >= urls.length) return;
+      final file = File('$dirPath/$i.jpg');
+      if (!await file.exists()) {
+        await download(urls[i], file);
+      }
+      if (shouldCancel()) return;
+      onPage(++done);
+    }
+  }
+
+  await Future.wait([
+    for (var w = 0; w < downloadConcurrency; w++) worker(),
+  ]);
 }
 
 /// Header tải ảnh cho download — một số CDN chặn hotlink nên bắt buộc gửi

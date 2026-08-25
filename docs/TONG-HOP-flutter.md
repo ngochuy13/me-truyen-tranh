@@ -22,10 +22,10 @@
 | **P2** | `detail_page` chapter list dùng `..._map` build toàn bộ tile (không lazy). | ✅ 2026-08-25 | `ListView` → `CustomScrollView` + `SliverList.builder` (tile built on-demand). Branch `opt/p2-chapter-lazy`. analyze 0, test 6/6, build OK. |
 | **P3** | `manga_cover` decode ảnh full-size (1000px+) vào RAM từng ô lưới. | ✅ 2026-08-25 | Thêm `memCacheWidth` = cỡ hiển thị × devicePixelRatio. Không đụng reader (decode riêng, cần nguyên cỡ). Branch `opt/p3-cover-decode`. analyze 0, test 6/6. |
 | **A1** | `Semantics` = 0; reader + nút icon thiếu nhãn đọc được / tooltip. | ✅ 2026-08-25 | `Semantics` toggle controls trong reader + tooltip 5 nút only-icon (menu, clear search, reader back/prev/next). Branch `opt/a1-semantics`. analyze 0 (toàn repo), test 6/6, build OK. |
-| **U1** | Phân trang chỉ ở home_page; catalog/library/downloads chưa có. | ⏳ | xác định màn nào thật sự cần trước khi trích abstraction. |
+| **U1** | Phân trang chỉ ở home_page; catalog/library/downloads chưa có. | ✅ 2026-08-25 | Khảo sát: catalog dùng asset offline, library/downloads list cục bộ nhỏ — **không màn nào gọi mạng ngoài home_page**; không có gì để làm (đóng, không code). |
 | **U2** | `MangaApi` không cache; rời chi tiết rồi quay lại là gọi mạng lại. | ✅ 2026-08-25 | Thêm `TtlCache` (detail 60s/chapters 60s/stats 120s) key theo sourceId, clear khi đổi nguồn + 4 unit test. Branch `opt/u2-cache`. analyze 0, test 10/10. |
 | **D1** | Tải chương tuần tự (`_processLoop` + `for` trang). | ✅ 2026-08-25 | Thêm concurrency pool (4 trang song song trong chương, không nhiều chương cùng lúc). Branch `opt/d1-parallel-download`. analyze 0, test 10/10. |
-| **D2** | `manga_source.dart` 444 dòng nhưng 60/62 nguồn là placeholder. | ⏳ | tách bảng metadata ra `source_catalog.dart` để về < 400. |
+| **D2** | `manga_source.dart` 444 dòng nhưng 60/62 nguồn là placeholder. | ✅ 2026-08-25 | Tách metadata ra `source_catalog.dart` (`sourceCatalog` const + `MangaSource`), `manga_source.dart` re-export — còn **49 dòng** (từ 444). Branch `opt/d2-source-catalog`. analyze 0, test 10/10, build OK. |
 
 ## Tab hiện tại (X1 reference)
 8 tab trong `lib/main.dart`: **Tải truyện · Mới cập nhật · Đọc online · Thư viện · Đóng gói · Ảnh trùng · Plugin · Cài đặt**.

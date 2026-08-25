@@ -2,12 +2,26 @@
 
 App đọc truyện tranh viết lại bằng **Flutter**, mô phỏng kiến trúc của
 `me-truyen-chu` và lấy lại tính năng cốt lõi của app Electron cũ (download &
-đọc offline, thư viện, lịch sử). Nguồn dữ liệu demo: **MangaDex** (REST công
-khai, có bản tiếng Việt).
+đọc offline, thư viện, lịch sử). Nguồn dữ liệu hiện có: **MangaDex** (REST công
+khai, có bản tiếng Việt) và **TruyenQQ** (scraper HTML).
 
 ## Tính năng
+
+App gồm **8 tab** (khai trong `lib/main.dart`):
+
+| Tab | Có dữ liệu/backend thật? |
+|-----|--------------------------|
+| Tải truyện | ✅ hàng đợi + tiến độ |
+| Mới cập nhật | ✅ backend nguồn (MangaDex/TruyenQQ) |
+| Đọc online | ✅ full list offline (asset) |
+| Thư viện | ✅ theo dõi + lịch sử |
+| Đóng gói | 🟡 vỏ (chưa nối logic đóng gói) |
+| Ảnh trùng | 🟡 vỏ (chưa nối logic quét trùng) |
+| Plugin | ✅ quản lý nguồn |
+| Cài đặt | ✅ theme, nguồn, dữ liệu |
+
 - **Truyện mới**: danh sách truyện + tìm kiếm + bộ lọc (sắp xếp, trạng thái,
-  ngôn ngữ vi/en) + cuộn vô hạn.
+  ngôn ngữ vi/en) + cuộn vô hạn + đổi nguồn (MangaDex / TruyenQQ).
 - **Chi tiết truyện**: bìa lớn, tác giả, thể loại, thống kê (lượt theo dõi, điểm),
   mô tả xem thêm, danh sách chương.
 - **Danh mục**: full list **4.100 truyện (bản Việt)** từ MangaDex đóng gói sẵn
@@ -34,7 +48,7 @@ flutter build web        # hoặc build khác nền tảng
 ## Cấu trúc
 ```
 lib/
-  main.dart              shell đa tab (Truyện mới / Danh mục / Tủ truyện / Tải xuống)
+  main.dart              shell đa tab (8 tab, xem bảng dưới)
   services/offline_catalog.dart   nạp full list từ asset
   models/                manga, chapter, filter
   services/

@@ -13,30 +13,58 @@ import 'truyenqq/truyenqq_source.dart';
 /// Facade nguồn truyện: giữ nguồn đang chọn + ngôn ngữ, chuyển tiếp mọi lời
 /// gọi tới backend tương ứng. UI chỉ nói chuyện với lớp này.
 class MangaApi {
+  /// [backends] chỉ dành cho test và **thay hẳn** bảng đăng ký mặc định:
+  /// nguồn không có trong map sẽ ném `StateError` chứ không lặng lẽ chạy nguồn
+  /// khác. Map tiêm vào vì thế bắt buộc phải có nguồn fallback — nguồn được
+  /// chọn ngay khi dựng.
   MangaApi({Map<String, SourceBackend>? backends})
-    : _backends = backends ?? defaultBackends() {
+    : assert(
+        backends == null || backends.containsKey(SourceRegistry.fallback.id),
+        'backends tiêm vào phải có nguồn fallback '
+        '"${SourceRegistry.fallback.id}" — nguồn đang chọn lúc khởi tạo.',
+      ),
+      _factories = backends == null
+          ? defaultBackends()
+          : backends.map((id, b) => MapEntry(id, () => b)),
+      _instances = {...?backends} {
     _applyImageReferer();
   }
 
-  /// Bảng đăng ký backend thật. Key **phải** là `id` của nguồn
-  /// `hasBackend: true` trong `sourceCatalog` — `source_registry_test.dart`
-  /// gác cho hai bên không trôi lệch khi thêm nguồn mới.
-  static Map<String, SourceBackend> defaultBackends() => {
-    'mangadex': MangadexBackend(),
-    'truyenqq': TruyenQQBackend(),
+  /// Bảng đăng ký backend thật — **factory, không phải instance**: mỗi backend
+  /// ôm một `http.Client` sống suốt đời app, dựng sẵn cả bảng là trả giá cho
+  /// những nguồn người dùng không bao giờ mở.
+  ///
+  /// Key **phải** là `id` của nguồn `hasBackend: true` trong `sourceCatalog` —
+  /// `source_registry_test.dart` gác cho hai bên không trôi lệch khi thêm nguồn.
+  static Map<String, SourceBackend Function()> defaultBackends() => {
+    'mangadex': () => MangadexBackend(),
+    'truyenqq': () => TruyenQQBackend(),
   };
 
-  /// Nguồn đã có backend thật trong Flutter — các nguồn còn lại trong registry
-  /// là metadata placeholder (đổi sang sẽ quay về MangaDex).
-  final Map<String, SourceBackend> _backends;
+  final Map<String, SourceBackend Function()> _factories;
 
-  /// Id các nguồn đang có backend — điểm đọc cho test đối chiếu registry.
-  Set<String> get backendIds => _backends.keys.toSet();
+  /// Backend đã dựng — mỗi nguồn đúng một lần. Instance tiêm từ test được coi
+  /// như đã dựng sẵn.
+  final Map<String, SourceBackend> _instances;
+
+  /// Id các nguồn có backend đăng ký — điểm đọc cho test đối chiếu registry.
+  @visibleForTesting
+  Set<String> get backendIds => _factories.keys.toSet();
+
+  /// Id các nguồn **đã thật sự dựng** backend — điểm đọc cho test gác tính
+  /// lười (đăng ký nhiều nguồn không được phép sinh ngần ấy `http.Client`).
+  @visibleForTesting
+  Set<String> get builtBackendIds => _instances.keys.toSet();
 
   /// Nguồn đang chọn — UI lắng nghe để dựng lại khi đổi nguồn.
   final ValueNotifier<MangaSource> _source = ValueNotifier(
     SourceRegistry.fallback,
   );
+
+  /// Ngôn ngữ nội dung hiện hành. Giữ ở đây vì backend dựng lười: nguồn được
+  /// mở sau khi người dùng đổi ngôn ngữ phải nhận đúng ngôn ngữ đó lúc dựng,
+  /// không quay về mặc định riêng của nó.
+  MangaLang _lang = MangaLang.vi;
 
   /// Cache chi tiết/chương/thống kê theo `sourceId:id` để không gọi mạng lại
   /// mỗi lần rời rồi quay lại màn chi tiết. Key gồm cả nguồn — tránh trộn dữ
@@ -84,20 +112,45 @@ class MangaApi {
   /// Key cache gắn nguồn hiện tại, tránh trộn khi đổi nguồn trong vòng TTL.
   String _cacheKey(String id) => '${_source.value.id}:$id';
 
-  /// Ngôn ngữ chương, chuyển tiếp tới mọi backend (nguồn một-ngôn-ngữ no-op).
-  /// Bộ lọc ở màn Home gọi vào đây — không gọi thì `fetchChapters` vẫn kéo
-  /// tiếng Việt và màn chi tiết báo "chưa có chương nào cho ngôn ngữ này".
+  /// Ngôn ngữ chương: chuyển tiếp tới **mọi** backend đã dựng (nguồn
+  /// một-ngôn-ngữ no-op) và nhớ lại cho backend dựng sau. Bộ lọc ở màn Home
+  /// gọi vào đây — không gọi thì `fetchChapters` vẫn kéo tiếng Việt và màn chi
+  /// tiết báo "chưa có chương nào cho ngôn ngữ này".
+  ///
+  /// Phải xoá cache khi ngôn ngữ đổi thật: [_cacheKey] chỉ gồm `sourceId:id`,
+  /// không có ngôn ngữ — không xoá thì đổi ngôn ngữ rồi mở lại truyện trong
+  /// vòng TTL vẫn ra danh sách chương của ngôn ngữ cũ.
   void setLang(MangaLang l) {
-    for (final b in _backends.values) {
+    if (l == _lang) return;
+    _lang = l;
+    for (final b in _instances.values) {
       b.setLang(l);
     }
+    _invalidateCaches();
   }
 
-  SourceBackend get _backend =>
-      _backends[_source.value.id] ?? _backends['mangadex']!;
+  /// Backend của nguồn đang chọn — dựng lười, cache lại, và đồng bộ ngôn ngữ
+  /// hiện hành ngay lúc dựng.
+  ///
+  /// Thiếu backend thì ném kèm **tên nguồn**: lùi ngầm về một nguồn khác sẽ để
+  /// UI hiện tên nguồn này trong khi dữ liệu về từ nguồn kia (sai nguồn im
+  /// lặng). `source_registry_test.dart` gác cho nhánh này không xảy ra thật.
+  SourceBackend get _backend {
+    final id = _source.value.id;
+    final built = _instances[id];
+    if (built != null) return built;
+    final make = _factories[id];
+    if (make == null) {
+      throw StateError('Chưa đăng ký backend cho nguồn "$id".');
+    }
+    final b = make()..setLang(_lang);
+    _instances[id] = b;
+    return b;
+  }
 
-  /// Referer ảnh nguồn đang chọn (MangaDex không cần → null).
-  String? get imageReferer => _backends[_source.value.id]?.referer;
+  /// Referer ảnh của nguồn đang chọn — nguồn nào CDN không chặn hotlink thì
+  /// backend trả `null` và app không gửi header.
+  String? get imageReferer => _backend.referer;
 
   void _applyImageReferer() =>
       ImageHeaders.instance.referer.value = imageReferer;

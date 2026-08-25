@@ -13,10 +13,10 @@ import 'truyenqq/truyenqq_source.dart';
 /// gọi tới backend tương ứng. UI chỉ nói chuyện với lớp này.
 class MangaApi {
   MangaApi({MangadexBackend? mangadex, TruyenQQBackend? truyenqq})
-      : _backends = {
-          'mangadex': mangadex ?? MangadexBackend(),
-          'truyenqq': truyenqq ?? TruyenQQBackend(),
-        } {
+    : _backends = {
+        'mangadex': mangadex ?? MangadexBackend(),
+        'truyenqq': truyenqq ?? TruyenQQBackend(),
+      } {
     _source.value = SourceRegistry.fallback;
     _applyImageReferer();
   }
@@ -26,8 +26,9 @@ class MangaApi {
   final Map<String, SourceBackend> _backends;
 
   /// Nguồn đang chọn — UI lắng nghe để dựng lại khi đổi nguồn.
-  final ValueNotifier<MangaSource> _source =
-      ValueNotifier(SourceRegistry.fallback);
+  final ValueNotifier<MangaSource> _source = ValueNotifier(
+    SourceRegistry.fallback,
+  );
 
   ValueListenable<MangaSource> get sourceListenable => _source;
   MangaSource get source => _source.value;

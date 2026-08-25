@@ -21,41 +21,53 @@ class MangadexBackend implements SourceBackend {
   MangaLang lang = MangaLang.vi;
 
   Map<String, String> _headers() => const {
-        'Accept': 'application/json',
-        'User-Agent': 'me-truyen-tranh/0.1 (dev; hackathon)',
-      };
+    'Accept': 'application/json',
+    'User-Agent': 'me-truyen-tranh/0.1 (dev; hackathon)',
+  };
 
   /// Build query string cho phép param lặp (vd `contentRating[]` x2).
-  static String _qs(List<(String, String)> pairs) =>
-      pairs.map((e) => '${Uri.encodeQueryComponent(e.$1)}'
-              '=${Uri.encodeQueryComponent(e.$2)}')
-          .join('&');
+  static String _qs(List<(String, String)> pairs) => pairs
+      .map(
+        (e) =>
+            '${Uri.encodeQueryComponent(e.$1)}'
+            '=${Uri.encodeQueryComponent(e.$2)}',
+      )
+      .join('&');
 
-  Future<Map<String, dynamic>> _getJson(String path,
-      {List<(String, String)>? query}) async {
+  Future<Map<String, dynamic>> _getJson(
+    String path, {
+    List<(String, String)>? query,
+  }) async {
     final qs = query == null || query.isEmpty ? '' : '?${_qs(query)}';
-    final res = await _client.get(Uri.parse('$apiBase$path$qs'),
-        headers: _headers());
+    final res = await _client.get(
+      Uri.parse('$apiBase$path$qs'),
+      headers: _headers(),
+    );
     if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw ApiException('Máy chủ trả về lỗi ${res.statusCode}.',
-          statusCode: res.statusCode);
+      throw ApiException(
+        'Máy chủ trả về lỗi ${res.statusCode}.',
+        statusCode: res.statusCode,
+      );
     }
     return jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
   }
 
   List<(String, String)> _basePaging(int page, {int limit = pageSize}) => [
-        ('limit', '$limit'),
-        ('offset', '${(page - 1) * limit}'),
-        ('contentRating[]', 'safe'),
-        ('contentRating[]', 'suggestive'),
-        ('includes[]', 'cover_art'),
-      ];
+    ('limit', '$limit'),
+    ('offset', '${(page - 1) * limit}'),
+    ('contentRating[]', 'safe'),
+    ('contentRating[]', 'suggestive'),
+    ('includes[]', 'cover_art'),
+  ];
 
   // ------------------------------------------------------------------ Truyện
 
   @override
-  Future<List<Manga>> fetchManga(MangaFilter filter,
-      {int page = 1, int limit = pageSize}) async {
+  Future<List<Manga>> fetchManga(
+    MangaFilter filter, {
+    int page = 1,
+    int limit = pageSize,
+  }) async {
     final q = <(String, String)>[
       ..._basePaging(page, limit: limit),
       ('order[${filter.sort.key}]', filter.sort.desc ? 'desc' : 'asc'),
@@ -68,8 +80,11 @@ class MangadexBackend implements SourceBackend {
   }
 
   @override
-  Future<List<Manga>> searchManga(String keyword,
-      {int page = 1, int limit = pageSize}) async {
+  Future<List<Manga>> searchManga(
+    String keyword, {
+    int page = 1,
+    int limit = pageSize,
+  }) async {
     final q = <(String, String)>[
       ..._basePaging(page, limit: limit),
       ('title', keyword),
@@ -81,11 +96,14 @@ class MangadexBackend implements SourceBackend {
 
   @override
   Future<Manga> fetchMangaDetail(String id) async {
-    final body = await _getJson('/manga/$id', query: [
-      ('includes[]', 'cover_art'),
-      ('includes[]', 'author'),
-      ('includes[]', 'artist'),
-    ]);
+    final body = await _getJson(
+      '/manga/$id',
+      query: [
+        ('includes[]', 'cover_art'),
+        ('includes[]', 'author'),
+        ('includes[]', 'artist'),
+      ],
+    );
     return _mapManga(body['data'] as Map<String, dynamic>);
   }
 
@@ -135,16 +153,12 @@ class MangadexBackend implements SourceBackend {
 
   List<Manga> _toMangaList(Map<String, dynamic> body) {
     final list = (body['data'] as List?) ?? const [];
-    return list
-        .map((e) => _mapManga(e as Map<String, dynamic>))
-        .toList();
+    return list.map((e) => _mapManga(e as Map<String, dynamic>)).toList();
   }
 
   List<Chapter> _toChapterList(Map<String, dynamic> body) {
     final list = (body['data'] as List?) ?? const [];
-    return list
-        .map((e) => _mapChapter(e as Map<String, dynamic>))
-        .toList();
+    return list.map((e) => _mapChapter(e as Map<String, dynamic>)).toList();
   }
 
   Manga _mapManga(Map<String, dynamic> raw) {
@@ -162,7 +176,8 @@ class MangadexBackend implements SourceBackend {
     }
 
     final descs = (attrs['description'] as Map?)?.cast<String, dynamic>() ?? {};
-    String description = descs['vi']?.toString() ??
+    String description =
+        descs['vi']?.toString() ??
         descs['en']?.toString() ??
         _firstLangValue(descs);
 

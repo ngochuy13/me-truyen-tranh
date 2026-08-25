@@ -29,27 +29,27 @@ class HistoryEntry {
   });
 
   Map<String, dynamic> toStore() => {
-        'mangaId': mangaId,
-        'mangaTitle': mangaTitle,
-        'cover': coverUrl,
-        'chapterId': chapterId,
-        'chapterTitle': chapterTitle,
-        'chapterIndex': chapterIndex,
-        'pageIndex': pageIndex,
-        'lastRead': lastRead.toIso8601String(),
-      };
+    'mangaId': mangaId,
+    'mangaTitle': mangaTitle,
+    'cover': coverUrl,
+    'chapterId': chapterId,
+    'chapterTitle': chapterTitle,
+    'chapterIndex': chapterIndex,
+    'pageIndex': pageIndex,
+    'lastRead': lastRead.toIso8601String(),
+  };
 
   factory HistoryEntry.fromStore(Map<String, dynamic> m) => HistoryEntry(
-        mangaId: m['mangaId']?.toString() ?? '',
-        mangaTitle: m['mangaTitle']?.toString() ?? '',
-        coverUrl: m['cover']?.toString(),
-        chapterId: m['chapterId']?.toString() ?? '',
-        chapterTitle: m['chapterTitle']?.toString() ?? '',
-        chapterIndex: (m['chapterIndex'] as num?)?.toInt() ?? 0,
-        pageIndex: (m['pageIndex'] as num?)?.toInt() ?? 0,
-        lastRead:
-            DateTime.tryParse(m['lastRead']?.toString() ?? '') ?? DateTime.now(),
-      );
+    mangaId: m['mangaId']?.toString() ?? '',
+    mangaTitle: m['mangaTitle']?.toString() ?? '',
+    coverUrl: m['cover']?.toString(),
+    chapterId: m['chapterId']?.toString() ?? '',
+    chapterTitle: m['chapterTitle']?.toString() ?? '',
+    chapterIndex: (m['chapterIndex'] as num?)?.toInt() ?? 0,
+    pageIndex: (m['pageIndex'] as num?)?.toInt() ?? 0,
+    lastRead:
+        DateTime.tryParse(m['lastRead']?.toString() ?? '') ?? DateTime.now(),
+  );
 }
 
 /// Lịch sử đọc + tiến độ. Lưu file JSON, một mục / truyện.

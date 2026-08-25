@@ -18,9 +18,9 @@ class EmptyView extends StatelessWidget {
   });
 
   const EmptyView.noMatches({super.key, this.hint})
-      : message = 'Không có truyện nào khớp bộ lọc.',
-        icon = Icons.filter_alt_off_outlined,
-        action = null;
+    : message = 'Không có truyện nào khớp bộ lọc.',
+      icon = Icons.filter_alt_off_outlined,
+      action = null;
 
   @override
   Widget build(BuildContext context) {
@@ -34,15 +34,18 @@ class EmptyView extends StatelessWidget {
           children: [
             Icon(icon, size: 44, color: p.textFaint),
             const SizedBox(height: AppSpace.loose),
-            Text(message,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.titleSmall),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.titleSmall,
+            ),
             if (hint != null) ...[
               const SizedBox(height: AppSpace.tight),
-              Text(hint!,
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: p.textFaint)),
+              Text(
+                hint!,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(color: p.textFaint),
+              ),
             ],
             if (action != null) ...[
               const SizedBox(height: AppSpace.loose),

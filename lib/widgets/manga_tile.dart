@@ -74,8 +74,9 @@ class MangaTile extends StatelessWidget {
                       manga.genres.take(4).join(' • '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: p.textFaint),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: p.textFaint,
+                      ),
                     ),
                   ],
                 ],

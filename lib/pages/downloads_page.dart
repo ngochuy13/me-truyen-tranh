@@ -28,19 +28,21 @@ class _DownloadsPageState extends State<DownloadsPage> {
       if (!mounted) return;
       final idx = chapters.indexWhere((c) => c.id == task.chapterId);
       if (idx < 0) return;
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ReaderPage(
-          api: widget.api,
-          manga: manga,
-          chapters: chapters,
-          initialIndex: idx,
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ReaderPage(
+            api: widget.api,
+            manga: manga,
+            chapters: chapters,
+            initialIndex: idx,
+          ),
         ),
-      ));
+      );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không mở được chương: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Không mở được chương: $e')));
     }
   }
 
@@ -57,9 +59,15 @@ class _DownloadsPageState extends State<DownloadsPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpace.page, AppSpace.loose, AppSpace.page, 0),
-                child: Text('Tải xuống',
-                    style: Theme.of(context).textTheme.headlineSmall),
+                  AppSpace.page,
+                  AppSpace.loose,
+                  AppSpace.page,
+                  0,
+                ),
+                child: Text(
+                  'Tải xuống',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
               ),
               Expanded(
                 child: tasks.isEmpty
@@ -76,8 +84,8 @@ class _DownloadsPageState extends State<DownloadsPage> {
                         itemBuilder: (context, i) => _TaskTile(
                           task: tasks[i],
                           onRead: () => _open(tasks[i]),
-                          onRemove: () => dm.remove(
-                              tasks[i].mangaId, tasks[i].chapterId),
+                          onRemove: () =>
+                              dm.remove(tasks[i].mangaId, tasks[i].chapterId),
                         ),
                       ),
               ),
@@ -124,15 +132,19 @@ class _TaskTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(task.mangaTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall),
+                Text(
+                  task.mangaTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
+                ),
                 const SizedBox(height: 2),
-                Text('Chương ${task.chapterTitle}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall),
+                Text(
+                  'Chương ${task.chapterTitle}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
                 const SizedBox(height: AppSpace.tight),
                 _StatusBar(task: task, progress: progress),
               ],
@@ -184,10 +196,12 @@ class _StatusBar extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.labelSmall?.copyWith(color: color)),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.labelSmall?.copyWith(color: color),
+        ),
         const SizedBox(height: 4),
         ClipRRect(
           borderRadius: BorderRadius.circular(4),

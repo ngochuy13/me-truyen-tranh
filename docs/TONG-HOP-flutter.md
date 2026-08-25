@@ -1,0 +1,30 @@
+# TONG-HOP — track Flutter (me-truyen-tranh)
+
+> Sổ trạng thái backlog tối ưu code/UI/UX cho **bản Flutter** (nhánh `nguon/domain-maintenance`, code ở `lib/`).
+> Đây là sổ riêng cho track Flutter — **không dùng** `docs/TONG-HOP.md` (backlog thời Electron).
+> Cập nhật sau mỗi mục: ✅/⏳ + số dòng thật + kết quả analyze/test/format.
+
+- **Baseline (2026-08-25):** `flutter analyze` 2 info (curly_braces) · `flutter test` 6/6 pass · `dart format` bẩn 28/37 file · 35 file `.dart` (~4.8k dòng) · registry 62 nguồn, 2 backend thật (mangadex, truyenqq).
+
+## Gate (định nghĩa hoàn thành)
+1. `flutter analyze` → No issues. *(giữ sạch)*
+2. `flutter test` → xanh; `truyenqq_live_test.dart` gọi mạng thật.
+3. `dart format .` không còn diff.
+4. Không file nào trong `lib/` > 400 dòng. *(vượt: manga_source 444, detail_page 404)*
+5. Backlog dưới đây đóng hết.
+
+## Backlog
+| Mục | Mô tả | Trạng thái | Ghi chú / bằng chứng |
+|-----|-------|-----------|----------------------|
+| **F1** | `dart format .` — 28/37 file lệch format. | ⏳ phiên này | kèm dọn 2 info lint `curly_braces` (home_page:228, library_store:27) + thêm `foundation` import cho file dùng `ValueListenable`. |
+| **X1** | README bảng tab lạc hậu: ghi 4 tab, `main.dart` thật 8 tab. | ⏳ phiên này | sửa cho khớp + ghi tab nào là vỏ. |
+| **A1** | `Semantics` = 0; reader + nút icon thiếu nhãn đọc được / tooltip. | ⏳ | đau nhất ở reader_page + nút only-icon. |
+| **U1** | Phân trang chỉ ở home_page; catalog/library/downloads chưa có. | ⏳ | xác định màn nào thật sự cần trước khi trích abstraction. |
+| **U2** | `MangaApi` không cache; rời chi tiết rồi quay lại là gọi mạng lại. | ⏳ | thêm TTL-cache theo sourceId, prune hết hạn. |
+| **D1** | Tải chương tuần tự (`_processLoop` + `for` trang). | ⏳ | chỉ tăng luồng *trong một chương*, không nhiều chương song song. |
+| **D2** | `manga_source.dart` 444 dòng nhưng 60/62 nguồn là placeholder. | ⏳ | tách bảng metadata ra `source_catalog.dart` để về < 400. |
+
+## Tab hiện tại (X1 reference)
+8 tab trong `lib/main.dart`: **Tải truyện · Mới cập nhật · Đọc online · Thư viện · Đóng gói · Ảnh trùng · Plugin · Cài đặt**.
+- Có dữ liệu/backend thật: Mới cập nhật (Home), Đọc online (Catalog), Thư viện (Library), Plugin, Cài đặt, Tải truyện (Downloads).
+- Vỏ (cần kiểm chứng tiếp): Đóng gói (PackagePage), Ảnh trùng (DuplicatesPage).

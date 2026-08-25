@@ -26,23 +26,22 @@ class Manga {
     this.year,
   });
 
-
   bool get hasCover => coverUrl != null && coverUrl!.isNotEmpty;
 
   static const Manga unknown = Manga(id: '', title: '');
 
   /// Bản gọn để lưu vào thư viện/local (chỉ trường cần render + mở lại).
   Map<String, dynamic> toStore() => {
-        'id': id,
-        'title': title,
-        'cover': coverUrl,
-        'status': status,
-      };
+    'id': id,
+    'title': title,
+    'cover': coverUrl,
+    'status': status,
+  };
 
   factory Manga.fromStore(Map<String, dynamic> m) => Manga(
-        id: m['id']?.toString() ?? '',
-        title: m['title']?.toString() ?? '',
-        coverUrl: m['cover']?.toString(),
-        status: m['status']?.toString() ?? '',
-      );
+    id: m['id']?.toString() ?? '',
+    title: m['title']?.toString() ?? '',
+    coverUrl: m['cover']?.toString(),
+    status: m['status']?.toString() ?? '',
+  );
 }

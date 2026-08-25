@@ -39,9 +39,12 @@ class _DuplicatesPageState extends State<DuplicatesPage> {
           padding: const EdgeInsets.all(AppSpace.page),
           children: [
             Text('Ảnh trùng', style: theme.textTheme.headlineSmall),
-            Text('Kiểm tra các bản trùng nhau trong tủ truyện.',
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: p.textSecondary)),
+            Text(
+              'Kiểm tra các bản trùng nhau trong tủ truyện.',
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: p.textSecondary,
+              ),
+            ),
             const SizedBox(height: AppSpace.loose),
             if (items.isEmpty)
               const EmptyView(
@@ -55,10 +58,12 @@ class _DuplicatesPageState extends State<DuplicatesPage> {
                 message: 'Không phát hiện mục trùng.',
               )
             else
-              ...dupGroups.map((g) => _DuplicateTile(
-                    title: original[g.key] ?? g.key,
-                    count: g.value.length,
-                  )),
+              ...dupGroups.map(
+                (g) => _DuplicateTile(
+                  title: original[g.key] ?? g.key,
+                  count: g.value.length,
+                ),
+              ),
           ],
         ),
       ),
@@ -83,14 +88,21 @@ class _DuplicateTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(AppControl.radius),
         border: Border.all(color: p.warn.withValues(alpha: 0.4)),
       ),
-      child: Row(children: [
-        Icon(Icons.warning_amber_rounded, color: p.warn, size: 20),
-        const SizedBox(width: AppSpace.normal),
-        Expanded(
-            child: Text(title, style: theme.textTheme.titleSmall,
-                maxLines: 1, overflow: TextOverflow.ellipsis)),
-        Text('$count bản', style: theme.textTheme.bodySmall),
-      ]),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber_rounded, color: p.warn, size: 20),
+          const SizedBox(width: AppSpace.normal),
+          Expanded(
+            child: Text(
+              title,
+              style: theme.textTheme.titleSmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          Text('$count bản', style: theme.textTheme.bodySmall),
+        ],
+      ),
     );
   }
 }

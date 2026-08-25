@@ -41,7 +41,8 @@ class _PackagePageState extends State<PackagePage> {
       final dir = Directory('${docs.path}/exported');
       if (!await dir.exists()) await dir.create(recursive: true);
       final filename =
-          '${_sanitize(ch.mangaTitle)}-${_sanitize(ch.chapterTitle)}'.replaceAll(' ', '_');
+          '${_sanitize(ch.mangaTitle)}-${_sanitize(ch.chapterTitle)}'
+              .replaceAll(' ', '_');
       final out = File('${dir.path}/$filename.cbz');
       final archive = Archive();
       for (var i = 0; i < ch.pages.length; i++) {
@@ -70,9 +71,10 @@ class _PackagePageState extends State<PackagePage> {
         padding: const EdgeInsets.all(AppSpace.page),
         children: [
           Text('Đóng gói', style: theme.textTheme.headlineSmall),
-          Text('Xuất chương đã tải thành file CBZ (zip ảnh).',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: p.textSecondary)),
+          Text(
+            'Xuất chương đã tải thành file CBZ (zip ảnh).',
+            style: theme.textTheme.bodyMedium?.copyWith(color: p.textSecondary),
+          ),
           const SizedBox(height: AppSpace.loose),
           if (chapters == null)
             const Padding(
@@ -86,15 +88,15 @@ class _PackagePageState extends State<PackagePage> {
               hint: 'Vào chi tiết truyện và tải một chương trước.',
             )
           else
-            ...chapters.map((ch) => _PackTile(
-                  chapter: ch,
-                  onExport: () => _export(ch),
-                )),
+            ...chapters.map(
+              (ch) => _PackTile(chapter: ch, onExport: () => _export(ch)),
+            ),
           if (_message != null) ...[
             const SizedBox(height: AppSpace.loose),
-            Text(_message!,
-                style: theme.textTheme.bodySmall
-                    ?.copyWith(color: p.online)),
+            Text(
+              _message!,
+              style: theme.textTheme.bodySmall?.copyWith(color: p.online),
+            ),
           ],
         ],
       ),
@@ -127,12 +129,16 @@ class _PackTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(chapter.mangaTitle,
-                    style: theme.textTheme.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
-                Text('Chương ${chapter.chapterTitle} · ${chapter.pageCount} trang',
-                    style: theme.textTheme.bodySmall),
+                Text(
+                  chapter.mangaTitle,
+                  style: theme.textTheme.titleSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Text(
+                  'Chương ${chapter.chapterTitle} · ${chapter.pageCount} trang',
+                  style: theme.textTheme.bodySmall,
+                ),
               ],
             ),
           ),

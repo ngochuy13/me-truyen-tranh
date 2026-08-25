@@ -111,15 +111,15 @@ class AppTheme {
 
   static TextTheme _textTheme(TextTheme base, AppPalette p) {
     TextStyle h(double size) => TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w600,
-          color: p.textPrimary,
-        );
+      fontSize: size,
+      fontWeight: FontWeight.w600,
+      color: p.textPrimary,
+    );
     TextStyle b(double size, {Color? color}) => TextStyle(
-          fontSize: size,
-          fontWeight: FontWeight.w400,
-          color: color ?? p.textPrimary,
-        );
+      fontSize: size,
+      fontWeight: FontWeight.w400,
+      color: color ?? p.textPrimary,
+    );
     return base
         .copyWith(
           headlineSmall: h(25),
@@ -143,9 +143,9 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 
   @override
   Set<PointerDeviceKind> get dragDevices => {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.mouse,
-        PointerDeviceKind.trackpad,
-        PointerDeviceKind.stylus,
-      };
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 }

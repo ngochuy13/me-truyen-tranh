@@ -70,8 +70,9 @@ class _SettingsPageState extends State<SettingsPage> {
               subtitle: mode == ThemeMode.dark ? 'Tối' : 'Sáng',
               trailing: Switch(
                 value: mode == ThemeMode.dark,
-                onChanged: (v) => ThemeStore.instance.mode.value =
-                    v ? ThemeMode.dark : ThemeMode.light,
+                onChanged: (v) => ThemeStore.instance.mode.value = v
+                    ? ThemeMode.dark
+                    : ThemeMode.light,
               ),
             ),
           ),
@@ -79,7 +80,8 @@ class _SettingsPageState extends State<SettingsPage> {
           _SettingTile(
             icon: Icons.favorite_outline,
             title: 'Tủ truyện',
-            subtitle: '${LibraryStore.instance.items.length} truyện đang theo dõi',
+            subtitle:
+                '${LibraryStore.instance.items.length} truyện đang theo dõi',
           ),
           const Divider(height: 1),
           _SettingTile(

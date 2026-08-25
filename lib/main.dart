@@ -92,56 +92,56 @@ class _RootShellState extends State<_RootShell> {
 
   /// 8 màn hình theo đúng app Electron gốc (Mê Truyện Tranh).
   List<({IconData icon, IconData active, String label, WidgetBuilder builder})>
-      get _destinations => [
-        (
-          icon: Icons.download_outlined,
-          active: Icons.download,
-          label: 'Tải truyện',
-          builder: (_) => DownloadsPage(api: widget.api),
-        ),
-        (
-          icon: Icons.auto_awesome_outlined,
-          active: Icons.auto_awesome,
-          label: 'Mới cập nhật',
-          builder: (_) => HomePage(api: widget.api),
-        ),
-        (
-          icon: Icons.menu_book_outlined,
-          active: Icons.menu_book,
-          label: 'Đọc online',
-          builder: (_) => CatalogPage(api: widget.api),
-        ),
-        (
-          icon: Icons.auto_stories_outlined,
-          active: Icons.auto_stories,
-          label: 'Thư viện',
-          builder: (_) => LibraryPage(api: widget.api),
-        ),
-        (
-          icon: Icons.inventory_2_outlined,
-          active: Icons.inventory_2,
-          label: 'Đóng gói',
-          builder: (_) => const PackagePage(),
-        ),
-        (
-          icon: Icons.content_copy_outlined,
-          active: Icons.content_copy,
-          label: 'Ảnh trùng',
-          builder: (_) => const DuplicatesPage(),
-        ),
-        (
-          icon: Icons.extension_outlined,
-          active: Icons.extension,
-          label: 'Plugin',
-          builder: (_) => PluginsPage(api: widget.api),
-        ),
-        (
-          icon: Icons.settings_outlined,
-          active: Icons.settings,
-          label: 'Cài đặt',
-          builder: (_) => const SettingsPage(),
-        ),
-      ];
+  get _destinations => [
+    (
+      icon: Icons.download_outlined,
+      active: Icons.download,
+      label: 'Tải truyện',
+      builder: (_) => DownloadsPage(api: widget.api),
+    ),
+    (
+      icon: Icons.auto_awesome_outlined,
+      active: Icons.auto_awesome,
+      label: 'Mới cập nhật',
+      builder: (_) => HomePage(api: widget.api),
+    ),
+    (
+      icon: Icons.menu_book_outlined,
+      active: Icons.menu_book,
+      label: 'Đọc online',
+      builder: (_) => CatalogPage(api: widget.api),
+    ),
+    (
+      icon: Icons.auto_stories_outlined,
+      active: Icons.auto_stories,
+      label: 'Thư viện',
+      builder: (_) => LibraryPage(api: widget.api),
+    ),
+    (
+      icon: Icons.inventory_2_outlined,
+      active: Icons.inventory_2,
+      label: 'Đóng gói',
+      builder: (_) => const PackagePage(),
+    ),
+    (
+      icon: Icons.content_copy_outlined,
+      active: Icons.content_copy,
+      label: 'Ảnh trùng',
+      builder: (_) => const DuplicatesPage(),
+    ),
+    (
+      icon: Icons.extension_outlined,
+      active: Icons.extension,
+      label: 'Plugin',
+      builder: (_) => PluginsPage(api: widget.api),
+    ),
+    (
+      icon: Icons.settings_outlined,
+      active: Icons.settings,
+      label: 'Cài đặt',
+      builder: (_) => const SettingsPage(),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {

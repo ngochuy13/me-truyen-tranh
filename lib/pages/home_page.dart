@@ -50,8 +50,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _onScroll() {
-    if (_scroll.position.pixels >=
-        _scroll.position.maxScrollExtent - 400) {
+    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 400) {
       _loadMore();
     }
   }
@@ -129,8 +128,10 @@ class _HomePageState extends State<HomePage> {
               AppSpace.page,
               AppSpace.tight,
             ),
-            child: Text('Truyện mới',
-                style: Theme.of(context).textTheme.headlineSmall),
+            child: Text(
+              'Truyện mới',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
           ),
           _buildSearch(context),
           _buildFilters(context),
@@ -144,7 +145,11 @@ class _HomePageState extends State<HomePage> {
   Widget _buildSearch(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpace.page, 0, AppSpace.page, AppSpace.normal),
+        AppSpace.page,
+        0,
+        AppSpace.page,
+        AppSpace.normal,
+      ),
       child: TextField(
         textInputAction: TextInputAction.search,
         onSubmitted: _onSearch,
@@ -159,7 +164,11 @@ class _HomePageState extends State<HomePage> {
   Widget _buildFilters(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpace.page, 0, AppSpace.page, AppSpace.normal),
+        AppSpace.page,
+        0,
+        AppSpace.page,
+        AppSpace.normal,
+      ),
       child: Wrap(
         spacing: AppSpace.tight,
         runSpacing: AppSpace.tight,
@@ -195,12 +204,13 @@ class _HomePageState extends State<HomePage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _menuRow(label: s.label, selected: current == s),
-                  Text(s.host,
-                      style: TextStyle(
-                          fontSize: 11,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurfaceVariant)),
+                  Text(
+                    s.host,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -214,7 +224,9 @@ class _HomePageState extends State<HomePage> {
       icon: Icons.swap_vert,
       label: _filter.sort.label,
       onSelected: (s) {
-        if (s != _filter.sort) _updateFilter(_filter.copyWith(sort: s as MangaSort));
+        if (s != _filter.sort) {
+          _updateFilter(_filter.copyWith(sort: s as MangaSort));
+        }
       },
       items: [
         for (final s in MangaSort.values)

@@ -18,9 +18,10 @@ class PluginsPage extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpace.page),
         children: [
           Text('Plugin', style: theme.textTheme.headlineSmall),
-          Text('Quản lý nguồn truyện',
-              style: theme.textTheme.bodyMedium
-                  ?.copyWith(color: p.textSecondary)),
+          Text(
+            'Quản lý nguồn truyện',
+            style: theme.textTheme.bodyMedium?.copyWith(color: p.textSecondary),
+          ),
           const SizedBox(height: AppSpace.loose),
           ValueListenableBuilder<MangaSource>(
             valueListenable: api.sourceListenable,
@@ -59,46 +60,57 @@ class _SourceTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.cardBg,
         borderRadius: BorderRadius.circular(AppControl.radius),
-        border: Border.all(
-          color: active ? p.accent : p.divider,
-        ),
+        border: Border.all(color: active ? p.accent : p.divider),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 22,
             backgroundColor: p.accentWash,
-            child: Icon(Icons.extension_outlined,
-                size: 20, color: p.accentOnSurface),
+            child: Icon(
+              Icons.extension_outlined,
+              size: 20,
+              color: p.accentOnSurface,
+            ),
           ),
           const SizedBox(width: AppSpace.normal),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(children: [
-                  Text(source.label, style: theme.textTheme.titleSmall),
-                  if (active) ...[
-                    const SizedBox(width: AppSpace.tight),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: p.online.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(999),
+                Row(
+                  children: [
+                    Text(source.label, style: theme.textTheme.titleSmall),
+                    if (active) ...[
+                      const SizedBox(width: AppSpace.tight),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: p.online.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'Đang dùng',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: p.online,
+                          ),
+                        ),
                       ),
-                      child: Text('Đang dùng',
-                          style: theme.textTheme.labelSmall
-                              ?.copyWith(color: p.online)),
-                    ),
+                    ],
                   ],
-                ]),
+                ),
                 const SizedBox(height: 2),
                 Text(source.host, style: theme.textTheme.bodySmall),
                 const SizedBox(height: 4),
-                Text(source.description,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: p.textSecondary)),
+                Text(
+                  source.description,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: p.textSecondary,
+                  ),
+                ),
               ],
             ),
           ),

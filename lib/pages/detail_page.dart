@@ -71,9 +71,9 @@ class _DetailPageState extends State<DetailPage> {
       await dm.enqueue(manga: manga, chapter: c, pages: pages);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không tải được chương: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Không tải được chương: $e')));
       }
     }
   }
@@ -82,10 +82,13 @@ class _DetailPageState extends State<DetailPage> {
     final manga = _manga;
     if (manga == null) return;
     final add = _chapters.where(
-        (c) => !DownloadManager.instance.isDownloaded(manga.id, c.id));
+      (c) => !DownloadManager.instance.isDownloaded(manga.id, c.id),
+    );
     final done = _chapters.length - add.length;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Bắt đầu tải ${add.length} chương ($done đã có).')),
+      SnackBar(
+        content: Text('Bắt đầu tải ${add.length} chương ($done đã có).'),
+      ),
     );
     for (final c in add) {
       await _downloadChapter(c);
@@ -98,7 +101,9 @@ class _DetailPageState extends State<DetailPage> {
     if (_error != null || _manga == null) {
       return Scaffold(
         body: ErrorView(
-            message: _error ?? 'Không tải được truyện.', onRetry: _load),
+          message: _error ?? 'Không tải được truyện.',
+          onRetry: _load,
+        ),
       );
     }
     final m = _manga!;
@@ -147,8 +152,10 @@ class _DetailPageState extends State<DetailPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Chương (${_chapters.length})',
-                    style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  'Chương (${_chapters.length})',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 OutlinedButton.icon(
                   onPressed: _chapters.isEmpty
                       ? null
@@ -170,14 +177,15 @@ class _DetailPageState extends State<DetailPage> {
                 message: 'Chưa có chương nào cho ngôn ngữ này.',
               )
             else
-              ..._chapters.map((c) => _ChapterTile(
-                    chapter: c,
-                    downloaded:
-                        DownloadManager.instance.isDownloaded(m.id, c.id),
-                    onTap: () => _openReader(c),
-                    onDownload: () => _downloadChapter(c),
-                    onRemove: () => DownloadManager.instance.remove(m.id, c.id),
-                  )),
+              ..._chapters.map(
+                (c) => _ChapterTile(
+                  chapter: c,
+                  downloaded: DownloadManager.instance.isDownloaded(m.id, c.id),
+                  onTap: () => _openReader(c),
+                  onDownload: () => _downloadChapter(c),
+                  onRemove: () => DownloadManager.instance.remove(m.id, c.id),
+                ),
+              ),
           ],
         ),
       ),
@@ -258,17 +266,26 @@ class _HeaderState extends State<_Header> {
                 runSpacing: AppSpace.xs,
                 children: [
                   if (rating > 0)
-                    _Stat(icon: Icons.star_rounded, label: rating.toStringAsFixed(1)),
+                    _Stat(
+                      icon: Icons.star_rounded,
+                      label: rating.toStringAsFixed(1),
+                    ),
                   if (follows > 0)
                     _Stat(icon: Icons.favorite_outline, label: '$follows'),
-                  _Stat(icon: Icons.menu_book_outlined, label: _statusText(m.status)),
+                  _Stat(
+                    icon: Icons.menu_book_outlined,
+                    label: _statusText(m.status),
+                  ),
                 ],
               ),
               if (m.genres.isNotEmpty) ...[
                 const SizedBox(height: AppSpace.normal),
-                Text(m.genres.join(' • '),
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: p.textFaint)),
+                Text(
+                  m.genres.join(' • '),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: p.textFaint,
+                  ),
+                ),
               ],
             ],
           ),
@@ -385,9 +402,10 @@ class _ChapterTile extends StatelessWidget {
               child: Text(chapter.display, style: theme.textTheme.bodyMedium),
             ),
             if (chapter.pageCount > 0)
-              Text('${chapter.pageCount} tr',
-                  style: theme.textTheme.bodySmall
-                      ?.copyWith(color: p.textFaint)),
+              Text(
+                '${chapter.pageCount} tr',
+                style: theme.textTheme.bodySmall?.copyWith(color: p.textFaint),
+              ),
             IconButton(
               tooltip: downloaded ? 'Xoá khỏi máy' : 'Tải chương',
               icon: Icon(

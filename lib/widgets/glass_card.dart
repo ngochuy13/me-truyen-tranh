@@ -22,9 +22,7 @@ class GlassCard extends StatelessWidget {
     final p = context.palette;
     final border = Border.all(color: p.divider);
     final decoration = BoxDecoration(
-      color: isInset
-          ? p.panelBg
-          : p.cardBg,
+      color: isInset ? p.panelBg : p.cardBg,
       borderRadius: BorderRadius.circular(AppControl.radius),
       border: border,
       boxShadow: isInset ? null : null,
@@ -43,10 +41,7 @@ class GlassCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppControl.radius),
         hoverColor: context.surface.hoverFill,
-        child: DecoratedBox(
-          decoration: decoration,
-          child: content,
-        ),
+        child: DecoratedBox(decoration: decoration, child: content),
       ),
     );
   }

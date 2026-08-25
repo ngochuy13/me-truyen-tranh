@@ -26,18 +26,22 @@ class OfflineCatalog extends ChangeNotifier {
     final items = (json['items'] as List?) ?? const [];
     _all = items
         .whereType<Map>()
-        .map((e) => Manga(
-              id: e['id']?.toString() ?? '',
-              title: e['title']?.toString() ?? '',
-              status: e['status']?.toString() ?? '',
-              year: (e['year'] as num?)?.toInt(),
-              rating: (e['rating'] as num?)?.toDouble() ?? 0,
-              coverUrl: e['cover']?.toString(),
-              authors: (e['authors'] as List?)?.whereType<String>().toList() ??
-                  const [],
-              genres: (e['genres'] as List?)?.whereType<String>().toList() ??
-                  const [],
-            ))
+        .map(
+          (e) => Manga(
+            id: e['id']?.toString() ?? '',
+            title: e['title']?.toString() ?? '',
+            status: e['status']?.toString() ?? '',
+            year: (e['year'] as num?)?.toInt(),
+            rating: (e['rating'] as num?)?.toDouble() ?? 0,
+            coverUrl: e['cover']?.toString(),
+            authors:
+                (e['authors'] as List?)?.whereType<String>().toList() ??
+                const [],
+            genres:
+                (e['genres'] as List?)?.whereType<String>().toList() ??
+                const [],
+          ),
+        )
         .toList();
     loaded = true;
     notifyListeners();
@@ -47,8 +51,6 @@ class OfflineCatalog extends ChangeNotifier {
   List<Manga> search(String query) {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return _all;
-    return _all
-        .where((m) => m.title.toLowerCase().contains(q))
-        .toList();
+    return _all.where((m) => m.title.toLowerCase().contains(q)).toList();
   }
 }

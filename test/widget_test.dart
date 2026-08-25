@@ -29,7 +29,9 @@ void main() {
     var called = 0;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(body: ErrorView(message: 'x', onRetry: () => called++)),
+        home: Scaffold(
+          body: ErrorView(message: 'x', onRetry: () => called++),
+        ),
       ),
     );
     await tester.tap(find.text('Thử lại'));

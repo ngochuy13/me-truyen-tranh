@@ -83,8 +83,9 @@ class DownloadManager extends ChangeNotifier {
 
   Future<void> init() async {
     final raw = await PersistFile.readMap(_manifestFile);
-    _manifest = (raw['items'] as Map? ?? {})
-        .map((k, v) => MapEntry('$k', (v as num).toInt()));
+    _manifest = (raw['items'] as Map? ?? {}).map(
+      (k, v) => MapEntry('$k', (v as num).toInt()),
+    );
     final metas = raw['meta'] as Map? ?? {};
     _meta.clear();
     for (final e in metas.entries) {
@@ -109,24 +110,16 @@ class DownloadManager extends ChangeNotifier {
       _manifest[_taskKey(mangaId, chapterId)];
 
   /// Đường dẫn local của các trang chương đã tải (thứ tự đúng).
-  Future<List<String>> localPages(
-    String mangaId,
-    String chapterId,
-  ) async {
+  Future<List<String>> localPages(String mangaId, String chapterId) async {
     final dir = await _chapterDir(mangaId, chapterId, create: false);
     if (!await dir.exists()) return const [];
-    final files = dir
-        .listSync()
-        .whereType<File>()
-        .map((e) => e.path)
-        .toList();
+    final files = dir.listSync().whereType<File>().map((e) => e.path).toList();
     files.sort(_byTrailingNumber);
     return files;
   }
 
   int _byTrailingNumber(String a, String b) {
-    int num(String p) =>
-        int.tryParse(p.split('/').last.split('.').first) ?? 0;
+    int num(String p) => int.tryParse(p.split('/').last.split('.').first) ?? 0;
     return num(a).compareTo(num(b));
   }
 
@@ -261,14 +254,16 @@ class DownloadManager extends ChangeNotifier {
       final meta = _meta[key] ?? const <String, String>{};
       final pages = await localPages(mangaId, chapterId);
       if (pages.isEmpty) continue;
-      result.add(DownloadedChapter(
-        mangaId: mangaId,
-        chapterId: chapterId,
-        mangaTitle: meta['manga'] ?? mangaId,
-        chapterTitle: meta['chapter'] ?? chapterId,
-        pageCount: pages.length,
-        pages: pages,
-      ));
+      result.add(
+        DownloadedChapter(
+          mangaId: mangaId,
+          chapterId: chapterId,
+          mangaTitle: meta['manga'] ?? mangaId,
+          chapterTitle: meta['chapter'] ?? chapterId,
+          pageCount: pages.length,
+          pages: pages,
+        ),
+      );
     }
     result.sort((a, b) => a.mangaTitle.compareTo(b.mangaTitle));
     return result;

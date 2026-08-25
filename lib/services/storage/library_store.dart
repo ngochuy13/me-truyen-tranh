@@ -23,7 +23,12 @@ class LibraryStore extends ChangeNotifier {
     final list = raw['items'] as List? ?? [];
     _items.clear();
     for (final e in list) {
-      if (e is Map) _items.putIfAbsent('${e['id']}', () => Manga.fromStore(e.cast<String, dynamic>()));
+      if (e is Map) {
+        _items.putIfAbsent(
+          '${e['id']}',
+          () => Manga.fromStore(e.cast<String, dynamic>()),
+        );
+      }
     }
     _loaded = true;
     notifyListeners();

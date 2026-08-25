@@ -47,8 +47,7 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void initState() {
     super.initState();
-    _chapterIndex =
-        widget.initialIndex.clamp(0, widget.chapters.length - 1);
+    _chapterIndex = widget.initialIndex.clamp(0, widget.chapters.length - 1);
     _pageIndex = widget.initialPage;
     _loadPages();
   }
@@ -98,7 +97,9 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   void _goToChapter(int index) {
-    if (index < 0 || index >= widget.chapters.length || index == _chapterIndex) {
+    if (index < 0 ||
+        index >= widget.chapters.length ||
+        index == _chapterIndex) {
       return;
     }
     setState(() => _chapterIndex = index);
@@ -156,8 +157,11 @@ class _ReaderPageState extends State<ReaderPage> {
       height: 40,
       child: CircularProgressIndicator(color: Colors.white),
     );
-    final error = const Icon(Icons.broken_image_outlined,
-        color: Colors.white38, size: 60);
+    final error = const Icon(
+      Icons.broken_image_outlined,
+      color: Colors.white38,
+      size: 60,
+    );
     if (_offline) {
       return Image.file(
         File(path),
@@ -196,19 +200,29 @@ class _ReaderPageState extends State<ReaderPage> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w600),
-                  ),
-                  Row(children: [
-                    Text(
-                      '${_chapterLabel()} · Trang ${_pageIndex + 1}/${_pages.length}',
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
                     ),
-                    if (_offline) ...[
-                      const SizedBox(width: 6),
-                      const Icon(Icons.offline_pin, color: Colors.lightGreenAccent,
-                          size: 14),
+                  ),
+                  Row(
+                    children: [
+                      Text(
+                        '${_chapterLabel()} · Trang ${_pageIndex + 1}/${_pages.length}',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                      if (_offline) ...[
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.offline_pin,
+                          color: Colors.lightGreenAccent,
+                          size: 14,
+                        ),
+                      ],
                     ],
-                  ]),
+                  ),
                 ],
               ),
             ),
@@ -245,7 +259,9 @@ class _ReaderPageState extends State<ReaderPage> {
                 side: const BorderSide(color: Colors.white38),
               ),
               icon: const Icon(Icons.list, size: 18),
-              label: Text('Chương ${_chapterIndex + 1}/${widget.chapters.length}'),
+              label: Text(
+                'Chương ${_chapterIndex + 1}/${widget.chapters.length}',
+              ),
             ),
             IconButton(
               icon: const Icon(Icons.skip_next, color: Colors.white),
@@ -273,17 +289,20 @@ class _ReaderPageState extends State<ReaderPage> {
           itemCount: widget.chapters.length,
           itemBuilder: (context, i) {
             final selected = i == _chapterIndex;
-            final downloaded = dm.isDownloaded(widget.manga.id,
-                widget.chapters[i].id);
+            final downloaded = dm.isDownloaded(
+              widget.manga.id,
+              widget.chapters[i].id,
+            );
             return ListTile(
               leading: Icon(
-                downloaded
-                    ? Icons.check_circle
-                    : Icons.menu_book_outlined,
+                downloaded ? Icons.check_circle : Icons.menu_book_outlined,
                 color: downloaded ? Colors.green : null,
               ),
-              title: Text(widget.chapters[i].display,
-                  maxLines: 1, overflow: TextOverflow.ellipsis),
+              title: Text(
+                widget.chapters[i].display,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
               trailing: selected
                   ? const Icon(Icons.check, color: Colors.blue)
                   : null,

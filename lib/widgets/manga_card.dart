@@ -54,8 +54,11 @@ class MangaPosterCard extends StatelessWidget {
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
-                  AppSpace.normal, AppSpace.tight, AppSpace.normal,
-                  AppSpace.normal),
+                AppSpace.normal,
+                AppSpace.tight,
+                AppSpace.normal,
+                AppSpace.normal,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -117,7 +120,10 @@ class _StatusPill extends StatelessWidget {
     final bg = done ? p.online.withValues(alpha: 0.15) : p.accentWash;
     final fg = done ? p.online : p.accent;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpace.tight, vertical: 2),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.tight,
+        vertical: 2,
+      ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(6),
@@ -125,9 +131,9 @@ class _StatusPill extends StatelessWidget {
       child: Text(
         text,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: fg,
-              fontWeight: FontWeight.w600,
-            ),
+          color: fg,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

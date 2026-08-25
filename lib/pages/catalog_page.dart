@@ -47,12 +47,18 @@ class _CatalogPageState extends State<CatalogPage> {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                    AppSpace.page, AppSpace.loose, AppSpace.page, 0),
+                  AppSpace.page,
+                  AppSpace.loose,
+                  AppSpace.page,
+                  0,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Danh mục',
-                        style: Theme.of(context).textTheme.headlineSmall),
+                    Text(
+                      'Danh mục',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
                     const SizedBox(height: AppSpace.tight),
                     TextField(
                       controller: _search,
@@ -82,11 +88,11 @@ class _CatalogPageState extends State<CatalogPage> {
                         padding: const EdgeInsets.all(AppSpace.page),
                         gridDelegate:
                             const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 150,
-                          mainAxisSpacing: AppSpace.loose,
-                          crossAxisSpacing: AppSpace.loose,
-                          childAspectRatio: 0.6,
-                        ),
+                              maxCrossAxisExtent: 150,
+                              mainAxisSpacing: AppSpace.loose,
+                              crossAxisSpacing: AppSpace.loose,
+                              childAspectRatio: 0.6,
+                            ),
                         itemCount: list.length,
                         itemBuilder: (context, i) => _Cell(
                           manga: list[i],
@@ -132,10 +138,12 @@ class _Cell extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpace.tight),
-          Text(manga.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: p.textPrimary)),
+          Text(
+            manga.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(color: p.textPrimary),
+          ),
         ],
       ),
     );

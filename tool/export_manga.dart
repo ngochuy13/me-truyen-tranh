@@ -57,12 +57,14 @@ Future<void> main(List<String> args) async {
   }
 
   final file = File(out);
-  await file.writeAsString(jsonEncode({
-    'source': 'MangaDex',
-    'language': lang.label,
-    'generatedAt': DateTime.now().toIso8601String(),
-    'count': items.length,
-    'items': items,
-  }));
+  await file.writeAsString(
+    jsonEncode({
+      'source': 'MangaDex',
+      'language': lang.label,
+      'generatedAt': DateTime.now().toIso8601String(),
+      'count': items.length,
+      'items': items,
+    }),
+  );
   stdout.writeln('✅ Xong: ${items.length} truyện → ${file.path}');
 }

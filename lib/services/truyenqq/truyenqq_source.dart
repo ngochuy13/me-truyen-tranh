@@ -13,11 +13,9 @@ import '../source/source_backend.dart';
 /// ưu tiên; đổi domain mới rẻ hơn việc sửa đây.
 class TruyenQQBackend implements SourceBackend {
   TruyenQQBackend({http.Client? client, List<String>? mirrors})
-      : _client = client ?? http.Client(),
-        _mirrors = mirrors ?? const [
-          'https://truyenqqko.com',
-          'https://truyenqqno.com',
-        ];
+    : _client = client ?? http.Client(),
+      _mirrors =
+          mirrors ?? const ['https://truyenqqko.com', 'https://truyenqqno.com'];
 
   final http.Client _client;
   final List<String> _mirrors;
@@ -29,8 +27,11 @@ class TruyenQQBackend implements SourceBackend {
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
       '(KHTML, like Gecko) Chrome/125.0 Safari/537.36';
 
-  Future<dom.Document> _fetch(String path,
-      {String method = 'GET', String? body}) async {
+  Future<dom.Document> _fetch(
+    String path, {
+    String method = 'GET',
+    String? body,
+  }) async {
     Object? lastErr;
     for (final origin in _mirrors) {
       try {
@@ -40,16 +41,18 @@ class TruyenQQBackend implements SourceBackend {
           'Accept': method == 'POST'
               ? 'text/html,*/*'
               : 'text/html,application/xhtml+xml',
-          if (body != null)
-            'Content-Type': 'application/x-www-form-urlencoded',
+          if (body != null) 'Content-Type': 'application/x-www-form-urlencoded',
         });
         if (body != null) req.body = body;
-        final streamed =
-            await _client.send(req).timeout(const Duration(seconds: 20));
+        final streamed = await _client
+            .send(req)
+            .timeout(const Duration(seconds: 20));
         final res = await http.Response.fromStream(streamed);
         if (res.statusCode < 200 || res.statusCode >= 300) {
-          lastErr = ApiException('Máy chủ trả về lỗi ${res.statusCode}.',
-              statusCode: res.statusCode);
+          lastErr = ApiException(
+            'Máy chủ trả về lỗi ${res.statusCode}.',
+            statusCode: res.statusCode,
+          );
           continue;
         }
         final htmlText = utf8.decode(res.bodyBytes, allowMalformed: true);
@@ -67,8 +70,7 @@ class TruyenQQBackend implements SourceBackend {
   @override
   Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) async {
     final p = page < 1 ? 1 : page;
-    final doc = await _fetch(
-        '/truyen-moi-cap-nhat${p > 1 ? '/trang-$p' : ''}');
+    final doc = await _fetch('/truyen-moi-cap-nhat${p > 1 ? '/trang-$p' : ''}');
     return doc
         .querySelectorAll('ul.list_grid.grid > li')
         .map(_mangaFromLi)
@@ -77,8 +79,11 @@ class TruyenQQBackend implements SourceBackend {
 
   @override
   Future<List<Manga>> searchManga(String keyword, {int page = 1}) async {
-    final doc = await _fetch('/frontend/search/search',
-        method: 'POST', body: 'search=${Uri.encodeComponent(keyword)}');
+    final doc = await _fetch(
+      '/frontend/search/search',
+      method: 'POST',
+      body: 'search=${Uri.encodeComponent(keyword)}',
+    );
     return doc
         .querySelectorAll('li')
         .where((li) => li.querySelector('a[href*="truyen-tranh"]') != null)
@@ -104,17 +109,14 @@ class TruyenQQBackend implements SourceBackend {
   @override
   Future<List<Chapter>> fetchChapters(String id) async {
     final doc = await _fetch('/truyen-tranh/$id');
-    return doc
-        .querySelectorAll('div.works-chapter-item a[href]')
-        .map((a) {
-          final text = a.text.trim();
-          return Chapter(
-            id: idFromHref(a.attributes['href'] ?? ''),
-            title: text,
-            number: chapterNumber(text),
-          );
-        })
-        .toList();
+    return doc.querySelectorAll('div.works-chapter-item a[href]').map((a) {
+      final text = a.text.trim();
+      return Chapter(
+        id: idFromHref(a.attributes['href'] ?? ''),
+        title: text,
+        number: chapterNumber(text),
+      );
+    }).toList();
   }
 
   @override

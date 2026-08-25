@@ -21,8 +21,7 @@ enum MangaSort {
   final String key;
 
   /// 1 chiều so sánh — theo mức độ quan trọng của kiểu.
-  bool get desc =>
-      this == MangaSort.title ? false : true;
+  bool get desc => this == MangaSort.title ? false : true;
 }
 
 /// Trạng thái truyện.
@@ -72,8 +71,7 @@ class MangaFilter {
   }
 
   /// Có điều khiển lọc nào đang khác mặc định không (để báo "đang lọc").
-  bool get isFiltered =>
-      status != MangaStatus.all || lang != MangaLang.vi;
+  bool get isFiltered => status != MangaStatus.all || lang != MangaLang.vi;
 }
 
 /// Trạng thái tải dữ liệu chung cho một list.

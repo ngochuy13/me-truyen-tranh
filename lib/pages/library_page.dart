@@ -36,21 +36,30 @@ class _LibraryPageState extends State<LibraryPage> {
               SliverToBoxAdapter(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(
-                      AppSpace.page, AppSpace.loose, AppSpace.page, 0),
-                  child: Text('Tủ truyện',
-                      style: Theme.of(context).textTheme.headlineSmall),
+                    AppSpace.page,
+                    AppSpace.loose,
+                    AppSpace.page,
+                    0,
+                  ),
+                  child: Text(
+                    'Tủ truyện',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
                 ),
               ),
               if (history.entries.isNotEmpty) ...[
                 SliverToBoxAdapter(child: _sectionTitle('Tiếp tục đọc')),
                 SliverList.builder(
                   itemCount: history.entries.length,
-                  itemBuilder: (context, i) =>
-                      _ContinueTile(entry: history.entries[i], onTap: () =>
-                          _continue(history.entries[i])),
+                  itemBuilder: (context, i) => _ContinueTile(
+                    entry: history.entries[i],
+                    onTap: () => _continue(history.entries[i]),
+                  ),
                 ),
               ],
-              SliverToBoxAdapter(child: _sectionTitle('Tủ truyện (${library.items.length})')),
+              SliverToBoxAdapter(
+                child: _sectionTitle('Tủ truyện (${library.items.length})'),
+              ),
               if (library.items.isEmpty)
                 const SliverFillRemaining(
                   hasScrollBody: false,
@@ -62,22 +71,21 @@ class _LibraryPageState extends State<LibraryPage> {
                 )
               else
                 SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.page,
+                  ),
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 150,
-                      mainAxisSpacing: AppSpace.loose,
-                      crossAxisSpacing: AppSpace.loose,
-                      childAspectRatio: 0.6,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, i) {
-                        final m = library.items[i];
-                        return _CoverCell(manga: m, onTap: () => _openDetail(m));
-                      },
-                      childCount: library.items.length,
-                    ),
+                          maxCrossAxisExtent: 150,
+                          mainAxisSpacing: AppSpace.loose,
+                          crossAxisSpacing: AppSpace.loose,
+                          childAspectRatio: 0.6,
+                        ),
+                    delegate: SliverChildBuilderDelegate((context, i) {
+                      final m = library.items[i];
+                      return _CoverCell(manga: m, onTap: () => _openDetail(m));
+                    }, childCount: library.items.length),
                   ),
                 ),
             ],
@@ -88,15 +96,21 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   Widget _sectionTitle(String t) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-            AppSpace.page, AppSpace.section, AppSpace.page, AppSpace.tight),
-        child: Text(t, style: Theme.of(context).textTheme.titleMedium),
-      );
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.page,
+      AppSpace.section,
+      AppSpace.page,
+      AppSpace.tight,
+    ),
+    child: Text(t, style: Theme.of(context).textTheme.titleMedium),
+  );
 
   void _openDetail(Manga m) {
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => DetailPage(api: widget.api, mangaId: m.id),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DetailPage(api: widget.api, mangaId: m.id),
+      ),
+    );
   }
 
   Future<void> _continue(HistoryEntry e) async {
@@ -115,20 +129,22 @@ class _LibraryPageState extends State<LibraryPage> {
         return;
       }
       final idx = e.chapterIndex.clamp(0, chapters.length - 1);
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => ReaderPage(
-          api: widget.api,
-          manga: manga,
-          chapters: chapters,
-          initialIndex: idx,
-          initialPage: e.pageIndex,
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ReaderPage(
+            api: widget.api,
+            manga: manga,
+            chapters: chapters,
+            initialIndex: idx,
+            initialPage: e.pageIndex,
+          ),
         ),
-      ));
+      );
     } catch (err) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không mở được truyện: $err')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Không mở được truyện: $err')));
     }
   }
 }
@@ -148,10 +164,15 @@ class _ContinueTile extends StatelessWidget {
         height: 60,
         child: MangaCover(url: entry.coverUrl),
       ),
-      title: Text(entry.mangaTitle,
-          maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('Chương ${entry.chapterTitle} · Trang ${entry.pageIndex + 1}',
-          style: TextStyle(color: p.textFaint)),
+      title: Text(
+        entry.mangaTitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      subtitle: Text(
+        'Chương ${entry.chapterTitle} · Trang ${entry.pageIndex + 1}',
+        style: TextStyle(color: p.textFaint),
+      ),
       trailing: const Icon(Icons.play_circle_outline),
     );
   }
@@ -180,10 +201,12 @@ class _CoverCell extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppSpace.tight),
-          Text(manga.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(color: p.textPrimary)),
+          Text(
+            manga.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodySmall?.copyWith(color: p.textPrimary),
+          ),
         ],
       ),
     );

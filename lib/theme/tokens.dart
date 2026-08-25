@@ -43,12 +43,28 @@ class AppSurface {
 
   List<BoxShadow> get shadow => _d
       ? const [
-          BoxShadow(color: Color(0x66000000), blurRadius: 18, offset: Offset(0, 6)),
-          BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1)),
+          BoxShadow(
+            color: Color(0x66000000),
+            blurRadius: 18,
+            offset: Offset(0, 6),
+          ),
+          BoxShadow(
+            color: Color(0x33000000),
+            blurRadius: 4,
+            offset: Offset(0, 1),
+          ),
         ]
       : const [
-          BoxShadow(color: Color(0x14000000), blurRadius: 16, offset: Offset(0, 5)),
-          BoxShadow(color: Color(0x0A000000), blurRadius: 3, offset: Offset(0, 1)),
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 16,
+            offset: Offset(0, 5),
+          ),
+          BoxShadow(
+            color: Color(0x0A000000),
+            blurRadius: 3,
+            offset: Offset(0, 1),
+          ),
         ];
 }
 

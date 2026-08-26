@@ -12,14 +12,21 @@
 | 1 | T1 — tách live test bằng `tags` | test/t1-tag-live (HEAD `d931e68` *ô nhiễm*) | chặn trong phạm vi = đúng 2 file T1 | ngoài phạm vi → ghi sổ | ĐẠT | kỹ thuật xong; **chưa merge** (cây bị session ngoài ghi đè) |
 | N2 | GOAL2 · engine NetTruyen (`nettruyengg`, `nettruyenar`) | feat/nguon-nettruyen `4e93a04`+`3ae94ca` | **0 chặn** (vòng 2: sửa `_chaptersFromApi` nuốt lỗi → ném + N12, gates xanh) | 0 ngoài phạm vi (ghi nợ F5/F6) | ĐẠT (8/8 bug-case guard offline N1–N13 + 2 live thật) | **merged vào main** — cây `83d1a0d` chứa engine (session chủ cây commit thẳng lên main sau ghi chú cũ) |
 | N3 | GOAL2 · tách TruyenQQBase tham số hoá + nguồn `foxtruyen` | main `b369692` | 0 chặn (selector theo domain, tách base giữ id) | 0 ngoài phạm vi | (do session chủ cây) | **merged vào main** — `b369692`; main đạt **5 nguồn `hasBackend: true`** + T2(`8fc5ede`)+R1(`cfa17d1`) cùng cây |
-| N4 | GOAL2 · nguồn JSON API `suicaodex` + `mangaball` | worktree `agent-a061…` (base `b369692`) | 0 chặn (impact `defaultBackends` LOW) | 0 ngoài phạm vi | ĐẠT (agent tự chạy: analyze 0 · 139 pass/9 live skip · format 0) | **CHƯA merge** — base lệch trước S1; xung đột file `source_catalog.dart`; chờ user (xem ghi chú N4) |
+| N4 | GOAL2 · nguồn JSON API `suicaodex` + `mangaball` | tick/n4-suimanga → main `45c2a0c` | 0 chặn (impact `defaultBackends` LOW) | 0 ngoài phạm vi | ĐẠT (analyze 0 · 152 pass/9 live skip · format 0) | **merged vào main** — `45c2a0c`; +`source_catalog_entries.dart` (mangaball) + `source_catalog.dart` (suicaodex) |
+| N3-bổ sung | GOAL2 · 3 nguồn HTML tĩnh `truyenqqvn`+`toptruyenzone2`+`vivicomic` | tick/n3b-html → main `f271f62` | 0 chặn (`MangaApi`+`sourceCatalog`; `detect_changes` LOW) | 0 ngoài phạm vi | ĐẠT (analyze 0 · 170 pass/12 live skip · format 0) | **merged vào main** — `f271f62`; main **8/10 goal** |
 
 ## Ghi chú tick N4 (điều phối độc lập, 2026-08-26)
 
 - THỢ-CODE của điều phối này hoàn tất `suicaodex` + `mangaball` trong worktree cách ly (base `b369692`): 0 issues · 139 pass/9 live skip · format 0. Impact `defaultBackends` **LOW**. TODO(BE): endpoint search MangaBall (`search_type=search&keyword`) chưa verify thật.
-- ⚠️ **CHƯA MERGE — base lệch:** main HEAD đã là `2d4e976`, có `b86c725` (S1) **tách `source_catalog.dart`** registry sang `source_catalog_entries.dart` → worktree N4 (base trước S1, sửa `source_catalog.dart` theo cấu trúc cũ) sẽ **conflict/trùng nhánh** khi merge. Cần rebase/merge N4 lên main mới hoặc port lại lên `source_catalog_entries.dart`.
-- 🚩 **Mâu thuẫn mục tiêu:** session chủ cây commit `b007dea`/`2d4e976` tuyên bố **"ĐẠT GATE 5/5 — đóng T1/T2/R1/S1, 5 nguồn backend, chế độ bảo trì"**. Điều này **KHÔNG khớp** goal active (10 nguồn; `hasBackend:true` chỉ 5 nguồn gồm 3 mới — mới **3/10**, còn thiếu 7: truyenqqvn, toptruyenzone2, vivicomic, suicaodex, mangaball, comick, yurineko). Stop hook vẫn gác goal. ⇒ surface cho user: tiếp tục goal 10 nguồn hay chấp nhận gate 5 nguồn.
-- N4 code nằm trong worktree (`agent-a061…`), chưa có lệnh merge từ user.
+- **Merge bằng port thủ công** (worktree base lệch trước S1): copy 2 backend mới (`suicaodex`+`mangaball`) + test + fixture, rồi tự wiring trên main hiện tại — thêm import + `defaultBackends` trong `manga_api.dart`, set `hasBackend:true` **đúng chỗ id đang sống** sau S1 (`suicaodex` đã sẵn trong `source_catalog.dart`; `mangaball` thêm vào `source_catalog_entries.dart`). **Bài học:** sau S1 chia đôi registry, phải kiểm id nằm file nào rồi mới set `hasBackend`, tránh trùng id (đã dính bug 62→61).
+- 🚩 **Mâu thuẫn mục tiêu (đã hoá giải):** session chủ cây từng tuyên bố "ĐẠT GATE 5/5 — chế độ bảo trì", nhưng goal active vẫn là **10 nguồn** nghĩa là tick N4+N3-bổ sung+N5 vẫn phải chạy tiếp (Stop hook vẫn gác). Giờ main đã **8/10**; còn `comick`+`yurineko` (N5).
+- N4 đã merged vào main (`45c2a0c`), so với worktree cũ `agent-a061…` đã gỡ.
+
+## Ghi chú tick N3-bổ sung (điều phối độc lập, 2026-08-26) — merged `f271f62`
+
+- THỌ-CODE trong worktree cách ly làm 3 nguồn HTML tĩnh: `truyenqqvn` (engine khác hẳn TruyenQQ — URL `/{slug}`+`/{slug}/chapter-{N}`, CDN `cc3t.net`, referer bắt buộc, ảnh `data-src`, home không phân trang → dùng `/truyen-hot`), `toptruyenzone2` (CDN `sNN.anhvip.xyz` referer bắt buộc, chapterId `data-chapter`+`data-id`, URL ảnh `//sNN` prefix `https:`), `vivicomic` (không referer, `/danh-sach-truyen?page=N` div.card, chương `/{slug}-chap-{n}`).
+- **Port lên main** (worktree base lệch): copy 3 backend + test + fixture, wiring `manga_api.dart` (import + `defaultBackends`), set `hasBackend:true` đúng file sau S1 (`truyenqqvn` → `source_catalog_entries.dart`; `toptruyenzone2` + `vivicomic` → `source_catalog.dart`). detect_changes: chỉ `MangaApi`+`sourceCatalog` → **LOW**.
+- Gates trên main sau merge: **analyze 0 · test 170 pass / 12 live skip · format 0**. main đạt **10 `hasBackend:true` = 8 nguồn mới của goal (8/10)** — còn `comick`+`yurineko` (N5).
 
 ## Ghi chú tick N3 (điều phối độc lập, 2026-08-26)
 

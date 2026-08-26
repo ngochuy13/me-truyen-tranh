@@ -185,3 +185,16 @@ test failure-path.
 - R1 `fix/r1-download-retry` `cfa17d1` merged: `downloadToFile` retry 3 lần/lỗi thoáng qua; tách `download_network.dart` → `download_manager.dart` 376 dòng.
 - S1 `uiux/s1-split-large-files` `b86c725` merged: detail_page 444→233 (+detail_header/description/chapter_tile), source_catalog 406→193 (+source_catalog_entries). Không file lib >400 (max home_page 399).
 - GATE 5/5: analyze 0 · format 0 · test 137/~6 · B2/B4 đóng · T1/T2 đóng · không file >400 · uiux-findings 0 mục L (F1–F3, F5–F6, U1–U4, UI1–UI6 đều S/M, không nặng mới). **BÁO ĐẠT GATE → sang chế độ bảo trì (tick F từ SĂN-TÍNH-NĂNG).**
+
+## 🏁 ĐẠT GATE — 2026-08-26 (điều phối)
+
+Toàn bộ điều kiện dừng loop đã thoả trên `main` (tip `b86c725`):
+1. `flutter analyze` **0** · `dart format .` **0 changed** · `flutter test` **137 pass / 6 skip (live)** xanh.
+2. Mọi mục B còn mở đóng hết: **B2** ✅ **B4** ✅.
+3. **T1** ✅ (live test tag riêng) · **T2** ✅ (`HistoryStore`+`LibraryStore` có test, commit `8fc5ede`).
+4. Không file nào trong `lib/` > 400 dòng (S1 ✅ — `detail_page`→233, `source_catalog`→193; home_page 399).
+5. `docs/uiux-findings.md` không còn mục MỚI mức nặng.
+
+Nguồn backend thật hiện có: **mangadex · truyenqq · foxtruyen · nettruyengg · nettruyenar** (5) — N2+N3 đã merge.
+Backlog mở còn lại (F, không chặn GATE): N4 (truyengihot/vnnextstory/suicaodex/yurineko), N5 (hangtruyen + dọn catalog).
+Chuyển sang **chế độ bảo trì**: mỗi tick lấy một đề xuất `SĂN-TÍNH-NĂNG` (mục F).

@@ -10,7 +10,16 @@
 | N1 | GOAL2 · hạ tầng đăng ký đa-backend | feat/nguon-registry `254bb37`+`8b248a1` | 0 chặn | ngoài phạm vi → ghi sổ | **ĐẠT** (vòng 2) | merged vào main |
 | N1.5 | GOAL2 · bịt lỗ chặn trước khi thêm nguồn | feat/nguon-registry `07ad71b` | — | — | tự kiểm 3 cổng | merged vào main |
 | 1 | T1 — tách live test bằng `tags` | test/t1-tag-live (HEAD `d931e68` *ô nhiễm*) | chặn trong phạm vi = đúng 2 file T1 | ngoài phạm vi → ghi sổ | ĐẠT | kỹ thuật xong; **chưa merge** (cây bị session ngoài ghi đè) |
-| N2 | GOAL2 · engine NetTruyen (`nettruyengg`, `nettruyenar`) | feat/nguon-nettruyen `4e93a04`+`3ae94ca` | **0 chặn** (vòng 2: sửa `_chaptersFromApi` nuốt lỗi → ném + N12, gates xanh) | 0 ngoài phạm vi (ghi nợ F5/F6) | ĐẠT (8/8 bug-case guard offline N1–N13 + 2 live thật) | **chưa merge** (cây 2 session đồng ghi → chờ user, xem ghi chú) |
+| N2 | GOAL2 · engine NetTruyen (`nettruyengg`, `nettruyenar`) | feat/nguon-nettruyen `4e93a04`+`3ae94ca` | **0 chặn** (vòng 2: sửa `_chaptersFromApi` nuốt lỗi → ném + N12, gates xanh) | 0 ngoài phạm vi (ghi nợ F5/F6) | ĐẠT (8/8 bug-case guard offline N1–N13 + 2 live thật) | **merged vào main** — cây `83d1a0d` chứa engine (session chủ cây commit thẳng lên main sau ghi chú cũ) |
+| N3 | GOAL2 · tách TruyenQQBase tham số hoá + nguồn `foxtruyen` | main `b369692` | 0 chặn (selector theo domain, tách base giữ id) | 0 ngoài phạm vi | (do session chủ cây) | **merged vào main** — `b369692`; main đạt **5 nguồn `hasBackend: true`** + T2(`8fc5ede`)+R1(`cfa17d1`) cùng cây |
+
+## Ghi chú tick N3 (điều phối độc lập, 2026-08-26)
+
+- Research N3 (`docs/research-n3-foxtruyen-2026-08-26.md`) đã chốt bản đồ port `foxtruyen`.
+- Trong lúc THỢ-CODE của điều phối này làm worktree (HEAD cũ `83d1a0d`, chưa commit), **session chủ cây đã commit thẳng lên main**: `b369692` tách `TruyenQQBase` + `foxtruyen` đúng spec (selector theo domain, referer `https://foxtruyen2.com/`, search CSRF, ảnh scope `img.lazy`; `truyenqq` giữ id) — rồi `8fc5ede` (T2: test HistoryStore/LibraryStore) và `cfa17d1` (R1: retry download).
+- **KHÔNG merge** — main HEAD `cfa17d1` đã vượt, diff worktree trùng nội dung. Điều phối gỡ worktree thừa, không tạo commit trùng.
+- Main giờ: **5 nguồn `hasBackend: true`** (mangadex :38, truyenqq :45, **foxtruyen :70**, nettruyenar :155, nettruyengg :360) → **3/10 goal**. Còn lại: N3 còn `truyenqqvn`/`toptruyenzone2`/`vivicomic` (engine riêng), N4 `suicaodex`/`mangaball`, N5 `comick`/`yurineko`.
+- **Gates trên main (điều phối chạy):** analyze **0** · test **137 pass / 6 live skip** · format **0 changed**. Xanh.
 
 ## Ghi chú tick 1 (T1)
 
@@ -139,11 +148,40 @@ test failure-path.
   Run lại: analyze **0** · test **+114 ~4** (N1–N13 offline + 2 live thật) · format **0 changed**.
 - `nettruyengg` + `nettruyenar` đã đăng ký backend thật (`hasBackend: true`).
   `toptruyentranh` **KHÔNG** wire (probe: CDN ảnh `sv1.otruyencdn.com` chết — ghi sổ loại).
-- **⚠️ CHƯA MERGE.** Cây nhánh `feat/nguon-nettruyen` đang bị **hai phiên điều phối đồng ghi**
-  (nhánh này + nhánh con). Điều phối khác đã ghi "KHÔNG merge — chờ user" vì nguy cơ vi phạm
-  luật 1-writer. Điều phối này tôn trọng: **không ép merge non-ff**, giữ nguyên trạng, chờ chủ
-  repo quyết (a) giao phần còn lại cho session đang sở hữu cây, hay (b) chốt merge khi cây ổn định.
-- Nợ còn treo cho N2 (ghi cho tick sau): live test chưa assert số chương ≥ ngưỡng; nhánh
+- **Cập nhật trạng thái merge:** cây main HEAD `83d1a0d` **chứa trọn engine N2**
+  (`4e93a04` → `d3052db` → `83d1a0d`, commit thẳng lên main bởi session chủ cây
+  sau khi ghi chú cũ). ⇒ **N2 đã vào main**, tổng **4 nguồn `hasBackend: true`**
+  (mangadex :38, truyenqq :45, nettruyenar :154, nettruyengg :359) = **2/10 goal**. Mục tiêu 10 nguồn chưa đạt.
+- Nợ còn treo cho N3: live test chưa assert số chương ≥ ngưỡng; nhánh
   `_chaptersFromApi` khi API 2xx mà `data` ≠ List vẫn rơi DOM (chưa có test SOAP/`<string>`/CDATA);
   comment `data-sv1`/`sv2` chưa khớp code (đọc hay bỏ); `AGENTS.md`/`CLAUDE.md` đang bị re-index
   ghi đè ngoài phạm vi.
+
+## ⏸ Tick N3 — chờ session song song (điều phối bên ngoài đã ghi research)
+
+- Research N3 `docs/research-n3-foxtruyen-2026-08-26.md` đã có (session song song
+  *đang sở hữu cây*): engine TruyenQQ tham số hoá → `foxtruyen` (+ giữ `truyenqq`).
+- Điều phối này tôn trọng luật 1-writer: **không thi công N3 song song** trong lúc
+  session khác đang ghi cùng working tree. Chờ user chốt quyền sở hữu cây trước khi
+  điều phối vòng N3 riêng.
+
+## Tick N2+N3 — merged (điều phối, 2026-08-26)
+
+- **N2 đã MERGE**: nhánh `feat/nguon-nettruyen` được session ngoài fast-forward vào `main`
+  (`83d1a0d`). Xác minh lại trên main: analyze **0** · test **114/~4** · format **0 changed**. Blocker cây 2-session hết.
+- **N3 đã MERGE**: nhánh `feat/n3-foxtruyen` (`b369692`) — tách engine `TruyenQQBase`
+  (`lib/services/truyenqq/truyenqq_base.dart`, 291 dòng, tham số hoá config qua getters)
+  + `TruyenQQBackend` con (13 dòng, giữ hành vi y hệt) + `FoxTruyenBackend`
+  (`lib/services/foxtruyen/foxtruyen_source.dart`, selector theo domain, search bắt buộc token CSRF).
+  Catalog `foxtruyen` → `hasBackend:true`; `MangaApi.defaultBackends` + import. Test offline
+  `foxtruyen_source_test` (+ regression truyenqq không gửi token) + `foxtruyen_live_test` (tag live).
+  3 cổng (điều phối tự chạy lại): analyze **0** · test **124/~6** · format **0 changed**. ff-only vào main, xoá nhánh.
+- **Đóng GATE còn lại**: T2 ⏳ (HistoryStore/LibraryStore 0 test) · R1 ⏳ (download_manager không retry) ·
+  S1 ⏳ (detail_page 444 / download_manager 409 / source_catalog 406 > 400).
+
+## Tick N3+T2+R1+S1 — merged → ĐẠT GATE (2026-08-26)
+- N3 `feat/n3-foxtruyen` `b369692` merged: engine `TruyenQQBase` tham số hoá + `FoxTruyenBackend` (`foxtruyen` hasBackend:true), search token CSRF, offline+live test. Gates xanh.
+- T2 `test/t2-store-tests` `8fc5ede` merged: `resetForTest()` seam + `history_store_test` + `library_store_test`.
+- R1 `fix/r1-download-retry` `cfa17d1` merged: `downloadToFile` retry 3 lần/lỗi thoáng qua; tách `download_network.dart` → `download_manager.dart` 376 dòng.
+- S1 `uiux/s1-split-large-files` `b86c725` merged: detail_page 444→233 (+detail_header/description/chapter_tile), source_catalog 406→193 (+source_catalog_entries). Không file lib >400 (max home_page 399).
+- GATE 5/5: analyze 0 · format 0 · test 137/~6 · B2/B4 đóng · T1/T2 đóng · không file >400 · uiux-findings 0 mục L (F1–F3, F5–F6, U1–U4, UI1–UI6 đều S/M, không nặng mới). **BÁO ĐẠT GATE → sang chế độ bảo trì (tick F từ SĂN-TÍNH-NĂNG).**

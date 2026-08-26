@@ -30,7 +30,10 @@
 | **B2** | Tiến độ tải nhảy lùi (pool xong lệch thứ tự, gán theo index). | ✅ 2026-08-25 | `downloadPages` đếm số trang **đã xong** (`++done`), gọi `onPage(done)` — không theo index. Commit `e4e87db`. |
 | **B4** | Không huỷ được download đang chạy. | ✅ 2026-08-25 | Thêm `_cancelled` Set + `shouldCancel`, `remove()` báo dừng trước khi xoá dir. Commit `e4e87db`. |
 | **T1** | Test gọi mạng thật trong suite mặc định → mất mạng là cả suite đỏ, không phân biệt lỗi code với lỗi mạng. | ✅ 2026-08-25 | `test/truyenqq_live_test.dart`: named-arg `tags: ['live']` vào đúng 2 test live (test_api 0.7.11 chặn @Tags cấp test → dùng named-arg); tạo `dart_test.yaml` skip tag live. Test registry `:9-12` không tag. Suite offline **+86 ~2 pass** (2 live skip), chạy live thật `--tags live --run-skipped` **+2 pass**. NOTE: trạng thái thô trên nhánh `test/t1-tag-live` đang bị session ngoài gộp đè (xem team-loop-state). |
-| **T2** | Không test cho `DownloadManager` (pool/resume/huỷ — phần dễ vỡ nhất). | ⏳ test code xong, chưa commit | Tách `downloadPages` thành hàm cấp file có `download` inject để test không đụng mạng. 4 test: pool đủ N trang + progress đơn điệu, resume bỏ qua file có sẵn, huỷ dừng thật. Pass 5/5 riêng. Nằm trong cây đang có commit ngoài (smoke test) — chưa dám gộp. |
+| **T2** | Store chưa có test (`HistoryStore`/`LibraryStore`). | ✅ 2026-08-26 | `resetForTest()` seam + `history_store_test.dart` (5 test) + `library_store_test.dart` (4 test). Commit `8fc5ede`. |
+| **R1** | Tải ảnh không retry — lỗi một phát hỏng cả chương. | ✅ 2026-08-26 | `downloadToFile` retry 3 lần/lỗi thoáng qua (status≥500/429/exception); tách `download_network.dart`. Commit `cfa17d1`. |
+| **S1** | File vượt trần 400 dòng. | ✅ 2026-08-26 | detail_page 444→233 (+detail_header/description/chapter_tile); source_catalog 406→193 (+source_catalog_entries). Không file lib >400. Commit `b86c725`. |
+| **N3** | Thêm nguồn `foxtruyen` (engine TruyenQQ tham số hoá). | ✅ 2026-08-26 | `TruyenQQBase` + `FoxTruyenBackend`, search token CSRF, offline+live test. Commit `b369692`. |
 
 ## Tab hiện tại (X1 reference)
 8 tab trong `lib/main.dart`: **Tải truyện · Mới cập nhật · Đọc online · Thư viện · Đóng gói · Ảnh trùng · Plugin · Cài đặt**.

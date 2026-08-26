@@ -29,6 +29,7 @@
 | **B1** | Tải xuống không gửi `Referer` → 403 TruyenQQ. | ✅ 2026-08-25 | `_downloadToFile` gửi `downloadImageHeaders()` (đọc `ImageHeaders.instance.referer`). Commit `3510b2a`. |
 | **B2** | Tiến độ tải nhảy lùi (pool xong lệch thứ tự, gán theo index). | ✅ 2026-08-25 | `downloadPages` đếm số trang **đã xong** (`++done`), gọi `onPage(done)` — không theo index. Commit `e4e87db`. |
 | **B4** | Không huỷ được download đang chạy. | ✅ 2026-08-25 | Thêm `_cancelled` Set + `shouldCancel`, `remove()` báo dừng trước khi xoá dir. Commit `e4e87db`. |
+| **T1** | Test gọi mạng thật trong suite mặc định → mất mạng là cả suite đỏ, không phân biệt lỗi code với lỗi mạng. | ✅ 2026-08-25 | `test/truyenqq_live_test.dart`: named-arg `tags: ['live']` vào đúng 2 test live (test_api 0.7.11 chặn @Tags cấp test → dùng named-arg); tạo `dart_test.yaml` skip tag live. Test registry `:9-12` không tag. Suite offline **+86 ~2 pass** (2 live skip), chạy live thật `--tags live --run-skipped` **+2 pass**. NOTE: trạng thái thô trên nhánh `test/t1-tag-live` đang bị session ngoài gộp đè (xem team-loop-state). |
 | **T2** | Không test cho `DownloadManager` (pool/resume/huỷ — phần dễ vỡ nhất). | ⏳ test code xong, chưa commit | Tách `downloadPages` thành hàm cấp file có `download` inject để test không đụng mạng. 4 test: pool đủ N trang + progress đơn điệu, resume bỏ qua file có sẵn, huỷ dừng thật. Pass 5/5 riêng. Nằm trong cây đang có commit ngoài (smoke test) — chưa dám gộp. |
 
 ## Tab hiện tại (X1 reference)

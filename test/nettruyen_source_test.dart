@@ -106,6 +106,22 @@ void main() {
         );
       },
     );
+
+    /// Mặt còn lại của N12: sau khi bỏ `catch` nuốt lỗi, nhánh DOM chỉ còn
+    /// đúng một lối vào là API trả `data` rỗng. Không có test này thì
+    /// `domChapters` là code không ai chạy, và lần tới ai đó xoá nhánh fallback
+    /// cũng không có gì đỏ.
+    test('N13: API trả danh sách rỗng thì mới rơi xuống DOM', () async {
+      final bk = NetTruyenGgBackend(
+        client: netTruyenClient(calls: <Uri>[], chapters: 0),
+      );
+
+      final chapters = await bk.fetchChapters('bach-luyen-thanh-than');
+
+      expect(chapters, hasLength(20), reason: '#nt_listchapter render 20 mục');
+      expect(chapters.first.title, 'Chương 1', reason: 'vẫn phải cũ → mới');
+      expect(chapters.first.id, 'bach-luyen-thanh-than/chuong-1');
+    });
   });
 
   group('ảnh trang', () {

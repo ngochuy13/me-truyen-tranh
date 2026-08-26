@@ -6,8 +6,10 @@ import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
 import '../services/storage/library_store.dart';
 import '../theme/tokens.dart';
-import '../widgets/manga_cover.dart';
 import '../widgets/status_views.dart';
+import 'detail/detail_chapter_tile.dart';
+import 'detail/detail_description.dart';
+import 'detail/detail_header.dart';
 import 'reader_page.dart';
 
 class DetailPage extends StatefulWidget {
@@ -143,9 +145,9 @@ class _DetailPageState extends State<DetailPage> {
               padding: const EdgeInsets.all(AppSpace.page),
               sliver: SliverList(
                 delegate: SliverChildListDelegate([
-                  _Header(manga: m, api: widget.api),
+                  DetailHeader(manga: m, api: widget.api),
                   const SizedBox(height: AppSpace.loose),
-                  _Description(
+                  DetailDescription(
                     text: m.description,
                     expanded: _expanded,
                     onToggle: () => setState(() => _expanded = !_expanded),
@@ -194,7 +196,7 @@ class _DetailPageState extends State<DetailPage> {
                 ),
                 sliver: SliverList.builder(
                   itemCount: _chapters.length,
-                  itemBuilder: (context, i) => _ChapterTile(
+                  itemBuilder: (context, i) => DetailChapterTile(
                     label: _chapters[i].label(i),
                     chapter: _chapters[i],
                     downloaded: DownloadManager.instance.isDownloaded(
@@ -224,219 +226,6 @@ class _DetailPageState extends State<DetailPage> {
           manga: manga,
           chapters: _chapters,
           initialIndex: _chapters.indexOf(chapter),
-        ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatefulWidget {
-  final Manga manga;
-  final MangaApi api;
-  const _Header({required this.manga, required this.api});
-
-  @override
-  State<_Header> createState() => _HeaderState();
-}
-
-class _HeaderState extends State<_Header> {
-  (int, double)? _stats;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadStats();
-  }
-
-  Future<void> _loadStats() async {
-    if (widget.manga.id.isEmpty) return;
-    final stats = await widget.api.fetchStats(widget.manga.id);
-    if (!mounted) return;
-    setState(() => _stats = stats);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final m = widget.manga;
-    final p = context.palette;
-    final theme = Theme.of(context);
-    final (follows, rating) = _stats ?? (0, 0.0);
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: AppControl.coverWidth * 0.9,
-          child: AspectRatio(
-            aspectRatio: 0.72,
-            child: MangaCover(url: m.coverUrl, width: double.infinity),
-          ),
-        ),
-        const SizedBox(width: AppSpace.loose),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(m.title, style: theme.textTheme.titleLarge),
-              if (m.authors.isNotEmpty) ...[
-                const SizedBox(height: AppSpace.xs),
-                Text(m.authors.join(', '), style: theme.textTheme.bodySmall),
-              ],
-              const SizedBox(height: AppSpace.normal),
-              Wrap(
-                spacing: AppSpace.tight,
-                runSpacing: AppSpace.xs,
-                children: [
-                  if (rating > 0)
-                    _Stat(
-                      icon: Icons.star_rounded,
-                      label: rating.toStringAsFixed(1),
-                    ),
-                  if (follows > 0)
-                    _Stat(icon: Icons.favorite_outline, label: '$follows'),
-                  _Stat(
-                    icon: Icons.menu_book_outlined,
-                    label: _statusText(m.status),
-                  ),
-                ],
-              ),
-              if (m.genres.isNotEmpty) ...[
-                const SizedBox(height: AppSpace.normal),
-                Text(
-                  m.genres.join(' • '),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: p.textFaint,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  String _statusText(String s) {
-    switch (s) {
-      case 'ongoing':
-        return 'Đang ra';
-      case 'completed':
-        return 'Hoàn thành';
-      case 'hiatus':
-        return 'Tạm ngưng';
-      default:
-        return s.isNotEmpty ? s : 'Truyện';
-    }
-  }
-}
-
-class _Stat extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const _Stat({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 15, color: p.accentOnSurface),
-        const SizedBox(width: 4),
-        Text(label, style: Theme.of(context).textTheme.labelMedium),
-      ],
-    );
-  }
-}
-
-class _Description extends StatelessWidget {
-  final String text;
-  final bool expanded;
-  final VoidCallback onToggle;
-  const _Description({
-    required this.text,
-    required this.expanded,
-    required this.onToggle,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    if (text.isEmpty) return const SizedBox.shrink();
-    final maxLines = expanded ? null : 4;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          text,
-          maxLines: maxLines,
-          overflow: maxLines == null ? null : TextOverflow.ellipsis,
-          style: theme.textTheme.bodyMedium,
-        ),
-        const SizedBox(height: AppSpace.xs),
-        TextButton(
-          onPressed: onToggle,
-          style: TextButton.styleFrom(
-            padding: EdgeInsets.zero,
-            minimumSize: Size.zero,
-            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          ),
-          child: Text(expanded ? 'Thu gọn' : 'Xem thêm'),
-        ),
-      ],
-    );
-  }
-}
-
-class _ChapterTile extends StatelessWidget {
-  final Chapter chapter;
-  final String label;
-  final bool downloaded;
-  final VoidCallback onTap;
-  final VoidCallback onDownload;
-  final VoidCallback onRemove;
-  const _ChapterTile({
-    required this.chapter,
-    required this.label,
-    required this.downloaded,
-    required this.onTap,
-    required this.onDownload,
-    required this.onRemove,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppControl.radius),
-      hoverColor: context.surface.hoverFill,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpace.normal),
-        child: Row(
-          children: [
-            Icon(
-              downloaded ? Icons.check_circle : Icons.menu_book_outlined,
-              size: 18,
-              color: downloaded ? Colors.green : p.textSecondary,
-            ),
-            const SizedBox(width: AppSpace.normal),
-            Expanded(child: Text(label, style: theme.textTheme.bodyMedium)),
-            if (chapter.pageCount > 0)
-              Text(
-                '${chapter.pageCount} tr',
-                style: theme.textTheme.bodySmall?.copyWith(color: p.textFaint),
-              ),
-            IconButton(
-              tooltip: downloaded ? 'Xoá khỏi máy' : 'Tải chương',
-              icon: Icon(
-                downloaded ? Icons.delete_outline : Icons.download_outlined,
-                size: 20,
-              ),
-              onPressed: downloaded ? onRemove : onDownload,
-            ),
-          ],
         ),
       ),
     );

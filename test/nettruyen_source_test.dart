@@ -87,6 +87,25 @@ void main() {
       expect(calls.single.path, '/tim-truyen');
       expect(calls.single.queryParameters['keyword'], 'bách luyện');
     });
+
+    /// Blocker Tick N2: API chương trả 500 nhưng trang chi tiết vẫn hợp lệ.
+    /// Trước kia `_chaptersFromApi` nuốt mọi lỗi rồi rơi xuống DOM — truyện
+    /// 1325 chương im lặng hiện 20. Giờ phải **ném** chứ không cụt danh sách.
+    test(
+      'N12: API chương trả 500 phải ném ApiException, không về 20 mục DOM',
+      () async {
+        final bk = NetTruyenGgBackend(
+          client: netTruyenClient(calls: <Uri>[], chapterListStatus: 500),
+        );
+
+        await expectLater(
+          bk.fetchChapters('bach-luyen-thanh-than'),
+          throwsA(
+            isA<ApiException>().having((e) => e.statusCode, 'statusCode', 500),
+          ),
+        );
+      },
+    );
   });
 
   group('ảnh trang', () {

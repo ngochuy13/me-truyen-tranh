@@ -130,29 +130,26 @@ abstract class NetTruyenBase extends SourceBackend {
     return oldestFirst(fromApi.isEmpty ? _parse.domChapters(doc) : fromApi);
   }
 
-  /// Chương từ API. Hỏng thì trả rỗng để [fetchChapters] rơi xuống DOM —
-  /// TODO(BE): DOM chỉ có 20 mục nên nhánh đó là danh sách **cụt**, cần một
-  /// đường báo cho UI biết thay vì hiện 20 chương như thể đó là tất cả.
+  /// Chương từ API. Chỉ rơi xuống DOM khi API trả về danh sách trống (hoặc
+  /// không phải list) — mọi lỗi thật (timeout, 5xx, JSON hỏng) đều **ném** lên
+  /// [fetchChapters] để UI báo lỗi, không im lặng hiện 20 chương cụt như thể là
+  /// tất cả.
   Future<List<Chapter>> _chaptersFromApi(NetTruyenComic comic) async {
-    try {
-      final body = await _get(
-        '$chapterApiPath?${comic.apiQuery}',
-        accept: 'application/json',
+    final body = await _get(
+      '$chapterApiPath?${comic.apiQuery}',
+      accept: 'application/json',
+    );
+    final data = (jsonDecode(body) as Map<String, dynamic>)['data'];
+    if (data is! List || data.isEmpty) return const [];
+    return data.whereType<Map>().map((raw) {
+      final item = raw.cast<String, dynamic>();
+      return Chapter(
+        id: chapterRef(comic, item),
+        title: '${item['chapter_name'] ?? ''}'.trim(),
+        number: numText(item['chapter_num']),
+        pageCount: int.tryParse(numText(item['image_num'])) ?? 0,
       );
-      final data = (jsonDecode(body) as Map<String, dynamic>)['data'];
-      if (data is! List) return const [];
-      return data.whereType<Map>().map((raw) {
-        final item = raw.cast<String, dynamic>();
-        return Chapter(
-          id: chapterRef(comic, item),
-          title: '${item['chapter_name'] ?? ''}'.trim(),
-          number: numText(item['chapter_num']),
-          pageCount: int.tryParse(numText(item['image_num'])) ?? 0,
-        );
-      }).toList();
-    } catch (_) {
-      return const [];
-    }
+    }).toList();
   }
 
   @override

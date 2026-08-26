@@ -118,12 +118,22 @@ MockClient netTruyenClient({
   int pageImages = 19,
   bool jsonLd = true,
   bool gOpts = true,
+  int chapterListStatus = 200,
 }) => MockClient((req) async {
   calls.add(req.url);
   final path = req.url.path;
-  http.Response ok(String body) => http.Response.bytes(utf8.encode(body), 200);
+  http.Response ok(String body, [int status = 200]) =>
+      http.Response.bytes(utf8.encode(body), status);
 
-  if (path.contains('ChapterList')) return ok(chapterListJson(chapters));
+  if (path.contains('ChapterList')) {
+    if (chapterListStatus >= 300) {
+      return ok(
+        '{"status":$chapterListStatus,"message":"err"}',
+        chapterListStatus,
+      );
+    }
+    return ok(chapterListJson(chapters));
+  }
   if (path.startsWith('/truyen-tranh/')) {
     final segs = path.split('/').where((s) => s.isNotEmpty).toList();
     return ok(

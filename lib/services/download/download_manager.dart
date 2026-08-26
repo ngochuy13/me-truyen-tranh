@@ -5,8 +5,10 @@ import 'package:http/http.dart' as http;
 
 import '../../models/chapter.dart';
 import '../../models/manga.dart';
-import '../source/image_headers.dart';
 import '../storage/persist.dart';
+import 'download_network.dart';
+
+export 'download_network.dart';
 
 enum DownloadStatus { queued, downloading, done, error }
 
@@ -65,7 +67,12 @@ class DownloadManager extends ChangeNotifier {
   static final DownloadManager instance = DownloadManager._();
 
   static const String _manifestFile = 'downloads';
-  final http.Client _client = http.Client();
+  http.Client _client = http.Client();
+
+  /// Tiêm client để test retry bằng MockClient (chỉ dùng trong test).
+  @visibleForTesting
+  set httpClient(http.Client client) => _client = client;
+
   final Map<String, DownloadTask> _tasks = {};
 
   /// Các chương đã tải xong: key -> số trang.
@@ -211,7 +218,7 @@ class DownloadManager extends ChangeNotifier {
           notifyListeners();
         },
         shouldCancel: () => _cancelled.contains(task.key),
-        download: _downloadToFile,
+        download: downloadToFile,
       );
       if (_cancelled.contains(task.key)) return;
       task.status = DownloadStatus.done;
@@ -232,15 +239,21 @@ class DownloadManager extends ChangeNotifier {
     }
   }
 
-  Future<void> _downloadToFile(String url, File file) async {
-    final res = await _client.get(
-      Uri.parse(url),
-      headers: downloadImageHeaders(),
-    );
-    if (res.statusCode != 200) {
-      throw Exception('Lỗi tải ảnh ${res.statusCode}: $url');
-    }
-    await file.writeAsBytes(res.bodyBytes, flush: true);
+  /// Tải 1 ảnh xuống [file], retry lỗi mạng thoáng qua (R1) — xem
+  /// [retryDownload]. Chỉ ghi file khi đã có body 200 hợp lệ.
+  @visibleForTesting
+  Future<void> downloadToFile(String url, File file) async {
+    final bytes = await retryDownload<List<int>>(() async {
+      final res = await _client.get(
+        Uri.parse(url),
+        headers: downloadImageHeaders(),
+      );
+      if (res.statusCode != 200) {
+        throw HttpStatusException(res.statusCode, url);
+      }
+      return res.bodyBytes;
+    });
+    await file.writeAsBytes(bytes, flush: true);
   }
 
   Future<void> remove(String mangaId, String chapterId) async {
@@ -360,50 +373,4 @@ class DownloadManager extends ChangeNotifier {
     _client.close();
     super.dispose();
   }
-}
-
-/// Tải song song tối đa [downloadConcurrency] ảnh cùng lúc vào [dirPath],
-/// gọi [onPage] với **số trang đã xong** sau mỗi trang.
-///
-/// Báo theo chỉ số trang thì sai: 4 worker chạy lệch nhau nên trang 5 xong
-/// trước trang 2 và thanh tiến độ nhảy tới rồi giật lùi. [shouldCancel] được
-/// kiểm tra giữa các trang — khi user xoá task (B4) thì worker dừng thật
-/// thay vì tải nốt phần còn lại. [download] tách ra để test được pool mà
-/// không cần mạng thật (giống cách `downloadImageHeaders` được test).
-@visibleForTesting
-int downloadConcurrency = 4;
-
-@visibleForTesting
-Future<void> downloadPages(
-  List<String> urls,
-  String dirPath, {
-  required void Function(int done) onPage,
-  required bool Function() shouldCancel,
-  required Future<void> Function(String url, File file) download,
-}) async {
-  var next = 0;
-  var done = 0;
-  Future<void> worker() async {
-    while (true) {
-      if (shouldCancel()) return;
-      final i = next++;
-      if (i >= urls.length) return;
-      final file = File('$dirPath/$i.jpg');
-      if (!await file.exists()) {
-        await download(urls[i], file);
-      }
-      if (shouldCancel()) return;
-      onPage(++done);
-    }
-  }
-
-  await Future.wait([for (var w = 0; w < downloadConcurrency; w++) worker()]);
-}
-
-/// Header tải ảnh cho download — một số CDN chặn hotlink nên bắt buộc gửi
-/// `Referer` đúng nguồn (giống reader/cover, đọc từ [ImageHeaders]). Tách hàm
-/// thuần để test được — vùng download trước giờ không có test.
-Map<String, String> downloadImageHeaders() {
-  final r = ImageHeaders.instance.referer.value;
-  return r == null ? const {} : {'Referer': r};
 }

@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:me_truyen_tranh/services/download/download_manager.dart';
 import 'package:me_truyen_tranh/services/source/image_headers.dart';
 
@@ -116,5 +118,84 @@ void main() {
         expect(progress, [1, 2]);
       },
     );
+  });
+
+  group('retry tải ảnh qua _client (MockClient)', () {
+    late Directory dir;
+    late File out;
+
+    setUp(() async {
+      dir = await Directory.systemTemp.createTemp('dl_retry_');
+      out = File('${dir.path}/a.jpg');
+    });
+
+    tearDown(() async {
+      // Singleton dùng chung — trả về client thật để không ảnh hưởng test sau.
+      DownloadManager.instance.httpClient = http.Client();
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+
+    test('500 rồi 200 → retry rồi tải được, không ném', () async {
+      var calls = 0;
+      DownloadManager.instance.httpClient = MockClient((req) async {
+        calls++;
+        return calls == 1
+            ? http.Response('err', 500)
+            : http.Response('OK', 200);
+      });
+
+      await DownloadManager.instance.downloadToFile('http://x/a.jpg', out);
+
+      expect(calls, 2); // đúng 1 lần retry sau 500
+      expect(await out.readAsString(), 'OK');
+    });
+
+    test('MockClient ném (nghi mạng) → retry rồi 200', () async {
+      var calls = 0;
+      DownloadManager.instance.httpClient = MockClient((req) async {
+        calls++;
+        if (calls == 1) throw Exception('net down');
+        return http.Response('OK', 200);
+      });
+
+      await DownloadManager.instance.downloadToFile('http://x/a.jpg', out);
+
+      expect(calls, 2);
+      expect(await out.readAsString(), 'OK');
+    });
+
+    test(
+      'status 500 3 lần liên tiếp → hết retry, ném và không ghi file',
+      () async {
+        var calls = 0;
+        DownloadManager.instance.httpClient = MockClient((req) async {
+          calls++;
+          return http.Response('err', 500);
+        });
+
+        await expectLater(
+          DownloadManager.instance.downloadToFile('http://x/a.jpg', out),
+          throwsA(isA<HttpStatusException>()),
+        );
+
+        expect(calls, maxDownloadAttempts); // retry đúng tối đa, không vượt quá
+        expect(await out.exists(), isFalse);
+      },
+    );
+
+    test('404 vĩnh viễn → KHÔNG retry, chỉ 1 lần', () async {
+      var calls = 0;
+      DownloadManager.instance.httpClient = MockClient((req) async {
+        calls++;
+        return http.Response('not found', 404);
+      });
+
+      await expectLater(
+        DownloadManager.instance.downloadToFile('http://x/a.jpg', out),
+        throwsA(isA<HttpStatusException>()),
+      );
+
+      expect(calls, 1); // 4xx vĩnh viễn → dừng ngay
+    });
   });
 }

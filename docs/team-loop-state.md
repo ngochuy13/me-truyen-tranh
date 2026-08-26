@@ -12,6 +12,14 @@
 | 1 | T1 — tách live test bằng `tags` | test/t1-tag-live (HEAD `d931e68` *ô nhiễm*) | chặn trong phạm vi = đúng 2 file T1 | ngoài phạm vi → ghi sổ | ĐẠT | kỹ thuật xong; **chưa merge** (cây bị session ngoài ghi đè) |
 | N2 | GOAL2 · engine NetTruyen (`nettruyengg`, `nettruyenar`) | feat/nguon-nettruyen `4e93a04`+`3ae94ca` | **0 chặn** (vòng 2: sửa `_chaptersFromApi` nuốt lỗi → ném + N12, gates xanh) | 0 ngoài phạm vi (ghi nợ F5/F6) | ĐẠT (8/8 bug-case guard offline N1–N13 + 2 live thật) | **merged vào main** — cây `83d1a0d` chứa engine (session chủ cây commit thẳng lên main sau ghi chú cũ) |
 | N3 | GOAL2 · tách TruyenQQBase tham số hoá + nguồn `foxtruyen` | main `b369692` | 0 chặn (selector theo domain, tách base giữ id) | 0 ngoài phạm vi | (do session chủ cây) | **merged vào main** — `b369692`; main đạt **5 nguồn `hasBackend: true`** + T2(`8fc5ede`)+R1(`cfa17d1`) cùng cây |
+| N4 | GOAL2 · nguồn JSON API `suicaodex` + `mangaball` | worktree `agent-a061…` (base `b369692`) | 0 chặn (impact `defaultBackends` LOW) | 0 ngoài phạm vi | ĐẠT (agent tự chạy: analyze 0 · 139 pass/9 live skip · format 0) | **CHƯA merge** — base lệch trước S1; xung đột file `source_catalog.dart`; chờ user (xem ghi chú N4) |
+
+## Ghi chú tick N4 (điều phối độc lập, 2026-08-26)
+
+- THỢ-CODE của điều phối này hoàn tất `suicaodex` + `mangaball` trong worktree cách ly (base `b369692`): 0 issues · 139 pass/9 live skip · format 0. Impact `defaultBackends` **LOW**. TODO(BE): endpoint search MangaBall (`search_type=search&keyword`) chưa verify thật.
+- ⚠️ **CHƯA MERGE — base lệch:** main HEAD đã là `2d4e976`, có `b86c725` (S1) **tách `source_catalog.dart`** registry sang `source_catalog_entries.dart` → worktree N4 (base trước S1, sửa `source_catalog.dart` theo cấu trúc cũ) sẽ **conflict/trùng nhánh** khi merge. Cần rebase/merge N4 lên main mới hoặc port lại lên `source_catalog_entries.dart`.
+- 🚩 **Mâu thuẫn mục tiêu:** session chủ cây commit `b007dea`/`2d4e976` tuyên bố **"ĐẠT GATE 5/5 — đóng T1/T2/R1/S1, 5 nguồn backend, chế độ bảo trì"**. Điều này **KHÔNG khớp** goal active (10 nguồn; `hasBackend:true` chỉ 5 nguồn gồm 3 mới — mới **3/10**, còn thiếu 7: truyenqqvn, toptruyenzone2, vivicomic, suicaodex, mangaball, comick, yurineko). Stop hook vẫn gác goal. ⇒ surface cho user: tiếp tục goal 10 nguồn hay chấp nhận gate 5 nguồn.
+- N4 code nằm trong worktree (`agent-a061…`), chưa có lệnh merge từ user.
 
 ## Ghi chú tick N3 (điều phối độc lập, 2026-08-26)
 

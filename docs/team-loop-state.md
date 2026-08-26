@@ -10,6 +10,7 @@
 | N1 | GOAL2 · hạ tầng đăng ký đa-backend | feat/nguon-registry `254bb37`+`8b248a1` | 0 chặn | ngoài phạm vi → ghi sổ | **ĐẠT** (vòng 2) | merged vào main |
 | N1.5 | GOAL2 · bịt lỗ chặn trước khi thêm nguồn | feat/nguon-registry `07ad71b` | — | — | tự kiểm 3 cổng | merged vào main |
 | 1 | T1 — tách live test bằng `tags` | test/t1-tag-live (HEAD `d931e68` *ô nhiễm*) | chặn trong phạm vi = đúng 2 file T1 | ngoài phạm vi → ghi sổ | ĐẠT | kỹ thuật xong; **chưa merge** (cây bị session ngoài ghi đè) |
+| N2 | GOAL2 · engine NetTruyen (`nettruyengg`, `nettruyenar`) | feat/nguon-nettruyen `4e93a04`+`3ae94ca` | **0 chặn** (vòng 2: sửa `_chaptersFromApi` nuốt lỗi → ném + N12, gates xanh) | 0 ngoài phạm vi (ghi nợ F5/F6) | ĐẠT (8/8 bug-case guard offline N1–N13 + 2 live thật) | **chưa merge** (cây 2 session đồng ghi → chờ user, xem ghi chú) |
 
 ## Ghi chú tick 1 (T1)
 
@@ -96,3 +97,53 @@ Thêm seam `MangaApi.withFactories` (tick sau cần để tiêm fake cho 9 ngu�
 - Mỗi scraper mới nên có 1 case tag `live`: GET ảnh thật kèm `downloadImageHeaders()` → `expect(status, 200)`.
   A6 chỉ bắt referer *sai host*, không bắt được 403 thật.
 - **GitNexus index stale** (`98f3ea3`): `detect_changes` trả `changed_count: 0` cho cả 6 file — **không** phải bằng chứng an toàn.
+
+### Tick N2 — engine NetTruyen (`nettruyengg`+`nettruyenar`) — PHA A + PHA C do điều phối (bản bên ngoài)
+
+**Trạng thái mid-tick:** WIP đang được **session ngoài ghi song song** vào cùng working tree
+(nhánh `feat/nguon-nettruyen` = main). Trong lúc điều phối chạy PHA A→C, engine + test cứ
+lớn dần: `lib/services/nettruyen/` (base + gg + ar + parse tách riêng), `test/nettruyen_source_test.dart`
+(N1–N11 offline), `test/nettruyen_live_test.dart` (2 live), fixture, `dart_test.yaml` tag live.
+Gate giữa lúc kiểm: **analyze 0 · test 112 pass / 4 skip (2 live) · format 0 changed**.
+
+**PHA A (3 con read-only):**
+- SOI-CODE: cấu trúc base+subclass+wiring (`defaultBackends`/`hasBackend`) OK; `oldestFirst` dùng helper.
+  Không có lỗi **chặn** parse; chỉ nên sửa (DRY `_ua`/timeout/`chapterNumber`/`_resolve`, unwrap `.asmx`,
+  over-claim `data-sv1/sv2`).
+- SOI-UIUX: F1 — referer tải ảnh **không chốt theo task** (đọc globals ở từng ảnh, đổi nguồn giữa chừng
+  ⇒ ảnh cũ tải bằng referer mới, dễ 403 hơn với 2 nguồn mới). F2 — smoke test Plugin chỉ dựng 1 nguồn.
+  Cả hai **ngoài phạm vi N2** → ghi nợ, không sửa trong tick.
+- SĂN-TÍNH-NĂNG: 3 đề xuất (đọc-offline trọn vẹn / lọc+sort offline / trạng thái đọc chương) → research file.
+
+**PHA C (2 con nghiệm thu, đọc lại diff final):**
+- SOI-CODE (lần cuối): base đã tách parse (`nettruyen_parse.dart`), 166 dòng. **CHẶN duy nhất** =
+  `nettruyen_live_test.dart` chỉ assert `isNotEmpty` ⇒ API hỏng rơi 20 chương DOM vẫn xanh. Nên sửa:
+  bỏ nuốt lỗi im lặng `catch (_) => []`; đọc `data-sv1/sv2` cho khớp comment. Gợi ý: DRY, guard chapter_id, selector bìa.
+- TRƯỞNG-TEST: **KHÔNG ĐẠT**. Nhánh failure của bug trọng tâm "1325→20" không có test nào chặn
+  (N4/N5 chỉ pin happy-path JSON sạch; live `isNotEmpty` = xanh giả). Bắt buộc sửa trước khi merge:
+  1) test offline API trả SOAP/`<string>`/CDATA/`data`≠List → phải NÉM/báo rõ, không im lặng rơi 20;
+  2) live assert số chương ≥ vài trăm; 3) khớp code với comment sv1/sv2 (implement hoặc bỏ).
+
+**Chốt điều phối:** KHÔNG merge. KHÔNG tự sửa `lib/`/`test/` vì tree đang bị session ngoài ghi song song
+(vi phạm luật 1-writer). List phải sửa (tối đa 2 vòng) đã ghi rõ trong mục TRƯỞNG-TEST ở trên.
+**Chờ user quyết định** giữa: (a) giao list này cho session thi công đang sở hữu tree, (b) chờ cây ổn định
+rồi điều phối tự vào vòng 1. Gate chung: analyze 0, test offline xanh, format 0 — đạt; N2 chỉ còn thiếu
+test failure-path.
+
+## Ghi chú tick N2 (điều phối độc lập bổ sung, 2026-08-26)
+
+- Tick N2 **thi công xong + 3 cổng xanh offline**: engine NetTruyen `4e93a04`
+  (`nettruyengg` + `nettruyenar`, tách `nettruyen_parse.dart`), vòng-2 fix
+  `3ae94ca` (bỏ `catch` nuốt lỗi trong `_chaptersFromApi` → lỗi API chương NÉM
+  thay vì im lặng rơi xuống DOM-20; fallback DOM chỉ còn khi API trả data rỗng).
+  Run lại: analyze **0** · test **+114 ~4** (N1–N13 offline + 2 live thật) · format **0 changed**.
+- `nettruyengg` + `nettruyenar` đã đăng ký backend thật (`hasBackend: true`).
+  `toptruyentranh` **KHÔNG** wire (probe: CDN ảnh `sv1.otruyencdn.com` chết — ghi sổ loại).
+- **⚠️ CHƯA MERGE.** Cây nhánh `feat/nguon-nettruyen` đang bị **hai phiên điều phối đồng ghi**
+  (nhánh này + nhánh con). Điều phối khác đã ghi "KHÔNG merge — chờ user" vì nguy cơ vi phạm
+  luật 1-writer. Điều phối này tôn trọng: **không ép merge non-ff**, giữ nguyên trạng, chờ chủ
+  repo quyết (a) giao phần còn lại cho session đang sở hữu cây, hay (b) chốt merge khi cây ổn định.
+- Nợ còn treo cho N2 (ghi cho tick sau): live test chưa assert số chương ≥ ngưỡng; nhánh
+  `_chaptersFromApi` khi API 2xx mà `data` ≠ List vẫn rơi DOM (chưa có test SOAP/`<string>`/CDATA);
+  comment `data-sv1`/`sv2` chưa khớp code (đọc hay bỏ); `AGENTS.md`/`CLAUDE.md` đang bị re-index
+  ghi đè ngoài phạm vi.

@@ -28,3 +28,10 @@
 - `storyColumns` <720 → 1 cột (responsive.dart:26-33) — đúng breakpoint, note.
 - Reader NavigationRail/Chrome dùng `Flexible` tránh infinite width (reader_bars.dart:181-192) — đã handle, note.
 - UI lăng kính cải thiện hơn kỳ vọng: A1 tooltip/Semantics đã đóng (detail AppBar, reader bars, downloads/catalog có tooltip; reader_strip.dart:157 Semantics toggle); token màu light/dark nhất quán; reader nền đen chữ trắng không lệch theme.
+
+## PHA A tick N2 (engine NetTruyen, điều phối bên ngoài 2026-08-26) — nguồn thêm không đụng layout màn mới, 2 phát hiện mới
+
+| ID | Lăng kính | file:line | Mô tả | Mức |
+|----|-----------|-----------|-------|-----|
+| F5 | UX | download_manager.dart:238, :406-409 (đọc downloadImageHeaders lúc tải từng ảnh) | **Referer không chốt theo task tải.** `downloadImageHeaders()` đọc `ImageHeaders.instance.referer.value` toàn cục, bị `MangaApi._applyImageReferer` (manga_api.dart:178) ghi đè mỗi lần đổi nguồn — tại thời điểm tải từng ảnh, không phải lúc enqueue. Đổi nguồn khi hàng đợi còn chạy ⇒ ảnh còn lại tải bằng referer nguồn mới/null ⇒ 403. Có sẵn (truyenqq↔mangadex) nhưng dễ phơi hơn với 2 nguồn NetTruyen bắt buộc referer đúng origin. Ngoài phạm vi N2 → ghi nợ. | S — đúng nguyên lý |
+| F6 | UI | screens_smoke_test.dart:79 (fakeApi chỉ tiêm truyenqq), :141 (screenTest Plugin) | Smoke test "Plugin" chỉ dựng 1 nguồn, không render 4 nguồn thật (`plugins_page.dart:40` / `home_page.dart:205`) → lỗi render riêng của 4-mục (host tràn/thứ tự/menu cao) không bị bắt. Ngoài phạm vi N2 → ghi nợ. | S — đúng nguyên lý |

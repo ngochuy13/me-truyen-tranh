@@ -7,9 +7,9 @@ export 'source_catalog.dart' show MangaSource;
 /// Đăng ký các nguồn có sẵn — danh sách metadata nằm trong [sourceCatalog]
 /// (`source_catalog.dart`), phần này chỉ xử lý query/state.
 ///
-/// TODO(BE): hiện chỉ `mangadex` + `truyenqq` có backend thật trong Flutter.
-/// Các nguồn còn lại là metadata-placeholder để hiển thị/ghi nhận lựa chọn;
-/// khi chọn chúng, dữ liệu vẫn quay về MangaDex cho tới khi port scraper tương ứng.
+/// TODO(BE): mới `mangadex`, `truyenqq`, `nettruyengg`, `nettruyenar` có backend
+/// thật trong Flutter. Các nguồn còn lại là metadata-placeholder để hiển thị;
+/// chúng không lọt vào [supported] nên người dùng không chọn được.
 abstract final class SourceRegistry {
   static const List<MangaSource> all = sourceCatalog;
 

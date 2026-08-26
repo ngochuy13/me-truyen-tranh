@@ -151,6 +151,7 @@ const sourceCatalog = <MangaSource>[
     label: 'NetTruyenAR',
     host: 'nettruyenar.com',
     description: 'Truyện tranh Việt hoá.',
+    hasBackend: true,
   ),
   MangaSource(
     id: 'luottruyen',
@@ -355,6 +356,7 @@ const sourceCatalog = <MangaSource>[
     label: 'NetTruyenGG',
     host: 'nettruyen.gg',
     description: 'Truyện tranh Việt hoá.',
+    hasBackend: true,
   ),
   MangaSource(
     id: 'yurineko',

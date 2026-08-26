@@ -3,6 +3,13 @@
 > Sổ vận hành vòng lặp Goal/loop (điều phối bên ngoài, agent con thi công).
 > Mỗi tick: một hạng mục trọn vẹn, đủ PHA A→C. Chỉ `THỢ-CODE` ghi file `lib/`/`test/`.
 
+## 🏁 GOAL 2 ĐẠT — 10/10 nguồn (2026-08-26)
+
+Main đạt **12 `hasBackend:true`** = 2 nền (mangadex, truyenqq) + **10 nguồn mới của goal**:
+foxtruyen (N3) · nettruyengg / nettruyenar (N2) · suicaodex / mangaball (N4) · truyenqqvn /
+toptruyenzone2 / vivicomic (N3-bổ sung) · yurineko / comick (N5). **Gates xanh**: analyze 0 ·
+test 191 pass / 15 live skip · format 0. Stop hook hết gác. Chi tiết từng tick trong bảng dưới.
+
 ## Tick log
 
 | Tick | Hạng mục | Nhánh/SHA | SOI-CODE | SOI-UIUX | TRƯỞNG-TEST | Kết cục |
@@ -14,6 +21,7 @@
 | N3 | GOAL2 · tách TruyenQQBase tham số hoá + nguồn `foxtruyen` | main `b369692` | 0 chặn (selector theo domain, tách base giữ id) | 0 ngoài phạm vi | (do session chủ cây) | **merged vào main** — `b369692`; main đạt **5 nguồn `hasBackend: true`** + T2(`8fc5ede`)+R1(`cfa17d1`) cùng cây |
 | N4 | GOAL2 · nguồn JSON API `suicaodex` + `mangaball` | tick/n4-suimanga → main `45c2a0c` | 0 chặn (impact `defaultBackends` LOW) | 0 ngoài phạm vi | ĐẠT (analyze 0 · 152 pass/9 live skip · format 0) | **merged vào main** — `45c2a0c`; +`source_catalog_entries.dart` (mangaball) + `source_catalog.dart` (suicaodex) |
 | N3-bổ sung | GOAL2 · 3 nguồn HTML tĩnh `truyenqqvn`+`toptruyenzone2`+`vivicomic` | tick/n3b-html → main `f271f62` | 0 chặn (`MangaApi`+`sourceCatalog`; `detect_changes` LOW) | 0 ngoài phạm vi | ĐẠT (analyze 0 · 170 pass/12 live skip · format 0) | **merged vào main** — `f271f62`; main **8/10 goal** |
+| N5 | GOAL2 · nguồn `comick`+`yurineko` (chốt 10/10) | worktree (2 agent) → main `87fe6db`+`1a51178` | 0 chặn (impact `defaultBackends` LOW) | ngoài phạm vi (XOR header pipeline) → ghi sổ | ĐẠT (analyze 0 · 191 pass/15 live skip · format 0) | **merged vào main** — `87fe6db` (yurineko) + `1a51178` (comick); main **10/10 goal 🏁** |
 
 ## Ghi chú tick N4 (điều phối độc lập, 2026-08-26)
 
@@ -27,6 +35,13 @@
 - THỌ-CODE trong worktree cách ly làm 3 nguồn HTML tĩnh: `truyenqqvn` (engine khác hẳn TruyenQQ — URL `/{slug}`+`/{slug}/chapter-{N}`, CDN `cc3t.net`, referer bắt buộc, ảnh `data-src`, home không phân trang → dùng `/truyen-hot`), `toptruyenzone2` (CDN `sNN.anhvip.xyz` referer bắt buộc, chapterId `data-chapter`+`data-id`, URL ảnh `//sNN` prefix `https:`), `vivicomic` (không referer, `/danh-sach-truyen?page=N` div.card, chương `/{slug}-chap-{n}`).
 - **Port lên main** (worktree base lệch): copy 3 backend + test + fixture, wiring `manga_api.dart` (import + `defaultBackends`), set `hasBackend:true` đúng file sau S1 (`truyenqqvn` → `source_catalog_entries.dart`; `toptruyenzone2` + `vivicomic` → `source_catalog.dart`). detect_changes: chỉ `MangaApi`+`sourceCatalog` → **LOW**.
 - Gates trên main sau merge: **analyze 0 · test 170 pass / 12 live skip · format 0**. main đạt **10 `hasBackend:true` = 8 nguồn mới của goal (8/10)** — còn `comick`+`yurineko` (N5).
+
+## Ghi chú tick N5 (điều phối độc lập, 2026-08-26) — merged `87fe6db`+`1a51178` → 10/10 🏁
+
+- 2 THỌ-CODE chạy song song, mỗi con worktree cách ly: `yurineko` (JSON API list/detail `/api/v1/mangas` số nhiều + **ảnh mã hoá XOR** — `fetchDecodedImage` gửi header `X-Ik` + `xorDecode` `out[i]=raw[i]^key[i%16]`, key hex 32 của `imgKey`; thumbnail tuyệt đối/tương đối xử cả hai) và `comick` (JSON API feed `/api/chapters/latest?lang=vi&page=N`, chương `/api/comics/{slug}/chapter-list` chuẩn hoá `oldestFirst`, pages `chapter.images[].url` tuyệt đối, referer `https://comick.live/` bắt buộc — hotlink 403 thiếu).
+- **Port lên main** (worktree base lệch): copy 2 backend + test + fixture, wiring `manga_api.dart` (import + `defaultBackends`, chốt **12 keys**), set `hasBackend:true` đúng file sau S1 (`comick` → `source_catalog_entries.dart`; `yurineko` → `source_catalog.dart`). detect_changes: chỉ `MangaApi` + catalog → **LOW**.
+- **TODO(BE) nổi bật:** (1) comick search bị Cloudflare chặn → `[]` + TODO; (2) comick **rate-limit 429** — cần throttle ở downloader; (3) yurineko **XOR + header X-Ik chưa có đường qua pipeline ảnh hiện tại** (reader/download chỉ có Referer toàn cục) — `fetchDecodedImage`/`xorDecode` đã public sẵn để tick sau nối.
+- Gates trên main sau merge: **analyze 0 · test 191 pass / 15 live skip · format 0**. main đạt **12 `hasBackend:true` = 10 nguồn mới của goal → 10/10 🏁**; Stop hook hết gác.
 
 ## Ghi chú tick N3 (điều phối độc lập, 2026-08-26)
 

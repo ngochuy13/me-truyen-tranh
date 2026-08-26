@@ -17,6 +17,7 @@ import 'toptruyenzone2/toptruyenzone2_source.dart';
 import 'truyenqq/truyenqq_source.dart';
 import 'truyenqqvn/truyenqqvn_source.dart';
 import 'vivicomic/vivicomic_source.dart';
+import 'yurineko/yurineko_source.dart';
 
 /// Facade nguồn truyện: giữ nguồn đang chọn + ngôn ngữ, chuyển tiếp mọi lời
 /// gọi tới backend tương ứng. UI chỉ nói chuyện với lớp này.
@@ -68,6 +69,7 @@ class MangaApi {
     'truyenqqvn': () => TruyenQQVnBackend(),
     'toptruyenzone2': () => TopTruyenZone2Backend(),
     'vivicomic': () => ViviComicBackend(),
+    'yurineko': () => YurinekoBackend(),
   };
 
   final Map<String, SourceBackend Function()> _factories;

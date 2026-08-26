@@ -154,6 +154,7 @@ const sourceCatalog = <MangaSource>[
     label: 'Yurineko',
     host: 'yurinekoz.com',
     description: 'Truyện tranh bản Việt.',
+    hasBackend: true,
   ),
   MangaSource(
     id: 'kingofshojo',

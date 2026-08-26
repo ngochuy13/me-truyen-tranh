@@ -170,6 +170,7 @@ const sourceCatalogEntries = <MangaSource>[
     label: 'Comick',
     host: 'comick.live',
     description: 'Kho truyện tranh đa ngôn ngữ (EN).',
+    hasBackend: true,
   ),
   MangaSource(
     id: 'dilib',

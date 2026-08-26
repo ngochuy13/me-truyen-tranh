@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/api_types.dart';
+import 'comick/comick_source.dart';
 import 'ttl_cache.dart';
 import '../models/chapter.dart';
 import '../models/manga.dart';
@@ -62,6 +63,7 @@ class MangaApi {
     'mangadex': () => MangadexBackend(),
     'truyenqq': () => TruyenQQBackend(),
     'foxtruyen': () => FoxTruyenBackend(),
+    'comick': () => ComickBackend(),
     'mangaball': () => MangaballBackend(),
     'suicaodex': () => SuicaodexBackend(),
     'nettruyengg': () => NetTruyenGgBackend(),

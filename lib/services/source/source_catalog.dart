@@ -108,6 +108,7 @@ const sourceCatalog = <MangaSource>[
     label: 'SuicaoDex',
     host: 'suicaodex.com',
     description: 'Truyện tranh bản Việt.',
+    hasBackend: true,
   ),
   MangaSource(
     id: 'xbato',

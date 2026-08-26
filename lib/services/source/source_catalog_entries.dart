@@ -212,6 +212,7 @@ const sourceCatalogEntries = <MangaSource>[
     label: 'MangaBall',
     host: 'mangaball.net',
     description: 'Truyện tranh multi-ngôn ngữ.',
+    hasBackend: true,
   ),
   MangaSource(
     id: 'mangafire',

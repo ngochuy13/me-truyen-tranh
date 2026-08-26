@@ -5,8 +5,10 @@ import 'ttl_cache.dart';
 import '../models/chapter.dart';
 import '../models/manga.dart';
 import 'foxtruyen/foxtruyen_source.dart';
+import 'mangaball/mangaball_source.dart';
 import 'mangadex/mangadex_source.dart';
 import 'nettruyen/nettruyen_ar_source.dart';
+import 'suicaodex/suicaodex_source.dart';
 import 'nettruyen/nettruyen_gg_source.dart';
 import 'source/image_headers.dart';
 import 'source/manga_source.dart';
@@ -56,6 +58,8 @@ class MangaApi {
     'mangadex': () => MangadexBackend(),
     'truyenqq': () => TruyenQQBackend(),
     'foxtruyen': () => FoxTruyenBackend(),
+    'mangaball': () => MangaballBackend(),
+    'suicaodex': () => SuicaodexBackend(),
     'nettruyengg': () => NetTruyenGgBackend(),
     'nettruyenar': () => NetTruyenArBackend(),
   };

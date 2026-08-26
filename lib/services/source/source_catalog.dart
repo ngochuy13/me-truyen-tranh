@@ -67,6 +67,7 @@ const sourceCatalog = <MangaSource>[
     label: 'FoxTruyen',
     host: 'foxtruyen2.com',
     description: 'Truyện tranh cập nhật hàng ngày.',
+    hasBackend: true,
   ),
   MangaSource(
     id: 'mangaplus',

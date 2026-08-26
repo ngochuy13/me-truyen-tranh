@@ -4,6 +4,7 @@ import '../models/api_types.dart';
 import 'ttl_cache.dart';
 import '../models/chapter.dart';
 import '../models/manga.dart';
+import 'foxtruyen/foxtruyen_source.dart';
 import 'mangadex/mangadex_source.dart';
 import 'nettruyen/nettruyen_ar_source.dart';
 import 'nettruyen/nettruyen_gg_source.dart';
@@ -54,6 +55,7 @@ class MangaApi {
   static Map<String, SourceBackend Function()> defaultBackends() => {
     'mangadex': () => MangadexBackend(),
     'truyenqq': () => TruyenQQBackend(),
+    'foxtruyen': () => FoxTruyenBackend(),
     'nettruyengg': () => NetTruyenGgBackend(),
     'nettruyenar': () => NetTruyenArBackend(),
   };

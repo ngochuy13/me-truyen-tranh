@@ -51,4 +51,12 @@ class LibraryStore extends ChangeNotifier {
       'items': _items.values.map((m) => m.toStore()).toList(),
     });
   }
+
+  /// Chỉ dùng trong test — đưa singleton về trạng thái chưa load, tủ truyện
+  /// rỗng để mỗi case chạy độc lập từ đĩa sạch.
+  @visibleForTesting
+  void resetForTest() {
+    _loaded = false;
+    _items.clear();
+  }
 }

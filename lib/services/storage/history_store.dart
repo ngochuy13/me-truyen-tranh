@@ -109,4 +109,12 @@ class HistoryStore extends ChangeNotifier {
       'items': _entries.values.map((e) => e.toStore()).toList(),
     });
   }
+
+  /// Chỉ dùng trong test — đưa singleton về trạng thái chưa load, mục lịch sử
+  /// rỗng để mỗi case chạy độc lập từ đĩa sạch.
+  @visibleForTesting
+  void resetForTest() {
+    _loaded = false;
+    _entries.clear();
+  }
 }

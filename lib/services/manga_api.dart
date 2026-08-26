@@ -13,7 +13,10 @@ import 'nettruyen/nettruyen_gg_source.dart';
 import 'source/image_headers.dart';
 import 'source/manga_source.dart';
 import 'source/source_backend.dart';
+import 'toptruyenzone2/toptruyenzone2_source.dart';
 import 'truyenqq/truyenqq_source.dart';
+import 'truyenqqvn/truyenqqvn_source.dart';
+import 'vivicomic/vivicomic_source.dart';
 
 /// Facade nguồn truyện: giữ nguồn đang chọn + ngôn ngữ, chuyển tiếp mọi lời
 /// gọi tới backend tương ứng. UI chỉ nói chuyện với lớp này.
@@ -62,6 +65,9 @@ class MangaApi {
     'suicaodex': () => SuicaodexBackend(),
     'nettruyengg': () => NetTruyenGgBackend(),
     'nettruyenar': () => NetTruyenArBackend(),
+    'truyenqqvn': () => TruyenQQVnBackend(),
+    'toptruyenzone2': () => TopTruyenZone2Backend(),
+    'vivicomic': () => ViviComicBackend(),
   };
 
   final Map<String, SourceBackend Function()> _factories;

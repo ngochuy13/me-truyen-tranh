@@ -78,6 +78,7 @@ const sourceCatalog = <MangaSource>[
     label: 'TopTruyenZone2',
     host: 'www.toptruyenzone10.com',
     description: 'Truyện tranh Việt hoá.',
+    hasBackend: true,
   ),
   MangaSource(
     id: 'idotoshi',
@@ -127,6 +128,7 @@ const sourceCatalog = <MangaSource>[
     label: 'ViviComic',
     host: 'vivicomic.com',
     description: 'Truyện tranh bản Việt.',
+    hasBackend: true,
   ),
   MangaSource(
     id: 'vietmessenger',

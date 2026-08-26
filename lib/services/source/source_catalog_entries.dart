@@ -194,6 +194,7 @@ const sourceCatalogEntries = <MangaSource>[
     label: 'TruyenQQ.vn',
     host: 'truyenqq.com.vn',
     description: 'Truyện tranh Việt hoá.',
+    hasBackend: true,
   ),
   MangaSource(
     id: 'sakamotodays',

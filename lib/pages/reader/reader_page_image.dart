@@ -11,17 +11,26 @@ import '../../services/source/image_headers.dart';
 /// Khung chờ giữ sẵn chiều cao theo [_slotRatio]. Không giữ chỗ thì mỗi ảnh
 /// tải xong lại đẩy dải dịch đi — đang đọc mà trang nhảy là hỏng hẳn trải
 /// nghiệm, nhất là khi ảnh phía trên tải chậm hơn ảnh phía dưới.
-class ReaderPageImage extends StatelessWidget {
+class ReaderPageImage extends StatefulWidget {
   final String path;
   final bool offline;
 
   const ReaderPageImage({super.key, required this.path, required this.offline});
 
   @override
+  State<ReaderPageImage> createState() => _ReaderPageImageState();
+}
+
+class _ReaderPageImageState extends State<ReaderPageImage> {
+  /// "Chỉ số thử lại": mỗi lần bấm nút trên trang lỗi thì tăng lên, làm
+  /// `CachedNetworkImage` remount (qua `ValueKey`) để tải lại ảnh từ đầu.
+  int _retry = 0;
+
+  @override
   Widget build(BuildContext context) {
-    if (offline) {
+    if (widget.offline) {
       return Image.file(
-        File(path),
+        File(widget.path),
         width: double.infinity,
         fit: BoxFit.fitWidth,
         errorBuilder: (_, _, _) => const _Slot(child: _Broken()),
@@ -33,12 +42,14 @@ class ReaderPageImage extends StatelessWidget {
     }
     final referer = ImageHeaders.instance.referer.value;
     return CachedNetworkImage(
-      imageUrl: path,
+      key: ValueKey(_retry),
+      imageUrl: widget.path,
       width: double.infinity,
       fit: BoxFit.fitWidth,
       httpHeaders: referer == null ? null : {'Referer': referer},
       placeholder: (_, _) => const _Slot(child: _Spinner()),
-      errorWidget: (_, _, _) => const _Slot(child: _Broken()),
+      errorWidget: (_, _, _) =>
+          _Slot(child: _Broken(onRetry: () => setState(() => _retry++))),
     );
   }
 }
@@ -75,9 +86,28 @@ class _Spinner extends StatelessWidget {
 }
 
 class _Broken extends StatelessWidget {
-  const _Broken();
+  final VoidCallback? onRetry;
+  const _Broken({this.onRetry});
 
   @override
-  Widget build(BuildContext context) =>
-      const Icon(Icons.broken_image_outlined, color: Colors.white38, size: 48);
+  Widget build(BuildContext context) {
+    final onRetry = this.onRetry;
+    // Trang lỗi có thể là ảnh mạng đang trong thư viện cache dở — chìa nút tải
+    // lại thay vì để người đọc bỏ trang vô cứu (U3). Ngoại tuyến không tải ảo
+    // được nên không có nút.
+    if (onRetry == null) {
+      return const Icon(
+        Icons.broken_image_outlined,
+        color: Colors.white38,
+        size: 48,
+      );
+    }
+    return IconButton(
+      tooltip: 'Tải lại trang này',
+      iconSize: 48,
+      color: Colors.white38,
+      icon: const Icon(Icons.refresh),
+      onPressed: onRetry,
+    );
+  }
 }

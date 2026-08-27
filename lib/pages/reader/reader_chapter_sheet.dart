@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../models/chapter.dart';
 import '../../services/download/download_manager.dart';
+import '../../theme/tokens.dart';
 
 /// Bảng chọn chương. Trả về index chương được chọn, `null` nếu đóng suông.
 Future<int?> showReaderChapterSheet({
@@ -48,6 +49,7 @@ class _ChapterList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dm = DownloadManager.instance;
+    final p = context.palette;
     return ListView.builder(
       controller: controller,
       itemCount: chapters.length,
@@ -57,7 +59,7 @@ class _ChapterList extends StatelessWidget {
         return ListTile(
           leading: Icon(
             downloaded ? Icons.check_circle : Icons.menu_book_outlined,
-            color: downloaded ? Colors.green : null,
+            color: downloaded ? p.online : null,
           ),
           title: Text(
             chapters[i].label(i),

@@ -1,10 +1,14 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:me_truyen_tranh/services/download/download_manager.dart';
+import 'package:me_truyen_tranh/services/storage/persist.dart';
+import 'package:me_truyen_tranh/services/storage/storage_settings.dart';
 import 'package:me_truyen_tranh/services/source/image_headers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Header tải ảnh download phụ thuộc nguồn đang chọn (qua [ImageHeaders])
 /// — kiểm cả hai nhánh: null (MangaDex) và có Referer (TruyenQQ, CDN chặn
@@ -197,5 +201,81 @@ void main() {
 
       expect(calls, 1); // 4xx vĩnh viễn → dừng ngay
     });
+  });
+
+  group('init dựng lại task từ manifest (UX-dl-02)', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+
+    late Directory tmp;
+
+    /// Giả lập path_provider về thư mục temp, mặc định các pref sạch.
+    void mockDocumentsDir(String path) {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(
+            const MethodChannel('plugins.flutter.io/path_provider'),
+            (call) async =>
+                call.method == 'getApplicationDocumentsDirectory' ? path : null,
+          );
+    }
+
+    setUp(() async {
+      SharedPreferences.setMockInitialValues({});
+      tmp = await Directory.systemTemp.createTemp('dl_init_');
+      final docs = '${tmp.path}${Platform.pathSeparator}docs';
+      await Directory(docs).create(recursive: true);
+      mockDocumentsDir(docs);
+      await StorageSettings.instance.load();
+      // Khởi đầu sạch (singleton sống xuyên suốt file test).
+      await DownloadManager.instance.deleteAllDownloads();
+    });
+
+    tearDown(() async {
+      if (await tmp.exists()) await tmp.delete(recursive: true);
+    });
+
+    test(
+      'manifest có chương → init dựng task done để màn Tải xuống còn thấy',
+      () async {
+        await PersistFile.writeMap('downloads', {
+          'items': {'truyen-a:chap-1': 3},
+          'meta': {
+            'truyen-a:chap-1': {'manga': 'Truyện A', 'chapter': '1'},
+          },
+        });
+
+        await DownloadManager.instance.init();
+
+        final tasks = DownloadManager.instance.tasks;
+        expect(tasks.length, 1);
+        expect(tasks.first.key, 'truyen-a:chap-1');
+        expect(tasks.first.mangaTitle, 'Truyện A');
+        expect(tasks.first.status, DownloadStatus.done);
+        // Đã tải đủ → progress bằng total, không nằm trong _pending để tải lại.
+        expect(tasks.first.progress, 3);
+        expect(tasks.first.total, 3);
+        expect(
+          DownloadManager.instance.isDownloaded('truyen-a', 'chap-1'),
+          isTrue,
+        );
+      },
+    );
+
+    test('manifest rỗng → init không dựng task thừa', () async {
+      await DownloadManager.instance.init();
+      expect(DownloadManager.instance.tasks, isEmpty);
+    });
+
+    test(
+      'key hỏng trong manifest → init bỏ qua, không dựng task vô nghĩa',
+      () async {
+        await PersistFile.writeMap('downloads', {
+          'items': {'key-khong-hai-cham': 3},
+          'meta': <String, dynamic>{},
+        });
+
+        await DownloadManager.instance.init();
+        expect(DownloadManager.instance.tasks, isEmpty);
+      },
+    );
   });
 }

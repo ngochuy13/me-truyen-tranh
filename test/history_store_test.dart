@@ -7,6 +7,8 @@ import 'package:me_truyen_tranh/models/chapter.dart';
 import 'package:me_truyen_tranh/models/manga.dart';
 import 'package:me_truyen_tranh/services/storage/history_store.dart';
 import 'package:me_truyen_tranh/services/storage/persist.dart';
+import 'package:me_truyen_tranh/services/storage/storage_settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Lịch sử đọc: load file chưa có thì rỗng, ghi nhận truyện khác nhau thì sắp
 /// theo lần đọc gần nhất, và ghi đè đúng khi cùng một truyện được đọc lại.
@@ -31,10 +33,14 @@ void main() {
   }
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     tmp = await Directory.systemTemp.createTemp('history_store_');
     final docs = '${tmp.path}${Platform.pathSeparator}docs';
     await Directory(docs).create(recursive: true);
     mockDocumentsDir(docs);
+    // Singleton giữ thư mục của case trước -> nạp lại để đứng trên thư mục tạm
+    // của chính nó (PersistFile giờ quy root JSON qua StorageSettings).
+    await StorageSettings.instance.load();
     HistoryStore.instance.resetForTest();
     await HistoryStore.instance.load();
   });

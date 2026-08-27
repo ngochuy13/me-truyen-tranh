@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:me_truyen_tranh/models/manga.dart';
 import 'package:me_truyen_tranh/services/storage/library_store.dart';
 import 'package:me_truyen_tranh/services/storage/persist.dart';
+import 'package:me_truyen_tranh/services/storage/storage_settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Tủ truyện (follow): load file chưa có thì rỗng, toggle thêm/gỡ theo trạng
 /// thái, nhiều truyện không trùng, và persist khôi phục đúng từ đĩa.
@@ -34,10 +36,14 @@ void main() {
   }
 
   setUp(() async {
+    SharedPreferences.setMockInitialValues({});
     tmp = await Directory.systemTemp.createTemp('library_store_');
     final docs = '${tmp.path}${Platform.pathSeparator}docs';
     await Directory(docs).create(recursive: true);
     mockDocumentsDir(docs);
+    // Singleton giữ thư mục của case trước -> nạp lại để đứng trên thư mục tạm
+    // của chính nó (PersistFile giờ quy root JSON qua StorageSettings).
+    await StorageSettings.instance.load();
     LibraryStore.instance.resetForTest();
     await LibraryStore.instance.load();
   });

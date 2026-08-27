@@ -57,9 +57,20 @@ class FakeBackend extends SourceBackend {
   ({int chapters, int detail, int stats}) get fetchCounts =>
       (chapters: _chapters, detail: _detail, stats: _stats);
 
+  /// Tổng số lời gọi `fetchManga` / `searchManga` chạm backend.
+  int get listCount => _list;
+  int get searchCount => _search;
+
+  /// Lời gọi `fetchManga` / `searchManga` tách theo (lọc, trang) / (từ khoá,
+  /// trang) — dùng để soi cache danh sách và phát hiện trộn trang/từ khoá.
+  final Map<String, int> mangaCalls = {};
+  final Map<String, int> searchCalls = {};
+
   int _chapters = 0;
   int _detail = 0;
   int _stats = 0;
+  int _list = 0;
+  int _search = 0;
 
   @override
   Future<List<Chapter>> fetchChapters(String id) async {
@@ -80,12 +91,22 @@ class FakeBackend extends SourceBackend {
   }
 
   @override
-  Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) =>
-      throw UnimplementedError();
+  Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) async {
+    _list++;
+    final key =
+        '${filter.sort.name}:${filter.status.name}:'
+        '${filter.lang.name}:$page';
+    mangaCalls[key] = (mangaCalls[key] ?? 0) + 1;
+    return const <Manga>[];
+  }
 
   @override
-  Future<List<Manga>> searchManga(String keyword, {int page = 1}) =>
-      throw UnimplementedError();
+  Future<List<Manga>> searchManga(String keyword, {int page = 1}) async {
+    _search++;
+    final key = '$keyword:$page';
+    searchCalls[key] = (searchCalls[key] ?? 0) + 1;
+    return const <Manga>[];
+  }
 
   @override
   Future<List<String>> fetchChapterPages(String chapterId) =>

@@ -112,6 +112,14 @@ class MangaApi {
     ttl: const Duration(seconds: 120),
   );
 
+  /// Cache danh sách truyện (`fetchManga`, `searchManga`) theo
+  /// `sourceId:list-or-search:filter:page` — không cache thì mỗi lần quay lại
+  /// màn Home lại kéo lại trang 1 từ mạng. Danh sách biến động nhanh hơn chi
+  /// tiết nên TTL ngắn (30s) để không giữ dữ liệu cũ quá lâu.
+  final TtlCache<String, List<Manga>> _listCache = TtlCache(
+    ttl: const Duration(seconds: 30),
+  );
+
   ValueListenable<MangaSource> get sourceListenable => _source;
   MangaSource get source => _source.value;
 
@@ -144,10 +152,23 @@ class MangaApi {
     _detailCache.clear();
     _chaptersCache.clear();
     _statsCache.clear();
+    _listCache.clear();
   }
 
   /// Key cache gắn nguồn hiện tại, tránh trộn khi đổi nguồn trong vòng TTL.
   String _cacheKey(String id) => '${_source.value.id}:$id';
+
+  /// Key cache cho danh sách (Home / tìm kiếm): gắn nguồn, loại danh sách, đặc
+  /// trưng bộ lọc/từ khoá và **trang** — hai trang khác nhau cùng một bộ lọc
+  /// không được trùng key, nếu không trang 2 lại trả về dữ liệu của trang 1.
+  /// Bộ lọc gồm cả lang, nên hai bộ lọc khác nhau không trộn dữ liệu.
+  String _listCacheKey(MangaFilter filter, int page) =>
+      '${_source.value.id}:list:${filter.sort.name}:'
+      '${filter.status.name}:${filter.lang.name}:$page';
+
+  /// Key cache cho tìm kiếm theo từ khoá + trang.
+  String _searchCacheKey(String keyword, int page) =>
+      '${_source.value.id}:search:$keyword:$page';
 
   /// Ngôn ngữ chương: chuyển tiếp tới **mọi** backend đã dựng (nguồn
   /// một-ngôn-ngữ no-op) và nhớ lại cho backend dựng sau. Bộ lọc ở màn Home
@@ -194,10 +215,16 @@ class MangaApi {
       ImageHeaders.instance.referer.value = imageReferer;
 
   Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) =>
-      _backend.fetchManga(filter, page: page);
+      _listCache.get(
+        _listCacheKey(filter, page),
+        () => _backend.fetchManga(filter, page: page),
+      );
 
   Future<List<Manga>> searchManga(String keyword, {int page = 1}) =>
-      _backend.searchManga(keyword, page: page);
+      _listCache.get(
+        _searchCacheKey(keyword, page),
+        () => _backend.searchManga(keyword, page: page),
+      );
 
   Future<Manga> fetchMangaDetail(String id) =>
       _detailCache.get(_cacheKey(id), () => _backend.fetchMangaDetail(id));

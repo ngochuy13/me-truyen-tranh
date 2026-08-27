@@ -65,3 +65,10 @@
 | ID | Lăng kính | file:line | Mô tả | Mức |
 |----|-----------|-----------|-------|-----|
 | UX-dl-01 | UX | downloads_page.dart:128 (onRemove→`dm.remove`) | **Xoá chương đã tải từ màn Tải xuống là thao tác phá huỷ không xác nhận.** Nút X → `dm.remove()` gỡ file ảnh thật khỏi đĩa + manifest (B4 đã cho huỷ đúng task). Task `done` xoá thẳng mà không hỏi, không hoàn tác. Đã sửa: task `done` hỏi `AlertDialog` ("Xoá chương đã tải?", không hoàn tác được, vẫn đọc online); queued/downloading/error (chỉ bỏ khỏi hàng đợi, không phá file) vẫn xoá thẳng. Reuse pattern xác nhận của CleanupSection. Branch `uiux/cat-bai-va-cai-dat`. analyze 0 · test 197/197 · format 0. | S — ĐÃ SỬA |
+
+## Loop tick 2026-08-27 (4) — vùng Reader (#3), 2 sửa code + 1 ghi sổ
+
+### Đã sửa (commit `ac1e5dc`, branch `uiux/cat-bai-va-cai-dat`, analyze 0 · test 197 pass · format 0)
+- **UX-reader-01** (S, UX, đúng nguyên lý) — đóng **U3**: `reader_page_image.dart` trang mạng lỗi thành nút refresh "Tải lại trang này" (bấm `setState` tăng nonce → remount `CachedNetworkImage` qua `ValueKey`, tải lại). Ngoại tuyến (`Image.file`) không có nút (không tải ảo được).
+- **UX-reader-02** (S, UI, đúng nguyên lý) — đóng nửa **UI2**: `reader_chapter_sheet.dart:60` icon "đã tải" dùng `p.online` thay `Colors.green`. (Nửa còn lại `detail_page.dart:127` `redAccent` vẫn mở.)
+- **UX-reader-03** (S, UX) — [CHƯA SỬA, ghi sổ] `reader_chapter_end.dart:33,40` font `14/13` hardcode + `reader_bars.dart:124` `fontSize:12` (đã liệt kê sẵn trong UI3). Không kéo textScaler vì chrome nổi trên ảnh cần cỡ cố định đọc được; đã có comment lý do. M/L.

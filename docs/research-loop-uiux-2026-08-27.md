@@ -41,3 +41,16 @@
 
 **Phát hiện:**
 - `UX-dl-01` (S, UX, **ĐÃ SỬA**): nút X trên task đã-tải xoá thẳng file chương không xác nhận → đã thêm AlertDialog cho task `done` (+ `mounted` sau await; queued/đang tải chỉ bỏ hàng đợi không cần hỏi). analyze 0 · test 197/197 · format 0. Branch `uiux/cat-bai-va-cai-dat`.
+
+## Tick 4 (cùng ngày) — vùng Reader (#3)
+
+**Đã xem:** `reader_page.dart` (209), `reader_strip.dart` (179), `reader_page_image.dart` (83), `reader_bars.dart` (203), `reader_chapter_end.dart` (52), `reader_chapter_sheet.dart` (76), `reader_progress_recorder.dart` (59).
+**Sạch/lưu ý:** ListView.builder lazy + `ScrollCacheExtent.viewport(1.5)`, scroll listener đo trang sau khung hình + gộp 1 lần/frame, recorder gom 600ms + flush đổi chương/rời, KeyedSubtree chống rò GlobalKey, Semantics + tooltip đầy đủ, chrome FontSize cứng là cố ý (nổi trên ảnh). ReaderProgressRecorder chỉ `record()` — không touch (B2 xưa đóng).
+
+**Phát hiện mới + sửa:**
+- `UX-reader-01` (S, ĐÃ SỬA) — đóng U3: trang mạng lỗi có nút "Tải lại trang này" (nonce remount Cache). `reader_page_image.dart`.
+- `UX-reader-02` (S, ĐÃ SỬA) — đóng nửa UI2: icon đã tải theo `p.online`. `reader_chapter_sheet.dart:60`.
+- `UX-reader-03` (S, M/L, ghi sổ) — chrome FontSize 12/13/14 cứng (UI3); chấp nhận do nổi trên ảnh.
+- Commit `ac1e5dc`. analyze 0 · test 197 pass · format 0. Không merge.
+
+**Vùng soi tick sau:** Reader #3 đã xong kỹ. Xoay vòng theo bảng → **Nguồn (Plugin) #4** (chưa soi file `source/*` backend) hoặc **Đóng gói #7** (chưa soi). Đề cử **Đóng gói #7** — mảnh (package_page 171) + đã có Fuel F3 non-lazy chờ soi kỹ.

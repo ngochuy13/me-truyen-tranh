@@ -303,9 +303,14 @@ class _HomePageState extends State<HomePage> {
           SliverPadding(
             padding: const EdgeInsets.all(AppSpace.loose),
             sliver: SliverGrid(
+              // 0.58: bìa 3/4 chiếm 1/0.75 ≈ 1.333 chiều rộng, phần chữ còn lại
+              // ≈ 1/0.58 − 1.333 ≈ 0.39 chiều rộng (~110px ở ô hẹp nhất) — đủ
+              // cho title bật 2 dòng + dòng chương + một meta dưới bìa, không
+              // ép chữ. (Cũ hơn 0.52: phần chữ thừa chỗ, Spacer() đẩy chữ rơi
+              // xuống đáy tạo khoảng trống lơ lửng.)
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
-                childAspectRatio: 0.52,
+                childAspectRatio: 0.58,
                 mainAxisSpacing: AppSpace.loose,
                 crossAxisSpacing: AppSpace.loose,
               ),

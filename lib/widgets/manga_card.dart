@@ -15,6 +15,7 @@ class MangaPosterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final p = context.palette;
     return GlassCard(
       onTap: onTap,
       isInset: false,
@@ -45,7 +46,9 @@ class MangaPosterCard extends StatelessWidget {
               ],
             ),
           ),
-          // Phần chữ co giãn để lấp phần cao còn lại của ô lưới (không tràn).
+          // Phần chữ xếp gọn ngay dưới bìa theo chiều cao tự nhiên; khoảng
+          // trống còn lại của ô lưới nằm đều phía dưới chứ không lơ lửng giữa
+          // chữ (trước đây Spacer() đẩy authors xuống đáy tạo lệch).
           Expanded(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(
@@ -55,6 +58,7 @@ class MangaPosterCard extends StatelessWidget {
                 AppSpace.normal,
               ),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
@@ -66,19 +70,47 @@ class MangaPosterCard extends StatelessWidget {
                       height: 1.2,
                     ),
                   ),
-                  const SizedBox(height: AppSpace.xs),
-                  if (manga.authors.isNotEmpty) ...[
+                  // Dòng "Chương X" — điểm nhấn khớp tab "Mới cập nhật".
+                  if (_chapterLabel != null) ...[
+                    const SizedBox(height: AppSpace.xs),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.auto_stories_outlined,
+                          size: 13,
+                          color: p.accentOnSurface,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            _chapterLabel!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: p.accentOnSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  if (_meta(context) != null) ...[
+                    const SizedBox(height: AppSpace.xs),
+                    _meta(context)!,
+                  ],
+                  if (manga.genres.isNotEmpty) ...[
+                    const SizedBox(height: AppSpace.xs),
                     Text(
-                      manga.authors.join(', '),
+                      manga.genres.take(4).join(' • '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: context.palette.textFaint,
+                        color: p.textFaint,
                       ),
                     ),
-                    const Spacer(),
-                  ] else
-                    const Spacer(),
+                  ],
                 ],
               ),
             ),
@@ -86,6 +118,76 @@ class MangaPosterCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Nhãn chương mới nhất, tránh "Chương Chương": nguồn scrape (TruyenQQ) trả
+  /// [latestChapter] đã kèm sẵn "Chương", nguồn REST (MangaDex) chỉ trả số trần
+  /// — nối tiền tố vô điều kiện thì lặp chữ. Mirror `Chapter.label`.
+  String? get _chapterLabel {
+    final t = manga.latestChapter?.trim() ?? '';
+    if (t.isEmpty) return null;
+    final lower = t.toLowerCase();
+    if (lower.startsWith('chương') || lower.startsWith('chapter')) return t;
+    return 'Chương $t';
+  }
+
+  /// Một dòng meta có dữ liệu, ưu tiên rating → lượt theo dõi → năm. Chọn đúng
+  /// một để không nhồi mấy dòng nhỏ làm card cao.
+  Widget? _meta(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = context.palette;
+    final style = theme.textTheme.labelSmall?.copyWith(color: p.textSecondary);
+    if (manga.rating > 0) {
+      return _metaRow(
+        context,
+        icon: Icons.star_rounded,
+        iconColor: p.warn,
+        text: manga.rating.toStringAsFixed(1),
+        style: style,
+      );
+    }
+    if (manga.followCount > 0) {
+      return _metaRow(
+        context,
+        icon: Icons.favorite_outline,
+        text: _compactCount(manga.followCount),
+        style: style,
+      );
+    }
+    final year = manga.year;
+    if (year != null) {
+      return _metaRow(
+        context,
+        icon: Icons.calendar_today_outlined,
+        text: '$year',
+        style: style,
+      );
+    }
+    return null;
+  }
+
+  Widget _metaRow(
+    BuildContext context, {
+    required IconData icon,
+    required String text,
+    required TextStyle? style,
+    Color? iconColor,
+  }) {
+    final p = context.palette;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: iconColor ?? p.textSecondary),
+        const SizedBox(width: 4),
+        Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+      ],
+    );
+  }
+
+  /// Số lượt theo dõi gọn: 1234 -> "1.2K", 12345 -> "12.3K".
+  String _compactCount(int n) {
+    if (n >= 1000) return '${(n / 1000).toStringAsFixed(1)}K';
+    return '$n';
   }
 
   String get _statusLabel {

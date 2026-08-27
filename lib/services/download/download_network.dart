@@ -44,8 +44,12 @@ Future<void> downloadPages(
 /// Header tải ảnh cho download — một số CDN chặn hotlink nên bắt buộc gửi
 /// `Referer` đúng nguồn (giống reader/cover, đọc từ [ImageHeaders]). Tách hàm
 /// thuần để test được — vùng download trước giờ không có test.
-Map<String, String> downloadImageHeaders() {
-  final r = ImageHeaders.instance.referer.value;
+///
+/// [referer] nếu truyền sẽ thắng giá trị toàn cục — dùng để **chốt referer
+/// theo task** (F5): tải một chương phải giữ đúng referer của nguồn lúc enqueue,
+/// không đọc lại giá trị toàn cục (có thể đã đổi nguồn giữa chừng → 403).
+Map<String, String> downloadImageHeaders({String? referer}) {
+  final r = referer ?? ImageHeaders.instance.referer.value;
   return r == null ? const {} : {'Referer': r};
 }
 

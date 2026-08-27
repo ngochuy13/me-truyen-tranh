@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../models/chapter.dart';
 import '../../models/manga.dart';
+import '../source/image_headers.dart';
 import '../storage/persist.dart';
 import 'download_models.dart';
 import 'download_network.dart';
@@ -153,6 +154,9 @@ class DownloadManager extends ChangeNotifier {
       chapterId: chapter.id,
       chapterTitle: chapter.display,
       total: pages.length,
+      // Chốt referer của nguồn đang chọn (F5): tải sau này đừng đọc lại giá
+      // trị toàn cục — đổi nguồn giữa chừng sẽ làm ảnh còn lại 403.
+      referer: ImageHeaders.instance.referer.value,
     );
     // Gắn danh sách trang vào task để xử lý trong loop.
     _pending[task.key] = pages;
@@ -199,7 +203,8 @@ class DownloadManager extends ChangeNotifier {
           notifyListeners();
         },
         shouldCancel: () => _cancelled.contains(task.key),
-        download: downloadToFile,
+        download: (url, file) =>
+            downloadToFile(url, file, referer: task.referer),
       );
       if (_cancelled.contains(task.key)) return;
       task.status = DownloadStatus.done;
@@ -222,12 +227,15 @@ class DownloadManager extends ChangeNotifier {
 
   /// Tải 1 ảnh xuống [file], retry lỗi mạng thoáng qua (R1) — xem
   /// [retryDownload]. Chỉ ghi file khi đã có body 200 hợp lệ.
+  ///
+  /// [referer] là referer nguồn đã chốt cho task (F5) — thắng giá trị toàn cục,
+  /// nên đổi nguồn giữa chừng không làm ảnh còn lại 403.
   @visibleForTesting
-  Future<void> downloadToFile(String url, File file) async {
+  Future<void> downloadToFile(String url, File file, {String? referer}) async {
     final bytes = await retryDownload<List<int>>(() async {
       final res = await _client.get(
         Uri.parse(url),
-        headers: downloadImageHeaders(),
+        headers: downloadImageHeaders(referer: referer),
       );
       if (res.statusCode != 200) {
         throw HttpStatusException(res.statusCode, url);

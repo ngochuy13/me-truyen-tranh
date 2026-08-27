@@ -29,6 +29,10 @@ class DownloadTask {
   final String chapterTitle;
   final int total;
 
+  /// Referer nguồn chốt lúc enqueue — tải nhớ đúng nguồn dù người dùng đã đổi
+  /// nguồn giữa chừng (F5). Null = nguồn không cần header.
+  final String? referer;
+
   DownloadStatus status;
   int progress;
   String? error;
@@ -40,6 +44,7 @@ class DownloadTask {
     required this.chapterId,
     required this.chapterTitle,
     required this.total,
+    this.referer,
     this.status = DownloadStatus.queued,
     this.progress = 0,
     this.error,

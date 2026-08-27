@@ -21,6 +21,11 @@ class _PackagePageState extends State<PackagePage> {
   List<DownloadedChapter>? _chapters;
   String? _message;
 
+  /// Chương đang xuất CBZ (hoá đơn theo `DownloadedChapter` không có id ổn
+  /// định — dùng key manga:chapter). Khoá nút tương ứng để không bấm chồng
+  /// hai lần xuất cùng một chương.
+  String? _exporting;
+
   @override
   void initState() {
     super.initState();
@@ -47,6 +52,9 @@ class _PackagePageState extends State<PackagePage> {
       s.replaceAll(RegExp(r'[\\/:*?"<>|]'), '').trim();
 
   Future<void> _export(DownloadedChapter ch) async {
+    final key = '${ch.mangaId}:${ch.chapterId}';
+    if (_exporting != null) return;
+    setState(() => _exporting = key);
     try {
       final dir = await PersistFile.exportRoot();
       final filename =
@@ -67,6 +75,8 @@ class _PackagePageState extends State<PackagePage> {
       if (!mounted) return;
       _message = 'Xuất lỗi: $e';
       setState(() {});
+    } finally {
+      if (mounted) setState(() => _exporting = null);
     }
   }
 
@@ -98,7 +108,13 @@ class _PackagePageState extends State<PackagePage> {
             )
           else
             ...chapters.map(
-              (ch) => _PackTile(chapter: ch, onExport: () => _export(ch)),
+              (ch) => _PackTile(
+                chapter: ch,
+                busy: _exporting == '${ch.mangaId}:${ch.chapterId}',
+                // Khi đang xuất một chương, khoá nút mọi tile — gói 2-3 chương
+                // cùng lúc là hai luồng đọc file/ghi zip chồng đè đĩa.
+                onExport: _exporting == null ? () => _export(ch) : null,
+              ),
             ),
           if (_message != null) ...[
             const SizedBox(height: AppSpace.loose),
@@ -115,8 +131,13 @@ class _PackagePageState extends State<PackagePage> {
 
 class _PackTile extends StatelessWidget {
   final DownloadedChapter chapter;
-  final VoidCallback onExport;
-  const _PackTile({required this.chapter, required this.onExport});
+  final bool busy;
+  final VoidCallback? onExport;
+  const _PackTile({
+    required this.chapter,
+    required this.busy,
+    required this.onExport,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -154,8 +175,14 @@ class _PackTile extends StatelessWidget {
               width: 132,
               child: OutlinedButton.icon(
                 onPressed: onExport,
-                icon: const Icon(Icons.archive_outlined, size: 18),
-                label: const Text('Xuất CBZ'),
+                icon: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.archive_outlined, size: 18),
+                label: Text(busy ? 'Đang xuất…' : 'Xuất CBZ'),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpace.normal,

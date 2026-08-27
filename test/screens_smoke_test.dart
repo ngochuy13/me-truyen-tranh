@@ -10,7 +10,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:me_truyen_tranh/models/chapter.dart';
 import 'package:me_truyen_tranh/models/manga.dart';
-import 'package:me_truyen_tranh/pages/catalog_page.dart';
 import 'package:me_truyen_tranh/pages/detail_page.dart';
 import 'package:me_truyen_tranh/pages/downloads_page.dart';
 import 'package:me_truyen_tranh/pages/duplicates_page.dart';
@@ -134,7 +133,6 @@ void main() {
 
   screenTest('Tải truyện', (api) => DownloadsPage(api: api));
   screenTest('Mới cập nhật', (api) => HomePage(api: api));
-  screenTest('Đọc online', (api) => CatalogPage(api: api));
   screenTest('Thư viện', (api) => LibraryPage(api: api));
   screenTest('Đóng gói', (api) => const PackagePage());
   screenTest('Ảnh trùng', (api) => const DuplicatesPage());

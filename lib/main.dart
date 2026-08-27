@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'pages/catalog_page.dart';
 import 'pages/downloads_page.dart';
 import 'pages/duplicates_page.dart';
 import 'pages/home_page.dart';
@@ -144,11 +143,6 @@ class _RootShellState extends State<_RootShell> {
       label: 'Mới cập nhật',
     ),
     (
-      icon: Icons.menu_book_outlined,
-      active: Icons.menu_book,
-      label: 'Đọc online',
-    ),
-    (
       icon: Icons.auto_stories_outlined,
       active: Icons.auto_stories,
       label: 'Thư viện',
@@ -170,11 +164,10 @@ class _RootShellState extends State<_RootShell> {
   Widget _pageAt(int i) => switch (i) {
     0 => DownloadsPage(api: widget.api),
     1 => HomePage(api: widget.api),
-    2 => CatalogPage(api: widget.api),
-    3 => LibraryPage(api: widget.api),
-    4 => const PackagePage(),
-    5 => const DuplicatesPage(),
-    6 => PluginsPage(api: widget.api),
+    2 => LibraryPage(api: widget.api),
+    3 => const PackagePage(),
+    4 => const DuplicatesPage(),
+    5 => PluginsPage(api: widget.api),
     _ => const SettingsPage(),
   };
 

@@ -116,36 +116,27 @@ class DownloadManager extends ChangeNotifier {
         };
       }
     }
-    // Dựng lại task "đã tải" từ manifest để màn Tải xuống còn thấy chương sau
-    // khi khởi động lại app (UX-dl-02): `_tasks` trước giờ chỉ có hàng đợi
-    // trong phiên, nên restart là trống dù chương vẫn nằm trên đĩa. Không gắn
-    // `_pending` (không có trang của phiên cũ) — những task này render trạng
-    // thái `done` cho Đọc offline, worker không bao giờ tải lại chúng.
+    // Dựng task "đã tải" từ manifest để Tải xuống còn thấy chương sau restart
+    // (UX-dl-02); không gắn _pending nên worker không tải lại.
     _tasks.clear();
-    for (final key in _manifest.keys) {
-      final task = _doneTaskFor(key);
-      if (task != null) _tasks[key] = task;
+    final doneTasks = _manifest.keys.map((key) {
+      final parts = _splitKey(key);
+      if (parts == null) return null;
+      final meta = _meta[key] ?? const <String, String>{};
+      final total = _manifest[key] ?? 0;
+      return DownloadTask(
+        mangaId: parts.$1,
+        chapterId: parts.$2,
+        total: total,
+        status: DownloadStatus.done,
+        progress: total,
+        mangaTitle: meta['manga'] ?? parts.$1,
+        chapterTitle: meta['chapter'] ?? parts.$2,
+      );
+    }).whereType<DownloadTask>();
+    for (final t in doneTasks) {
+      _tasks[t.key] = t;
     }
-  }
-
-  /// Dựng task trạng thái `done` cho một key trong manifest; null nếu key hỏng
-  /// (`_splitKey` không tách được mangaId:chapterId).
-  DownloadTask? _doneTaskFor(String key) {
-    final parts = _splitKey(key);
-    if (parts == null) return null;
-    final (mangaId, chapterId) = parts;
-    final meta = _meta[key] ?? const <String, String>{};
-    final total = _manifest[key] ?? 0;
-    return DownloadTask(
-      mangaId: mangaId,
-      mangaTitle: meta['manga'] ?? mangaId,
-      coverUrl: null,
-      chapterId: chapterId,
-      chapterTitle: meta['chapter'] ?? chapterId,
-      total: total,
-      status: DownloadStatus.done,
-      progress: total,
-    );
   }
 
   // ------------------------------------------------------------- helpers

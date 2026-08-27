@@ -25,6 +25,37 @@ class _DownloadsPageState extends State<DownloadsPage> {
   /// Manifest chia sẻ `key` (`mangaId:chapterId`) với `DownloadedChapter` của
   /// `downloadedChapters()`, nên phương án ngoại tuyến cho đủ id/title để
   /// ReaderPage dựng, không phải chờ fetch `chapters`.
+  /// Xoá task (chương). Task đã tải xong là xoá file ảnh thật trên đĩa nên
+  /// hỏi xác nhận trước; còn queued/downloading/error chỉ là bỏ khỏi hàng đợi
+  /// (file dở/không có) nên xoá thẳng.
+  Future<void> _remove(DownloadTask task) async {
+    if (task.status == DownloadStatus.done) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Xoá chương đã tải?'),
+          content: Text(
+            'Chương ${task.chapterTitle} của "${task.mangaTitle}" sẽ bị xoá '
+            'khỏi máy, không hoàn tác được. Truyện vẫn đọc online được.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Huỷ'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Xoá'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    if (!mounted) return;
+    await DownloadManager.instance.remove(task.mangaId, task.chapterId);
+  }
+
   Future<void> _open(DownloadTask task) async {
     final dm = DownloadManager.instance;
     var chapters = <Chapter>[];
@@ -116,8 +147,7 @@ class _DownloadsPageState extends State<DownloadsPage> {
                         itemBuilder: (context, i) => _TaskTile(
                           task: tasks[i],
                           onRead: () => _open(tasks[i]),
-                          onRemove: () =>
-                              dm.remove(tasks[i].mangaId, tasks[i].chapterId),
+                          onRemove: () => _remove(tasks[i]),
                         ),
                       ),
               ),

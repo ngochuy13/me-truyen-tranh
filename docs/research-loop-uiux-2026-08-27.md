@@ -33,3 +33,11 @@
 - `UX-dl-02` (L, UX, CHƯA ĐO) — Downloads trống sau khởi động lại: `DownloadManager.init()` chỉ nạp manifest, không dựng `_tasks`; màn Tải truyện (đếm theo `_tasks`) chỉ hiện task trong phiên. Sau khi restart, chương tải xong nằm ở màn Đóng gói/Cài đặt chứ không thấy ở màn Tải. Sửa đề xuất: `init()` dựng 1 `DownloadTask(status: done)` cho từng mục manifest (chỉ để hiển thị), hoặc tách "danh sách chương xuống máy" khỏi `_tasks` (thêm getter riêng, không nuốt hàng đợi). Không sửa tick này (scope lớn).
 
 **Vùng soi tick sau:** Reader (#3) — từ trước chỉ soi nửa (bars/chapter-end/strip), reader_page.dart:21-40 `_loadPages` tuyến offline-online còn mới đụng, đáng soi hiệu năng (rebuild/scope) + `textScaler`.
+
+## Tick 3 (cùng ngày) — vùng Tải truyện (#6)
+
+**Đã xem:** `downloads_page.dart`, `download_manager.dart`, model `DownloadTask`/`DownloadedChapter`/enum.
+**Sạch/lưu ý:** `tasks.isEmpty → EmptyView` giải thích đầy đủ; `_TaskTile` maxLines/ellipsis cả 2 dòng + cả icon có tooltip (Đọc offline/Xoá); thanh tiến độ đã xử không-tổng (chạy vô định); `_cancelled`-server + `remove()` báo dừng trước khi xoá dir (B2/B4 ✓); `installedCount` mới dùng đúng nguồn.
+
+**Phát hiện:**
+- `UX-dl-01` (S, UX, **ĐÃ SỬA**): nút X trên task đã-tải xoá thẳng file chương không xác nhận → đã thêm AlertDialog cho task `done` (+ `mounted` sau await; queued/đang tải chỉ bỏ hàng đợi không cần hỏi). analyze 0 · test 197/197 · format 0. Branch `uiux/cat-bai-va-cai-dat`.

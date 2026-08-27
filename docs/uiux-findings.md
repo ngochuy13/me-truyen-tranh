@@ -57,3 +57,11 @@
 |----|-----------|-----------|-------|-----|
 | UX-dl-01 | UX | downloads_page.dart:21-76 | **"Đọc offline" trước gọi `api.fetchChapters` (mạng) chỉ để tìm index** — đã tải về máy mà mất mạng vẫn báo "Không mở được chương: SocketException…". Đã sửa: ưu tiên đọc manifest qua `downloadedChapters()` (offline, mở index 0), nhánh API chỉ khi manifest chưa kịp tick; tìm theo id + fallback chương đầu. Bỏ luôn `if (idx<0) return` im lặng (trùng U4) → snackbar. Commit `8f9ce69`. Branch `uiux/cat-bai-va-cai-dat`. analyze 0 · test 197 pass · format 0. | S — ĐÃ SỬA |
 | UX-dl-02 | UX | download_manager.dart:103-119 (init) | **Màn Tải truyện trống sau khởi động lại app.** `init()` chỉ nạp manifest, không dựng `_tasks`; Downloads đếm/hiển thị theo `_tasks` nên chỉ thấy task trong phiên. Chương tải xong sau restart nằm ở Đóng gói/Cài đặt chứ không ở màn Tải — người dùng tưởng mất. Sửa đề xuất: `init()` dựng task(done) từ manifest chỉ để hiển thị, hoặc tách getter "chương đã xuống" khỏi `_tasks`. M/L — chỉ ghi sổ. | L — CHƯA ĐO |
+
+## Loop tick trong ngày 2026-08-27 (3) — vùng Tải truyện (#6), 1 phát hiện ĐÃ SỬA
+
+> Ghi chú: TONG-HOP cho thấy mọi mục GOAL đã ✅ đóng (B1/B2/B4/T1/T2/R1/S1/N3); danh sách "GOAL đang mở" trong prompt loop là lạc hậu. B3 thuộc `duplicates_page`, không phải vùng này.
+
+| ID | Lăng kính | file:line | Mô tả | Mức |
+|----|-----------|-----------|-------|-----|
+| UX-dl-01 | UX | downloads_page.dart:128 (onRemove→`dm.remove`) | **Xoá chương đã tải từ màn Tải xuống là thao tác phá huỷ không xác nhận.** Nút X → `dm.remove()` gỡ file ảnh thật khỏi đĩa + manifest (B4 đã cho huỷ đúng task). Task `done` xoá thẳng mà không hỏi, không hoàn tác. Đã sửa: task `done` hỏi `AlertDialog` ("Xoá chương đã tải?", không hoàn tác được, vẫn đọc online); queued/downloading/error (chỉ bỏ khỏi hàng đợi, không phá file) vẫn xoá thẳng. Reuse pattern xác nhận của CleanupSection. Branch `uiux/cat-bai-va-cai-dat`. analyze 0 · test 197/197 · format 0. | S — ĐÃ SỬA |

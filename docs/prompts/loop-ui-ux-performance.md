@@ -33,7 +33,7 @@ Chọn vùng **lâu nhất chưa soi** theo sổ. Không có sổ → bắt đ�
 | 1 | Mới cập nhật (Home) | `pages/home_page.dart` (392) |
 | 2 | Chi tiết truyện | `pages/detail_page.dart` (441) |
 | 3 | Reader | `pages/reader_page.dart` (343) |
-| 4 | Đọc online (Catalog) | `pages/catalog_page.dart` + `services/offline_catalog.dart` |
+| 4 | Nguồn (Plugin) — chọn nguồn có backend | `pages/plugins_page.dart` + `services/source/*` (không còn màn Catalog; nguồn chọn ở Plugin) |
 | 5 | Thư viện | `pages/library_page.dart` + `services/storage/library_store.dart` |
 | 6 | Tải truyện | `pages/downloads_page.dart` + `services/download/download_manager.dart` |
 | 7 | Đóng gói | `pages/package_page.dart` |

@@ -93,6 +93,13 @@ class DownloadManager extends ChangeNotifier {
     return list;
   }
 
+  /// Số chương **đã tải xong** đang có trên đĩa (manifest).
+  ///
+  /// Không dùng `tasks.length`: `_tasks` là hàng đợi công việc trong phiên —
+  /// chương tải xong vẫn nằm đó suốt phiên (Downloads giữ để hiển thị), nên
+  /// đếm theo nó là màn Cài đặt kẹt số "đang tải + đã tải" cộng dồn.
+  int get installedCount => _manifest.length;
+
   Future<void> init() async {
     final raw = await PersistFile.readMap(_manifestFile);
     _manifest = (raw['items'] as Map? ?? {}).map(

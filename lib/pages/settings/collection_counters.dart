@@ -30,7 +30,7 @@ class CollectionCounters extends StatelessWidget {
           SettingTile(
             icon: Icons.download_outlined,
             title: 'Đã tải',
-            subtitle: '${DownloadManager.instance.tasks.length} chương',
+            subtitle: '${DownloadManager.instance.installedCount} chương',
           ),
         ],
       ),

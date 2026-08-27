@@ -11,6 +11,7 @@ import '../widgets/manga_card.dart';
 import '../widgets/manga_tile.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
+import 'home_filter_menu.dart';
 
 enum _SearchState { idle, searching }
 
@@ -197,7 +198,7 @@ class _HomePageState extends State<HomePage> {
   Widget _sourceMenu(BuildContext context) {
     return ValueListenableBuilder<MangaSource>(
       valueListenable: widget.api.sourceListenable,
-      builder: (context, current, _) => _FilterMenu(
+      builder: (context, current, _) => FilterMenu(
         icon: Icons.public,
         label: current.label,
         onSelected: (v) => widget.api.switchSource(v as MangaSource),
@@ -208,7 +209,7 @@ class _HomePageState extends State<HomePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _menuRow(label: s.label, selected: current == s),
+                  FilterMenuRow(label: s.label, selected: current == s),
                   Text(
                     s.host,
                     style: TextStyle(
@@ -225,7 +226,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _sortMenu(BuildContext context) {
-    return _FilterMenu(
+    return FilterMenu(
       icon: Icons.swap_vert,
       label: _filter.sort.label,
       onSelected: (s) {
@@ -237,7 +238,7 @@ class _HomePageState extends State<HomePage> {
         for (final s in MangaSort.values)
           PopupMenuItem(
             value: s,
-            child: _menuRow(label: s.label, selected: _filter.sort == s),
+            child: FilterMenuRow(label: s.label, selected: _filter.sort == s),
           ),
       ],
     );
@@ -259,7 +260,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _langMenu(BuildContext context) {
-    return _FilterMenu(
+    return FilterMenu(
       icon: Icons.language,
       label: _filter.lang.label,
       onSelected: (l) {
@@ -270,7 +271,7 @@ class _HomePageState extends State<HomePage> {
         for (final l in MangaLang.values)
           PopupMenuItem(
             value: l,
-            child: _menuRow(label: l.label, selected: _filter.lang == l),
+            child: FilterMenuRow(label: l.label, selected: _filter.lang == l),
           ),
       ],
     );
@@ -349,56 +350,4 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
-}
-
-/// Nút menu lọc dạng chip: mở [PopupMenuButton], hiện check bên cạnh mục chọn.
-class _FilterMenu extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final ValueChanged<Object?> onSelected;
-  final List<PopupMenuEntry<Object?>> items;
-
-  const _FilterMenu({
-    required this.icon,
-    required this.label,
-    required this.onSelected,
-    required this.items,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final theme = Theme.of(context);
-    return PopupMenuButton<Object?>(
-      onSelected: onSelected,
-      itemBuilder: (_) => items,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: p.cardBg,
-          borderRadius: BorderRadius.circular(AppControl.pillRadius),
-          border: Border.all(color: p.divider),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 15, color: p.textSecondary),
-            const SizedBox(width: 6),
-            Text(label, style: theme.textTheme.labelMedium),
-            Icon(Icons.arrow_drop_down, size: 18, color: p.textFaint),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-Widget _menuRow({required String label, required bool selected}) {
-  return Row(
-    children: [
-      Icon(selected ? Icons.check : Icons.radio_button_unchecked, size: 16),
-      const SizedBox(width: 8),
-      Text(label),
-    ],
-  );
 }

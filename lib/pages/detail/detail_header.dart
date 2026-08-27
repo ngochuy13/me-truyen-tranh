@@ -26,9 +26,15 @@ class _DetailHeaderState extends State<DetailHeader> {
 
   Future<void> _loadStats() async {
     if (widget.manga.id.isEmpty) return;
-    final stats = await widget.api.fetchStats(widget.manga.id);
-    if (!mounted) return;
-    setState(() => _stats = stats);
+    try {
+      final stats = await widget.api.fetchStats(widget.manga.id);
+      if (!mounted) return;
+      setState(() => _stats = stats);
+    } catch (_) {
+      // Mạng lỗi: giữ header là `null stats` (map về 0) thay vì để unhandled
+      // async crash màn chi tiết — thống kê là phụ, không đáng chặn trang.
+      // Vuốt/làm mới sẽ nạp lại.
+    }
   }
 
   @override

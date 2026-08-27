@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/chapter.dart';
 import '../models/manga.dart';
 import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
@@ -18,33 +19,63 @@ class DownloadsPage extends StatefulWidget {
 }
 
 class _DownloadsPageState extends State<DownloadsPage> {
+  /// Mở trình đọc cho [task] — gần hết nút là "Đọc offline", nên ưu tiên tải
+  /// danh sách chương từ máy (đâu cần mạng) rồi mới nhờ API khi thiếu.
+  ///
+  /// Manifest chia sẻ `key` (`mangaId:chapterId`) với `DownloadedChapter` của
+  /// `downloadedChapters()`, nên phương án ngoại tuyến cho đủ id/title để
+  /// ReaderPage dựng, không phải chờ fetch `chapters`.
   Future<void> _open(DownloadTask task) async {
-    try {
-      final chapters = await widget.api.fetchChapters(task.mangaId);
-      final manga = Manga(
-        id: task.mangaId,
-        title: task.mangaTitle,
-        coverUrl: task.coverUrl,
-      );
-      if (!mounted) return;
-      final idx = chapters.indexWhere((c) => c.id == task.chapterId);
-      if (idx < 0) return;
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => ReaderPage(
-            api: widget.api,
-            manga: manga,
-            chapters: chapters,
-            initialIndex: idx,
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Không mở được chương: $e')));
+    final dm = DownloadManager.instance;
+    var chapters = <Chapter>[];
+    // Đã tải xong => danh sách chương nằm sẵn trong manifest; đọc local là
+    // đúng tinh thần "offline", không phụ thuộc mạng chỉ để lấy index.
+    final downloaded = await dm.downloadedChapters();
+    final match = downloaded
+        .where(
+          (d) => d.mangaId == task.mangaId && d.chapterId == task.chapterId,
+        )
+        .toList();
+    if (match.isNotEmpty) {
+      chapters = [
+        Chapter(id: match.first.chapterId, title: match.first.chapterTitle),
+      ];
+    } else if (task.status == DownloadStatus.done) {
+      // Manifest nhất quán nhưng page này chưa kịp cập nhật (tick mới từ
+      // `notifyListeners`) — quay về API để chắc chắn mở đúng chương.
+      try {
+        chapters = await widget.api.fetchChapters(task.mangaId);
+      } catch (_) {
+        chapters = <Chapter>[];
+      }
     }
+    if (chapters.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Không tìm thấy chương này trong máy.')),
+      );
+      return;
+    }
+    final manga = Manga(
+      id: task.mangaId,
+      title: task.mangaTitle,
+      coverUrl: task.coverUrl,
+    );
+    // Chương offline là chương duy nhất trong danh sách (index 0); khi rơi về
+    // nhánh API thì tìm theo id, không khớp thì mở chương đầu cho đỡ cụt.
+    final found = chapters.indexWhere((c) => c.id == task.chapterId);
+    final idx = match.isNotEmpty ? 0 : (found < 0 ? 0 : found);
+    if (!mounted) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ReaderPage(
+          api: widget.api,
+          manga: manga,
+          chapters: chapters,
+          initialIndex: idx,
+        ),
+      ),
+    );
   }
 
   @override

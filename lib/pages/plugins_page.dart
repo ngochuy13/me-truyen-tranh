@@ -12,11 +12,31 @@ class PluginsPage extends StatelessWidget {
   const PluginsPage({super.key, required this.api});
 
   Future<void> _switch(BuildContext context, MangaSource s) async {
-    await api.switchSource(s);
+    final changed = await _trySwitch(s);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Đã chuyển sang nguồn "${s.label}".')),
+      SnackBar(
+        content: Text(
+          changed
+              ? 'Đã chuyển sang nguồn "${s.label}".'
+              : 'Đã chuyển tạm thời sang "${s.label}", nhưng chưa lưu được '
+                    'lựa chọn — mở lại app sẽ quay về nguồn trước.',
+        ),
+      ),
     );
+  }
+
+  /// Đổi nguồn; trả về `false` nếu đổi được trong bộ nhớ nhưng **chưa lưu**
+  /// được xuống đĩa. `switchSource` đổi nguồn (bắn listener cho Home nạp lại)
+  /// trước khi ghi prefs — lỗi ở bước lưu là nửa vời, phải cho người dùng biết
+  /// chứ không để nó trôi thành ngoại lệ im lặng trong vùng async.
+  Future<bool> _trySwitch(MangaSource s) async {
+    try {
+      await api.switchSource(s);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override

@@ -148,10 +148,20 @@ class _PackTile extends StatelessWidget {
               ),
             ),
             const SizedBox(width: AppSpace.normal),
-            OutlinedButton.icon(
-              onPressed: onExport,
-              icon: const Icon(Icons.archive_outlined, size: 18),
-              label: const Text('Xuất CBZ'),
+            // Button trong Row của GlassCard không bị chặn bề rộng → w=Infinity
+            // nổ layout. Giới hạn width để button tự định cỡ đúng.
+            SizedBox(
+              width: 132,
+              child: OutlinedButton.icon(
+                onPressed: onExport,
+                icon: const Icon(Icons.archive_outlined, size: 18),
+                label: const Text('Xuất CBZ'),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.normal,
+                  ),
+                ),
+              ),
             ),
           ],
         ),

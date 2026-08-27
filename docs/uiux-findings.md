@@ -8,7 +8,7 @@
 
 | ID | Lăng kính | file:line | Mô tả | Mức |
 |----|-----------|-----------|-------|-----|
-| F1 | HIỆU NĂNG | manga_api.dart:99-103 | `fetchManga`/`searchManga` KHÔNG nằm trong TtlCache (chỉ detail/chapters/stats có) dù comment (manga_api.dart:33-35) nói "không gọi mạng lại" → mỗi lần quay về Home tải lại trang 1. Đổi ra `_detailCache.get(...)` như dòng 106. | S — CHƯA ĐO |
+| ~~F1~~ | HIỆU NĂNG | manga_api.dart:99-103 | ✅ **ĐÃ SỬA** 2026-08-27 — cache `fetchManga`/`searchManga` qua TtlCache (TTL 30s, key riêng theo source:filter/status:lang:page; search theo keyword:page). Thêm helper `_listCacheKey`/`_searchCacheKey`; `_invalidateCaches()` clear list cache khi đổi nguồn/lang. 7 test mới (`test/manga_api_list_cache_test.dart`). Analyze 0 · test pass · format 0. Commit `d95342c`. | S — ĐÃ ĐÓNG |
 | F2 | HIỆU NĂNG | detail_page.dart:92-95 | `_downloadAll` lặp `for await _downloadChapter` tải mọi chương TUẦN TỰ, không gối nhau (D1 chỉ pool 4 trang/chương, không pool giữa chương). "Tải tất cả" 50 chương nối đuôi. | S — CHƯA ĐO |
 | F3 | HIỆU NĂNG | package_page.dart:100 | `...chapters.map(...)` dựng toàn tile vào children ListView (non-lazy). Tác động thấp (list local nhỏ). | S — CHƯA ĐO |
 | U1 | ĐỘ BỀN | detail_page.dart:251-256 | `_Header._loadStats` là Future async KHÔNG try/catch trong initState. MangaDex nuốt `ApiException` nhưng `SocketException` (mất mạng) thành unhandled async — treo/crash. Các `_load` khác đều có catch. | M — đúng nguyên lý |

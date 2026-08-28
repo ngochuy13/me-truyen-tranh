@@ -35,7 +35,7 @@
 |---|-----------|-----------|------|-----------|
 | T1 | Search-as-you-type + lịch sử + truyện đọc nhiều | D1 | UX client | ✅ merged (commit `3db2168`) |
 | T2 | Hero carousel trên Home | C2 | UX client | ✅ merged (commit `7a27397`) |
-| T3 | Detail: đọc-tiếp theo tiến độ + dải cùng tác giả | E2/E3 | UX client | ⏳ in loop |
+| T3 | Detail: đọc-tiếp theo tiến độ + dải cùng tác giả | E2/E3 | UX client | ✅ merged về main (commit `252736a` + `06b8182` + `4bfca9f`, ff-only `4bfca9f`) |
 | T4 | Feed cache stale-while-revalidate + prefetch bìa | C3/C5 | Perf/UX | ⏳ pending |
 | T5 | Reader: prefetch chương + đọc offline-first + nhớ chỗ đọc page | F1/F3 | UX reader | ⏳ pending |
 | T6 | Backend healthy + badge khả năng nguồn | C4/L1 | Kiến trúc | ⏳ pending |

@@ -46,5 +46,6 @@
 | R6 | Tự tải chương khi đọc (WiFi-only, batch 10, tự tải tiếp khi có WiFi) | F | UX reader | ✅ merged về main (commit `0ba2ca7`) |
 | R7 | Multi-source: lịch sử đọc gắn nguồn + badge nguồn dải Tiếp tục đọc | F | UX library | ✅ merged về main (commit `7fbf6b9`) |
 | R8 | Home: chip bộ lọc active + "Xoá tất cả" (giữ nguồn) + nút Xoá bộ lọc khi rỗng | F | UX home | ✅ merged về main (commit `d10d9dd`) |
+| R9 | Plugin: nguồn chức năng quản lý nguồn — liệt kê toàn bộ + ô tìm + nguồn chưa port xám | F | UX plugins | ✅ merged về main (commit `9385cf4`) |
 
 **Quyết định:** Firebase (T8/T9) — port đúng kiến trúc nhưng ngắt khỏi Firebase thật, đổ API key sau là chạy. Quy mô toàn diện.

@@ -105,6 +105,24 @@ class MangadexBackend extends SourceBackend {
     return _toMangaList(body);
   }
 
+  /// Truyện cùng tác giả: endpoint `/manga` lọc theo `authors[]` + ngôn ngữ
+  /// hiện hành, paging giống [fetchManga]. MangaDex override — các nguồn còn
+  /// lại thừa hưởng `UnsupportedError` của `SourceBackend`.
+  @override
+  Future<List<Manga>> fetchMangaByAuthor(
+    String authorId, {
+    int page = 1,
+    int limit = pageSize,
+  }) async {
+    final q = <(String, String)>[
+      ..._basePaging(page, limit: limit),
+      ('authors[]', authorId),
+      if (_lang.code != null) ('availableTranslatedLanguage[]', _lang.code!),
+    ];
+    final body = await _getJson('/manga', query: q);
+    return _toMangaList(body);
+  }
+
   @override
   Future<Manga> fetchMangaDetail(String id) async {
     final body = await _getJson(
@@ -203,10 +221,18 @@ class MangadexBackend extends SourceBackend {
     }
 
     final authors = <String>[];
+    // Giữ cả author + artist trong danh sách tên như trước; UUID chỉ lấy của
+    // author (người viết) làm `authorId` để tra dòng "cùng tác giả".
+    String? authorId;
     for (final r in relationships) {
-      final type = (r as Map)['type'] as String?;
+      final rel = r as Map;
+      final type = rel['type'] as String?;
       if (type == 'author' || type == 'artist') {
-        final n = ((r['attributes'] as Map?)?['name'])?.toString();
+        if (type == 'author' && authorId == null) {
+          final id = rel['id']?.toString();
+          if (id != null && id.isNotEmpty) authorId = id;
+        }
+        final n = ((rel['attributes'] as Map?)?['name'])?.toString();
         if (n != null && n.isNotEmpty) authors.add(n);
       }
     }
@@ -230,6 +256,7 @@ class MangadexBackend extends SourceBackend {
       latestChapter: attrs['latestChapter']?.toString(),
       rating: (attrs['rating'] as num?)?.toDouble() ?? 0,
       year: (attrs['year'] as num?)?.toInt(),
+      authorId: authorId,
     );
   }
 

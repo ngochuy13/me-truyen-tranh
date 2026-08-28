@@ -12,6 +12,14 @@ class Manga {
   final int followCount;
   final int? year;
 
+  /// Id tác giả (UUID của MangaDex) — dùng cho dòng "Cùng tác giả".
+  ///
+  /// Chỉ vài nguồn REST (MangaDex) trả được; nguồn scrape để `null`. Cố tình
+  /// **không** đưa vào [toStore]/[fromStore]: không cần persist, và giữ store
+  /// gọn chỉ với trường render + mở lại. Nếu sau này cần lấy ra từ tủ truyện,
+  /// bổ sung riêng mới làm vỡ định dạng file đang lưu.
+  final String? authorId;
+
   const Manga({
     required this.id,
     required this.title,
@@ -24,6 +32,7 @@ class Manga {
     this.rating = 0,
     this.followCount = 0,
     this.year,
+    this.authorId,
   });
 
   /// Bản gọn để lưu vào thư viện/local (chỉ trường cần render + mở lại).

@@ -4,8 +4,11 @@ import '../models/chapter.dart';
 import '../models/manga.dart';
 import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
+import '../services/storage/history_store.dart';
 import '../services/storage/library_store.dart';
 import '../theme/tokens.dart';
+import '../widgets/detail_read_bar.dart';
+import '../widgets/related_stories.dart';
 import '../widgets/status_views.dart';
 import 'detail/detail_chapter_tile.dart';
 import 'detail/detail_description.dart';
@@ -112,8 +115,16 @@ class _DetailPageState extends State<DetailPage> {
       listenable: Listenable.merge([
         DownloadManager.instance,
         LibraryStore.instance,
+        HistoryStore.instance,
       ]),
       builder: (context, _) => Scaffold(
+        bottomNavigationBar: DetailReadBar(
+          manga: m,
+          chapterCount: _chapters.length,
+          loading: _loading,
+          onContinue: (entry) => _openFromHistory(entry),
+          onReadFromStart: _chapters.isEmpty ? null : _readFromStart,
+        ),
         appBar: AppBar(
           title: const Text('Chi tiết'),
           actions: [
@@ -153,26 +164,9 @@ class _DetailPageState extends State<DetailPage> {
                     onToggle: () => setState(() => _expanded = !_expanded),
                   ),
                   const SizedBox(height: AppSpace.section),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Chương (${_chapters.length})',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      // Trong SliverList width là unconstrained (infinity); bọc
-                      // button để nó không bị ép giãn hết → tránh
-                      // "BoxConstraints forces an infinite width" làm body đen.
-                      Flexible(
-                        child: OutlinedButton.icon(
-                          onPressed: _chapters.isEmpty
-                              ? null
-                              : () => _openReader(_chapters.first),
-                          icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                          label: const Text('Đọc từ đầu'),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Chương (${_chapters.length})',
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: AppSpace.tight),
                 ]),
@@ -210,7 +204,55 @@ class _DetailPageState extends State<DetailPage> {
                   ),
                 ),
               ),
+            // Dòng "Cùng tác giả" — chỉ khi biết authorId (nguồn REST) và nạp
+            // được; ngược lại tự ẩn nên không để lại khoảng trống.
+            if (m.authorId != null)
+              SliverToBoxAdapter(
+                child: RelatedStories(
+                  title: 'Cùng tác giả',
+                  load: () => widget.api.fetchMangaByAuthor(m.authorId!),
+                  excludeId: m.id,
+                  onTap: (related) => _openDetail(related),
+                ),
+              ),
           ],
+        ),
+      ),
+    );
+  }
+
+  void _openDetail(Manga related) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DetailPage(api: widget.api, mangaId: related.id),
+      ),
+    );
+  }
+
+  void _readFromStart() {
+    if (_chapters.isEmpty) return;
+    _openReader(_chapters.first);
+  }
+
+  Future<void> _openFromHistory(HistoryEntry entry) async {
+    if (_chapters.isEmpty) return;
+    final manga = _manga;
+    if (manga == null) return;
+    // Index lưu trong lịch sử chỉ đúng với danh sách LÚC ĐÓ: nguồn ra thêm
+    // chương thì mọi index xê dịch — tìm theo id trước, index chỉ là phương án
+    // cuối (cùng kỹ thuật như LibraryPage).
+    final byId = _chapters.indexWhere((c) => c.id == entry.chapterId);
+    final idx = byId >= 0
+        ? byId
+        : entry.chapterIndex.clamp(0, _chapters.length - 1);
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ReaderPage(
+          api: widget.api,
+          manga: manga,
+          chapters: _chapters,
+          initialIndex: idx,
+          initialPage: entry.pageIndex,
         ),
       ),
     );

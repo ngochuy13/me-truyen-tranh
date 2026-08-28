@@ -10,6 +10,16 @@ abstract class SourceBackend {
   Future<Manga> fetchMangaDetail(String id);
   Future<(int, double)> fetchStats(String id);
 
+  /// Truyện cùng tác giả, dùng cho dòng "Cùng tác giả" ở màn chi tiết.
+  ///
+  /// Mặc định ném `UnsupportedError` — hầu hết nguồn scrape không truy vấn
+  /// được theo tác giả, nên chỉ nguồn nào biết làm mới override. `detail_page`
+  /// bọc lời gọi này trong try/catch (kèm lỗi từ nguồn khác) để dòng phụ này
+  /// không bao giờ làm sập màn.
+  Future<List<Manga>> fetchMangaByAuthor(String authorId) {
+    throw UnsupportedError('Nguồn này chưa hỗ trợ tra truyện theo tác giả.');
+  }
+
   /// Danh sách chương theo thứ tự **cũ → mới** (`first` = chương 1).
   ///
   /// UI dựa hẳn vào thứ tự này: "Đọc từ đầu" lấy `first`, trình đọc coi

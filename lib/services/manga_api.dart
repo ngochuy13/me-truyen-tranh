@@ -230,8 +230,20 @@ class MangaApi {
         () => _backend.searchManga(keyword, page: page),
       );
 
+  /// Key cache cho danh sách cùng tác giả.
+  String _byAuthorCacheKey(String authorId) =>
+      '${_source.value.id}:author-list:$authorId';
+
   Future<Manga> fetchMangaDetail(String id) =>
       _detailCache.get(_cacheKey(id), () => _backend.fetchMangaDetail(id));
+
+  /// Truyện cùng tác giả — cache vào `_listCache` như list/search để không kéo
+  /// mạng lại mỗi lần mở truyện cùng tác giả. Backend không hỗ trợ thì ném;
+  /// widget dòng phụ bọc try/catch nên màn chi tiết vẫn sống bình thường.
+  Future<List<Manga>> fetchMangaByAuthor(String authorId) => _listCache.get(
+    _byAuthorCacheKey(authorId),
+    () => _backend.fetchMangaByAuthor(authorId),
+  );
 
   Future<(int, double)> fetchStats(String id) =>
       _statsCache.get(_cacheKey(id), () => _backend.fetchStats(id));

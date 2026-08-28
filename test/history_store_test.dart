@@ -115,4 +115,24 @@ void main() {
 
     expect(store.entries.single.chapterTitle, 'Chương 9');
   });
+
+  test('sourceId lưu kèm mục lịch sử và khôi phục từ đĩa', () async {
+    final store = HistoryStore.instance;
+    await store.record(mangaA, chapter1, 0, 3, sourceId: 'truyenqq');
+    expect(store.entries.single.sourceId, 'truyenqq');
+
+    // Persist rồi reset + load lại phải giữ được nguồn.
+    store.resetForTest();
+    await store.load();
+    expect(store.entries.single.sourceId, 'truyenqq');
+  });
+
+  test(
+    'record không truyền sourceId → sourceId null (mục cũ không vỡ)',
+    () async {
+      final store = HistoryStore.instance;
+      await store.record(mangaA, chapter1, 0, 3);
+      expect(store.entries.single.sourceId, isNull);
+    },
+  );
 }

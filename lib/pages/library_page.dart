@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/manga.dart';
 import '../services/manga_api.dart';
+import '../services/source/manga_source.dart';
 import '../services/storage/history_store.dart';
 import '../services/storage/library_store.dart';
 import '../theme/tokens.dart';
@@ -185,7 +186,44 @@ class _ContinueTile extends StatelessWidget {
         '${entry.chapterTitle} · Trang ${entry.pageIndex + 1}',
         style: TextStyle(color: p.textFaint),
       ),
-      trailing: const Icon(Icons.play_circle_outline),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (entry.sourceId != null) _SourceBadge(sourceId: entry.sourceId!),
+          const SizedBox(width: AppSpace.tight),
+          const Icon(Icons.play_circle_outline),
+        ],
+      ),
+    );
+  }
+}
+
+/// Nhãn nhỏ cho biết mục "Tiếp tục đọc" này thuộc nguồn nào — nhiều nguồn có
+/// cùng id truyện riêng, badge để người dùng không nhầm lẫn đang đọc tiếp từ
+/// đâu. Không tìm được nguồn thì ẩn (mục cũ trước khi lưu sourceId).
+class _SourceBadge extends StatelessWidget {
+  final String sourceId;
+  const _SourceBadge({required this.sourceId});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = SourceRegistry.byId(sourceId);
+    // byId trả về fallback cho id không nhận — nếu không khớp, đừng vẽ badge
+    // giả gây hiểu lầm, chỉ dán nhãn bằng chính id.
+    final label = s.id == sourceId ? s.label : sourceId;
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.tight),
+      height: 22,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: p.accent.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppControl.pillRadius),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(fontSize: 11, color: p.accentOnSurface),
+      ),
     );
   }
 }

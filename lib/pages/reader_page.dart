@@ -45,6 +45,7 @@ class ReaderPage extends StatefulWidget {
 class _ReaderPageState extends State<ReaderPage> {
   late final ReaderProgressRecorder _progress = ReaderProgressRecorder(
     manga: widget.manga,
+    sourceId: widget.api.source.id,
   );
 
   /// Cache ảnh chương ngay trong phiên đọc: chuyển Next/Prev là render ảnh

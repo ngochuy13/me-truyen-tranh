@@ -11,6 +11,11 @@ class HistoryEntry {
   final String mangaId;
   final String mangaTitle;
   final String? coverUrl;
+
+  /// Nguồn truyện mục này đến từ — để tủ "Tiếp tục đọc" hiện đúng badge nguồn.
+  /// Cùng một mangaId ở hai nguồn khác nhau là hai bản ghi thật khác nhau,
+  /// nên badge cho người dùng biết đang mở tiếp từ nguồn nào.
+  final String? sourceId;
   final String chapterId;
   final String chapterTitle;
   final int chapterIndex;
@@ -21,6 +26,7 @@ class HistoryEntry {
     required this.mangaId,
     required this.mangaTitle,
     this.coverUrl,
+    this.sourceId,
     required this.chapterId,
     required this.chapterTitle,
     required this.chapterIndex,
@@ -32,6 +38,7 @@ class HistoryEntry {
     'mangaId': mangaId,
     'mangaTitle': mangaTitle,
     'cover': coverUrl,
+    'sourceId': sourceId,
     'chapterId': chapterId,
     'chapterTitle': chapterTitle,
     'chapterIndex': chapterIndex,
@@ -43,6 +50,7 @@ class HistoryEntry {
     mangaId: m['mangaId']?.toString() ?? '',
     mangaTitle: m['mangaTitle']?.toString() ?? '',
     coverUrl: m['cover']?.toString(),
+    sourceId: m['sourceId']?.toString(),
     chapterId: m['chapterId']?.toString() ?? '',
     chapterTitle: m['chapterTitle']?.toString() ?? '',
     chapterIndex: (m['chapterIndex'] as num?)?.toInt() ?? 0,
@@ -99,16 +107,22 @@ class HistoryStore extends ChangeNotifier {
   void notifyDataChanged() => notifyListeners();
 
   /// Ghi nhận đang đọc [chapter] của [manga] ở trang [pageIndex].
+  ///
+  /// [sourceId] là nguồn truyện đang đọc (id của [MangaSource]) — mỗi truyện
+  /// ở hai nguồn khác nhau là hai mục lịch sử khác nhau. Cung cấp để tủ
+  /// "Tiếp tục đọc" hiện đúng badge trên đúng nguồn.
   Future<void> record(
     Manga manga,
     Chapter chapter,
     int chapterIndex,
-    int pageIndex,
-  ) async {
+    int pageIndex, {
+    String? sourceId,
+  }) async {
     _entries[manga.id] = HistoryEntry(
       mangaId: manga.id,
       mangaTitle: manga.title,
       coverUrl: manga.coverUrl,
+      sourceId: sourceId,
       chapterId: chapter.id,
       chapterTitle: chapter.label(chapterIndex),
       chapterIndex: chapterIndex,

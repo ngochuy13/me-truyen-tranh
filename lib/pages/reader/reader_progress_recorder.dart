@@ -10,11 +10,15 @@ import '../../services/storage/history_store.dart';
 /// trang. Gom lại theo [_every], và [flush] khi đổi chương / rời trình đọc để
 /// không mất trang cuối cùng.
 class ReaderProgressRecorder {
-  ReaderProgressRecorder({required this.manga});
+  ReaderProgressRecorder({required this.manga, this.sourceId});
 
   static const Duration _every = Duration(milliseconds: 600);
 
   final Manga manga;
+
+  /// Nguồn truyện đang đọc — lưu cùng mục lịch sử để tủ "Tiếp tục đọc" hiện
+  /// đúng badge nguồn (mỗi truyện ở hai nguồn là hai mục khác nhau).
+  final String? sourceId;
 
   Chapter? _chapter;
   int _chapterIndex = 0;
@@ -52,6 +56,7 @@ class ReaderProgressRecorder {
       chapter,
       _chapterIndex,
       _page.clamp(0, _pageCount - 1),
+      sourceId: sourceId,
     );
   }
 

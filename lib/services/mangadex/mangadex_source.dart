@@ -21,6 +21,10 @@ class MangadexBackend extends SourceBackend {
   @override
   String? get referer => null;
 
+  /// API REST có param `order[followedCount]` nên ra được danh sách "Đọc nhiều".
+  @override
+  bool get supportsSort => true;
+
   /// Ngôn ngữ nội dung đang chọn (vi/en).
   MangaLang _lang = MangaLang.vi;
 

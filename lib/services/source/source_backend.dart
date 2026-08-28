@@ -29,4 +29,11 @@ abstract class SourceBackend {
   /// Đổi ngôn ngữ nội dung. No-op mặc định: chỉ nguồn đa ngữ (MangaDex) mới
   /// override — nguồn một-ngôn-ngữ bỏ qua mà không cần biết tới lời gọi này.
   void setLang(MangaLang lang) {}
+
+  /// Nguồn có hỗ trợ sắp xếp danh sách theo lượt theo dõi ("Đọc nhiều") không.
+  ///
+  /// Chỉ MangaDex (REST có param `order[followedCount]`) override về `true`;
+  /// nguồn scrape còn lại không ra được danh sách "đọc nhiều" thật sự nên màn
+  /// Tìm kiếm sẽ giấu khối này khi nguồn không hỗ trợ.
+  bool get supportsSort => false;
 }

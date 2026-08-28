@@ -211,6 +211,10 @@ class MangaApi {
   /// backend trả `null` và app không gửi header.
   String? get imageReferer => _backend.referer;
 
+  /// Nguồn đang chọn có ra được danh sách "Đọc nhiều" (sort followedCount)
+  /// không. Màn Tìm kiếm chỉ hiện khối hot khi nguồn hỗ trợ sắp xếp.
+  bool get sourceSupportsSorting => _backend.supportsSort;
+
   void _applyImageReferer() =>
       ImageHeaders.instance.referer.value = imageReferer;
 

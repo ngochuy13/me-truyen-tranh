@@ -5,15 +5,30 @@ import '../services/source/manga_source.dart';
 import '../theme/tokens.dart';
 import '../widgets/glass_card.dart';
 
-/// Màn Plugin — quản lý nguồn truyện (mirror app Electron cũ). Bấm vào một
-/// nguồn để chuyển sang nguồn đó.
-class PluginsPage extends StatelessWidget {
+/// Màn Plugin — quản lý nguồn truyện (mirror `source_page.dart` của chu): liệt
+/// kê **toàn bộ** nguồn đã đăng ký (không chỉ nguồn có backend chạy thật), tìm
+/// nhanh theo tên/host/mô tả, bấm để chuyển sang nguồn đó.
+class PluginsPage extends StatefulWidget {
   final MangaApi api;
   const PluginsPage({super.key, required this.api});
 
-  Future<void> _switch(BuildContext context, MangaSource s) async {
+  @override
+  State<PluginsPage> createState() => _PluginsPageState();
+}
+
+class _PluginsPageState extends State<PluginsPage> {
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _switch(MangaSource s) async {
     final changed = await _trySwitch(s);
-    if (!context.mounted) return;
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
@@ -32,17 +47,30 @@ class PluginsPage extends StatelessWidget {
   /// chứ không để nó trôi thành ngoại lệ im lặng trong vùng async.
   Future<bool> _trySwitch(MangaSource s) async {
     try {
-      await api.switchSource(s);
+      await widget.api.switchSource(s);
       return true;
     } catch (_) {
       return false;
     }
   }
 
+  /// Lọc nhanh theo tên/host/mô tả — ~60 nguồn nên gõ 2-3 ký tự là thấy.
+  bool _matches(MangaSource s) {
+    if (_query.isEmpty) return true;
+    final q = _query.toLowerCase();
+    return s.label.toLowerCase().contains(q) ||
+        s.host.toLowerCase().contains(q) ||
+        s.description.toLowerCase().contains(q);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = context.palette;
+    final sources = [
+      for (final s in SourceRegistry.all)
+        if (_matches(s)) s,
+    ];
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(AppSpace.page),
@@ -52,27 +80,50 @@ class PluginsPage extends StatelessWidget {
             'Quản lý nguồn truyện',
             style: theme.textTheme.bodyMedium?.copyWith(color: p.textSecondary),
           ),
+          const SizedBox(height: AppSpace.normal),
+          TextField(
+            controller: _search,
+            onChanged: (v) => setState(() => _query = v),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: 'Lọc theo tên, host, mô tả…',
+              prefixIcon: const Icon(Icons.search_rounded),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Xoá bộ lọc',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
+            ),
+          ),
           const SizedBox(height: AppSpace.loose),
           ValueListenableBuilder<MangaSource>(
-            valueListenable: api.sourceListenable,
+            valueListenable: widget.api.sourceListenable,
             builder: (context, current, _) => Column(
               children: [
-                for (final s in api.sources)
+                for (final s in sources)
                   _SourceTile(
                     source: s,
                     active: s == current,
-                    isHealthy:
-                        s == current ? api.sourceHealthy.value : true,
-                    onTap: s == current ? null : () => _switch(context, s),
+                    isHealthy: s == current
+                        ? widget.api.sourceHealthy.value
+                        : true,
+                    onTap: s == current || !s.hasBackend
+                        ? null
+                        : () => _switch(s),
                   ),
               ],
             ),
           ),
           const SizedBox(height: AppSpace.section),
           Text(
-            'App Electron gốc có 60+ nguồn scrape (Node native). Trong bản '
-            'Flutter này chỉ nguồn REST đang chạy thật; các nguồn còn lại là '
-            'đăng ký metadata để quản lý/ghi nhận lựa chọn.',
+            'App Electron gốc có 60+ nguồn scrape (Node native); bản Flutter '
+            'này chỉ một số nguồn có backend chạy thật — nguồn không có backend '
+            'hiện để biết (xám, không chọn được). Dùng ô tìm để tìm nguồn.',
             style: theme.textTheme.bodySmall?.copyWith(color: p.textFaint),
           ),
         ],
@@ -127,72 +178,86 @@ class _SourceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final theme = Theme.of(context);
+    final unavailable = !source.hasBackend;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.normal),
-      child: GlassCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(AppSpace.normal),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: p.accentWash,
-              child: Icon(
-                Icons.extension_outlined,
-                size: 20,
-                color: p.accentOnSurface,
+      child: Opacity(
+        // Nguồn chưa port backend: nhìn là biết không chọn được, đừng để trông
+        // như chỉ là "đang được chọn".
+        opacity: unavailable ? 0.5 : 1,
+        child: GlassCard(
+          onTap: onTap,
+          padding: const EdgeInsets.all(AppSpace.normal),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: p.accentWash,
+                child: Icon(
+                  Icons.extension_outlined,
+                  size: 20,
+                  color: p.accentOnSurface,
+                ),
               ),
-            ),
-            const SizedBox(width: AppSpace.normal),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          source.label,
-                          style: theme.textTheme.titleSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+              const SizedBox(width: AppSpace.normal),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            source.label,
+                            style: theme.textTheme.titleSmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                      if (active) ...[
-                        const SizedBox(width: AppSpace.tight),
-                        _ActivePill(
-                          color: isHealthy ? p.online : p.warn,
-                          label: isHealthy ? 'Đang dùng' : 'Có thể lỗi',
-                        ),
+                        if (active) ...[
+                          const SizedBox(width: AppSpace.tight),
+                          _ActivePill(
+                            color: isHealthy ? p.online : p.warn,
+                            label: isHealthy ? 'Đang dùng' : 'Có thể lỗi',
+                          ),
+                        ],
+                        // Badge khả năng — chỉ hiện thứ đáng nói (icon + tooltip +
+                        // semantics cho screen-reader).
+                        ..._capabilityBadges(source),
                       ],
-                      // Badge khả năng — chỉ hiện thứ đáng nói (icon + tooltip +
-                      // semantics cho screen-reader).
-                      ..._capabilityBadges(source),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(source.host, style: theme.textTheme.bodySmall),
+                    if (unavailable) ...[
+                      const SizedBox(height: AppSpace.xs),
+                      Text(
+                        'Chưa có backend — đăng ký để quản lý, chưa đọc được.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: p.textFaint,
+                        ),
+                      ),
+                    ] else if (!active || isHealthy) ...[
+                      const SizedBox(height: AppSpace.xs),
+                      Text(
+                        source.description,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ] else ...[
+                      const SizedBox(height: AppSpace.xs),
+                      Text(
+                        'Nguồn này có vẻ đang lỗi — kiểm tra mạng rồi thử lại.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: p.warn,
+                        ),
+                      ),
                     ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(source.host, style: theme.textTheme.bodySmall),
-                  if (!active || isHealthy) ...[
-                    const SizedBox(height: AppSpace.xs),
-                    Text(
-                      source.description,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: p.textSecondary,
-                      ),
-                    ),
-                  ] else ...[
-                    const SizedBox(height: AppSpace.xs),
-                    Text(
-                      'Nguồn này có vẻ đang lỗi — kiểm tra mạng rồi thử lại.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: p.warn,
-                      ),
-                    ),
                   ],
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -241,11 +306,7 @@ class _CapabilityBadge extends StatelessWidget {
         message: tooltip,
         child: Padding(
           padding: const EdgeInsets.only(left: AppSpace.tight),
-          child: Icon(
-            icon,
-            size: 16,
-            color: p.textFaint,
-          ),
+          child: Icon(icon, size: 16, color: p.textFaint),
         ),
       ),
     );

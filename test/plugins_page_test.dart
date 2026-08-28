@@ -76,10 +76,50 @@ void main() {
       );
       await pump(t, apiTwoSources());
       await t.ensureVisible(find.text(noBackend.label));
+      // Danh sách nay dài (toàn bộ nguồn đăng ký) nên scroll mới xong animation
+      // cuộn; chờ ổn định rồi mới tap để chạm đúng tile.
+      await t.pumpAndSettle();
       await t.tap(find.text(noBackend.label), warnIfMissed: false);
       await t.pump();
       expect(t.takeException(), isNull);
       expect(find.textContaining('chưa lưu được'), findsOneWidget);
     },
   );
+
+  testWidgets('liệt kê cả nguồn chưa port backend (xám, không bấm được)', (
+    t,
+  ) async {
+    final noBackend = SourceRegistry.all.firstWhere((s) => !s.hasBackend);
+    expect(noBackend.hasBackend, isFalse);
+    await pump(t, apiTwoSources());
+    // Nguồn không có backend được liệt kê — nhưng không tạo snackbar khi bấm.
+    await t.ensureVisible(find.text(noBackend.label));
+    await t.pumpAndSettle();
+    await t.tap(find.text(noBackend.label), warnIfMissed: false);
+    await t.pump();
+    expect(find.byType(SnackBar), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('ô tìm lọc nhanh theo tên/host/mô tả', (t) async {
+    await pump(t, apiTwoSources());
+    // Từ khoá không khớp nguồn nào → không còn tile nguồn nào.
+    await t.enterText(find.byType(TextField).first, 'zzz-khong-co-nguon');
+    await t.pump();
+    final all = SourceRegistry.all;
+    for (final s in all.take(8)) {
+      expect(find.text(s.label), findsNothing);
+    }
+
+    // Gõ đúng host một nguồn có backend → chính nguồn đó hiện (host + mô tả),
+    // các nguồn khác không còn.
+    await t.enterText(find.byType(TextField).first, secondSource.host);
+    await t.pump();
+    expect(find.text(secondSource.label), findsOneWidget);
+    for (final s in SourceRegistry.all) {
+      if (s.id != secondSource.id && s.host != secondSource.host) {
+        expect(find.text(s.label), findsNothing);
+      }
+    }
+  });
 }

@@ -7,6 +7,7 @@ import 'pages/library_page.dart';
 import 'pages/package_page.dart';
 import 'pages/plugins_page.dart';
 import 'pages/settings_page.dart';
+import 'services/account/account_controller.dart';
 import 'services/download/download_manager.dart';
 import 'services/manga_api.dart';
 import 'services/storage/history_store.dart';
@@ -72,6 +73,9 @@ class _RootState extends State<_Root> {
     ]);
     final saved = await SourceStore.read();
     _api.restoreSource(saved);
+    // Khôi phục phiên tài khoản đã lưu (nếu có) — chạy song song, lỗi mạng thì
+    // giữ phiên để UI báo "Đăng nhập lại" chứ không làm chậm màn khởi động.
+    AccountController.instance.restore();
     if (!mounted) return;
     setState(() => _ready = true);
   }

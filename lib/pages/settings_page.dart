@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../services/storage/persist.dart';
 import '../services/storage/storage_settings.dart';
 import '../theme/tokens.dart';
+import 'settings/account_section.dart';
 import 'settings/backup_section.dart';
 import 'settings/cleanup_section.dart';
 import 'settings/collection_counters.dart';
@@ -150,6 +151,9 @@ class _SettingsPageState extends State<SettingsPage> {
           const SizedBox(height: AppSpace.loose),
 
           const ThemeModeField(),
+          const Divider(height: 1),
+
+          const AccountSection(),
           const Divider(height: 1),
 
           const CollectionCounters(),

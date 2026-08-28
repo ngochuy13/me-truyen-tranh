@@ -20,17 +20,43 @@ trên màn rộng và drawer trên màn nhỏ:
 | Plugin | ✅ quản lý nguồn |
 | Cài đặt | ✅ theme, nguồn, dữ liệu, thư mục lưu |
 
-- **Truyện mới (Trang chủ)**: danh sách truyện + hero carousel thu gọn khi
-  cuộn + bộ lọc (sắp xếp, trạng thái, ngôn ngữ vi/en) + cuộn vô hạn + đổi nguồn.
+- **Truyện mới (Trang chủ)**: lưới bìa + hero carousel thu gọn khi cuộn + bộ
+  lọc (sắp xếp, trạng thái, ngôn ngữ vi/en) + cuộn vô hạn + đổi nguồn.
+- **Lưới ⇄ danh sách**: một nút đổi bố cục dùng chung cho Truyện mới / Tìm kiếm
+  / Tủ truyện, **nhớ lựa chọn** qua các lần mở app.
 - **Tìm kiếm**: search-as-you-type, lịch sử tìm, và "Đọc nhiều" khi query rỗng.
 - **Chi tiết truyện**: bìa lớn, tác giả, thể loại, thống kê, mô tả xem thêm,
   danh sách chương, **thanh đọc ghim đáy** (Tiếp tục / Đọc từ đầu), và dòng
   **"Cùng tác giả"** (tự ẩn khi nguồn không hỗ trợ — không bao giờ làm sập màn).
 - **Đọc truyện**: reader ảnh từng trang, phóng to, chuyển chương; **tự ưu
   tiên ảnh offline** nếu chương đã tải; **tự ghi tiến độ đọc**.
-- **Thư viện**: theo dõi (heart) truyện yêu thích + **Tiếp tục đọc** theo lịch sử.
+- **Thư viện**: theo dõi (heart) truyện yêu thích + **Tiếp tục đọc** theo lịch
+  sử + **ô tìm trong tủ** (khớp cả tên truyện lẫn tên tác giả) khi tủ đã đông.
+  Theo dõi / bỏ theo dõi có snackbar xác nhận kèm **Hoàn tác**.
 - **Tải xuống**: tải chương (từng chương / tất cả) về máy, đọc offline, hàng đợi
   kèm tiến độ, giữ lại qua restart.
+
+## Giao diện & mobile
+
+Cùng bộ token và cùng luật bố cục với [me-truyen-chu](../me-truyen-chu) — app
+chuẩn của bộ:
+
+- **Token tập trung** — `theme/tokens.dart` giữ `AppPalette` / `AppSpace` /
+  `AppControl` / `AppMotion`; không có màu hay khoảng cách "chế" rải trong page.
+- **Lưới bìa trên điện thoại là 2 cột** — `Breakpoints.coverColumns` tách hẳn
+  khỏi `storyColumns` của app truyện chữ: app truyện *tranh* mà mỗi hàng một bìa
+  thì màn dọc thành danh sách chữ và phải cuộn gấp đôi để xem cùng số truyện.
+  Chỉ dưới 380px (cửa sổ chia đôi, màn ngoài máy gập) mới rơi về 1 cột. Ô hẹp
+  được tỉ lệ cao hơn (`coverAspectRatio`), và thẻ bìa **tự bớt dòng** theo chiều
+  cao đo được thay vì đoán trước — không tràn chữ ở đáy thẻ.
+- **`ContentWidth(maxWidth: 1500)`** — màn siêu rộng không để lưới trải hết bề
+  ngang; bìa phình to mà mắt phải quét cả gang tay mỗi hàng.
+- **Skeleton dùng đúng tỉ lệ ô** của lưới thật, nên lúc dữ liệu về không có
+  hàng nào nhảy vị trí.
+- **Empty & error luôn có lối ra** — tủ rỗng → "Tìm truyện để đọc"; lọc không ra
+  gì → "Xoá từ khoá"; mọi lỗi đều có "Thử lại".
+- **Accessibility** — thẻ bìa và dòng danh sách gộp thành **một nhãn** cho trình
+  đọc màn hình thay vì đọc rời từng mảnh trang trí.
 
 ## Nguồn dữ liệu
 
@@ -65,12 +91,16 @@ flutter run -d macos    # hoặc -d chrome / -d <device>
 ## Kiểm tra
 
 ```bash
+dart format lib/ test/   # 0 khác biệt
 flutter analyze          # cổng bắt buộc — đang 0 lỗi
-flutter test             # đơn vị + widget
+flutter test             # 304 test (đơn vị + widget)
 flutter test --tags live # test live nguồn (gọi mạng thật)
-dart format .            # 0 khác biệt
 flutter build web        # hoặc build khác nền tảng
 ```
+
+Smoke test dựng **cả hai bố cục** (lưới và danh sách) ở cả cỡ điện thoại lẫn
+desktop — nhánh danh sách là cây widget khác hẳn nhánh lưới, chạy mỗi nhánh mặc
+định thì tràn bố cục ở nhánh kia không ai thấy.
 
 ## Cấu trúc
 
@@ -84,13 +114,14 @@ lib/
     mangadex/ truyenqq/ comick/ foxtruyen/ mangaball/ nettruyen/
     suicaodex/ toptruyenzone2/ truyenqqvn/ vivicomic/ yurineko/   ← backend nguồn
     download/                download manager + offline (ảnh lưu documents/)
-    storage/                 thư viện, lịch sử, search history (JSON/shared_prefs)
+    storage/                 thư viện, lịch sử, search history, view_mode
+                             (JSON/shared_prefs)
   pages/                     home, search, detail, reader, library, downloads,
                              package, duplicates, plugins, settings
   widgets/                   cover, tile, card, hero_carousel, detail_read_bar,
                              related_stories, status views, glass card, …
   theme/                     tokens + glass light/dark theme
-  utils/                     responsive helpers
+  utils/                     responsive helpers (coverColumns, breakpoints)
 ```
 
 ## Ghi chú

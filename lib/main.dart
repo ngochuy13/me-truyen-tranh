@@ -10,6 +10,8 @@ import 'pages/settings_page.dart';
 import 'services/account/account_controller.dart';
 import 'services/download/download_manager.dart';
 import 'services/manga_api.dart';
+import 'services/sync/sync_service.dart';
+import 'services/sync/sync_store.dart';
 import 'services/storage/history_store.dart';
 import 'services/storage/library_store.dart';
 import 'services/storage/storage_settings.dart';
@@ -68,9 +70,12 @@ class _RootState extends State<_Root> {
     await Future.wait([
       LibraryStore.instance.load(),
       HistoryStore.instance.load(),
+      SyncStore.instance.load(),
       DownloadManager.instance.init(),
       ThemeStore.instance.load(),
     ]);
+    // Nối đồng bộ vào app (Firebase REST cho user ẩn danh + Firestore).
+    SyncService.instance.configure();
     final saved = await SourceStore.read();
     _api.restoreSource(saved);
     // Khôi phục phiên tài khoản đã lưu (nếu có) — chạy song song, lỗi mạng thì

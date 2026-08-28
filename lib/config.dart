@@ -12,4 +12,14 @@ abstract final class AppConfig {
   ///
   /// Cách tạo: Firebase Console → Project settings → General → Web API Key.
   static const String firebaseApiKey = '';
+
+  /// Project ID của Firebase dùng cho **đồng bộ nhiều máy** ([SyncService]).
+  ///
+  /// Đây là project Firestore chứa các document đồng bộ; toàn bộ nội dung đã
+  /// mã hoá bằng mã đồng bộ (không có key thì Firestore chỉ thấy base64 vô
+  /// nghĩa), nên dùng chung project với auth cũng được — chỉ cần **bật** tính
+  /// năng điều này trên Console (Authentication → Anonymous + Firestore Rules).
+  ///
+  /// Để trống là đồng bộ báo "chưa cấu hình" — đổ vào rồi chạy.
+  static const String syncProjectId = '';
 }

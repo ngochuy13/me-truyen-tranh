@@ -9,6 +9,7 @@ import '../services/storage/storage_settings.dart';
 import '../theme/tokens.dart';
 import 'settings/account_section.dart';
 import 'settings/backup_section.dart';
+import 'settings/sync_section.dart';
 import 'settings/cleanup_section.dart';
 import 'settings/collection_counters.dart';
 import 'settings/setting_tile.dart';
@@ -177,6 +178,9 @@ class _SettingsPageState extends State<SettingsPage> {
           const BackupSection(),
           const SizedBox(height: AppSpace.section),
 
+          const Divider(height: 1),
+
+          const SyncSection(),
           const Divider(height: 1),
 
           SettingTile(

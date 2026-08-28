@@ -57,6 +57,22 @@ class FirebaseAuthRest {
   Future<FirebaseSession> signUp(String email, String password) =>
       _passwordCall('signUp', email, password);
 
+  /// Tạo/mở một phiên **ẩn danh** — không email, không mật khẩu.
+  ///
+  /// Dùng cho đồng bộ nhiều máy: Firestore Rules chỉ cần `request.auth != null`
+  /// để chặn người lạ quét bừa, còn "ai là chủ dữ liệu" thì đã do mã đồng bộ
+  /// quyết định (xem `SyncCode`). Mỗi máy là một user ẩn danh khác nhau và
+  /// **không** cần dùng chung tài khoản.
+  Future<FirebaseSession> signInAnonymously() async {
+    final uri = Uri.parse('$_identityBase:signUp?key=$_apiKey');
+    final body = await _post(uri, {'returnSecureToken': true});
+    return FirebaseSession(
+      idToken: body['idToken']?.toString() ?? '',
+      refreshToken: body['refreshToken']?.toString() ?? '',
+      localId: body['localId']?.toString() ?? '',
+    );
+  }
+
   /// Làm mới idToken đã hết hạn (idToken sống ~1 giờ).
   Future<FirebaseSession> refresh(String refreshToken) async {
     final uri = Uri.parse('$_secureTokenBase?key=$_apiKey');
@@ -152,6 +168,11 @@ class FirebaseAuthRest {
       return 'Mật khẩu quá yếu (tối thiểu 6 ký tự).';
     }
     if (code.startsWith('USER_DISABLED')) return 'Tài khoản đã bị khoá.';
+    if (code.startsWith('ADMIN_ONLY_OPERATION')) {
+      // Chỉ gặp khi đăng nhập ẩn danh mà chưa bật Anonymous trong Console.
+      return 'Project Firebase chưa bật đăng nhập ẩn danh '
+          '(Authentication -> Sign-in method -> Anonymous).';
+    }
     if (code.startsWith('OPERATION_NOT_ALLOWED')) {
       return 'Cách đăng nhập này chưa được bật trong project Firebase.';
     }

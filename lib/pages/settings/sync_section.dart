@@ -33,16 +33,19 @@ class _SyncSectionState extends State<SyncSection> {
               ),
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpace.normal),
-                child: Row(
+                // Wrap thay vì Row: hai nút xuống hàng khi màn hẹp thay vì
+                // tràn ngang (Row overflow đã bắt được ở smoke test).
+                child: Wrap(
+                  spacing: AppSpace.tight,
+                  runSpacing: AppSpace.tight,
                   children: [
                     FilledButton.tonalIcon(
-                      onPressed: () => _createCode(context),
+                      onPressed: _createCode,
                       icon: const Icon(Icons.add),
                       label: const Text('Tạo mã mới'),
                     ),
-                    const SizedBox(width: AppSpace.tight),
                     OutlinedButton.icon(
-                      onPressed: () => _enterCode(context),
+                      onPressed: _enterCode,
                       icon: const Icon(Icons.input),
                       label: const Text('Nhập mã'),
                     ),
@@ -64,19 +67,14 @@ class _SyncSectionState extends State<SyncSection> {
               child: Row(
                 children: [
                   FilledButton.tonalIcon(
-                    onPressed: status.busy ? null : () => _syncNow(context),
-                    icon: Icon(
-                      status.busy
-                          ? Icons.sync
-                          : Icons.sync_outlined,
+                    onPressed: status.busy ? null : _syncNow,
+                    icon: Icon(status.busy ? Icons.sync : Icons.sync_outlined),
+                    label: Text(
+                      status.busy ? 'Đang đồng bộ...' : 'Đồng bộ ngay',
                     ),
-                    label: Text(status.busy ? 'Đang đồng bộ...' : 'Đồng bộ ngay'),
                   ),
                   const SizedBox(width: AppSpace.tight),
-                  TextButton(
-                    onPressed: () => _disable(context),
-                    child: const Text('Tắt'),
-                  ),
+                  TextButton(onPressed: _disable, child: const Text('Tắt')),
                 ],
               ),
             ),
@@ -91,12 +89,12 @@ class _SyncSectionState extends State<SyncSection> {
     return 'Bật — mã ${SyncService.instance.code?.pretty}';
   }
 
-  Future<void> _createCode(BuildContext context) async {
+  Future<void> _createCode() async {
     final code = SyncCode.generate();
-    await _confirmEnable(context, code, isNew: true);
+    await _confirmEnable(code, isNew: true);
   }
 
-  Future<void> _enterCode(BuildContext context) async {
+  Future<void> _enterCode() async {
     final controller = TextEditingController();
     final input = await showDialog<String>(
       context: context,
@@ -125,17 +123,13 @@ class _SyncSectionState extends State<SyncSection> {
     if (input == null || input.trim().isEmpty || !mounted) return;
     try {
       final code = SyncCode.parse(input);
-      await _confirmEnable(context, code, isNew: false);
+      await _confirmEnable(code, isNew: false);
     } on SyncCodeException catch (e) {
-      _snack(context, e.message);
+      _snack(e.message);
     }
   }
 
-  Future<void> _confirmEnable(
-    BuildContext context,
-    SyncCode code, {
-    required bool isNew,
-  }) async {
+  Future<void> _confirmEnable(SyncCode code, {required bool isNew}) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -163,32 +157,27 @@ class _SyncSectionState extends State<SyncSection> {
     if (confirm != true) return;
     try {
       await SyncService.instance.enableWith(code);
-      if (!mounted) return;
-      _snack(context, 'Đã bật đồng bộ.');
+      _snack('Đã bật đồng bộ.');
     } catch (e) {
-      if (!mounted) return;
-      _snack(context, SyncService.describe(e));
+      _snack(SyncService.describe(e));
     }
   }
 
-  Future<void> _syncNow(BuildContext context) async {
+  Future<void> _syncNow() async {
     try {
       final r = await SyncService.instance.syncNow();
-      if (!mounted) return;
-      _snack(context, r.summary);
+      _snack(r.summary);
     } catch (e) {
-      if (!mounted) return;
-      _snack(context, SyncService.describe(e));
+      _snack(SyncService.describe(e));
     }
   }
 
-  Future<void> _disable(BuildContext context) async {
+  Future<void> _disable() async {
     await SyncService.instance.disable();
-    if (!mounted) return;
-    _snack(context, 'Đã tắt đồng bộ trên máy này.');
+    _snack('Đã tắt đồng bộ trên máy này.');
   }
 
-  void _snack(BuildContext context, String message) {
+  void _snack(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,

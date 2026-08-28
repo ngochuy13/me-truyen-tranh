@@ -114,7 +114,7 @@ class FirestoreDoc {
   /// gỡ một lớp là ra giá trị thật. Kiểu nào cũng chỉ có đúng một khoá.
   static Object? _value(Object? field) {
     if (field is! Map || field.isEmpty) return null;
-    return (field as Map).values.first;
+    return field.values.first;
   }
 
   Map<String, dynamic> _decode(http.Response res) {
@@ -144,7 +144,7 @@ class FirestoreDoc {
   }
 
   static String _text(Object? v) => v?.toString() ?? '';
-  static int _integer(Object? v) => (v as num?)?.toInt() ?? 0;
+  static int _integer(Object? v) => int.tryParse('${v ?? '0'}') ?? 0;
 
   void dispose() => _client.close();
 }

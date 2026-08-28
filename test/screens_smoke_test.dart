@@ -22,6 +22,7 @@ import 'package:me_truyen_tranh/pages/search_page.dart';
 import 'package:me_truyen_tranh/pages/settings_page.dart';
 import 'package:me_truyen_tranh/services/manga_api.dart';
 import 'package:me_truyen_tranh/services/storage/storage_settings.dart';
+import 'package:me_truyen_tranh/services/sync/sync_store.dart';
 import 'package:me_truyen_tranh/services/truyenqq/truyenqq_source.dart';
 import 'package:me_truyen_tranh/theme/app_theme.dart';
 
@@ -55,6 +56,7 @@ void main() {
     // Singleton giữ thư mục của case trước, mà `effectiveRoot` thấy có sẵn là
     // trả luôn -> nạp lại để mỗi case đứng trên thư mục tạm của chính nó.
     await StorageSettings.instance.load();
+    await SyncStore.instance.load();
   });
 
   tearDown(() async {

@@ -332,6 +332,5 @@ class SyncService {
     _auth = null;
     _firestore = null;
     status.value = const SyncStatus(phase: SyncPhase.off);
-    SyncStore.instance.resetForTest();
   }
 }

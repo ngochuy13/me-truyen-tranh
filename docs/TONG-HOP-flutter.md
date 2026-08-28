@@ -37,7 +37,7 @@
 | T2 | Hero carousel trên Home | C2 | UX client | ✅ merged (commit `7a27397`) |
 | T3 | Detail: đọc-tiếp theo tiến độ + dải cùng tác giả | E2/E3 | UX client | ✅ merged về main (commit `252736a` + `06b8182` + `4bfca9f`, ff-only `4bfca9f`) |
 | T4 | Feed cache stale-while-revalidate + prefetch bìa | C3/C5 | Perf/UX | ✅ merged về main (commit `e1c883c`, ff-only) |
-| T5 | Reader: prefetch chương + đọc offline-first + nhớ chỗ đọc page | F1/F3 | UX reader | ⏳ pending |
+| T5 | Reader: cache chương phiên đọc + prefetch + phím tắt + flush tiến độ | F1/F3 | UX reader | ✅ merged về main (commit `c596d75`, ff-only) |
 | T6 | Backend healthy + badge khả năng nguồn | C4/L1 | Kiến trúc | ⏳ pending |
 | T7 | Backup/Restore JSON (merge timestamp) | J1 | Độc lập | ⏳ pending |
 | T8 | Account: email + Google OAuth (tách Firebase) | H1-H3 | Firebase | ⏳ pending |

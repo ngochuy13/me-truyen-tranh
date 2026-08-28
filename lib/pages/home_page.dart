@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:flutter/material.dart';
 
 import '../models/api_types.dart';
@@ -6,14 +8,15 @@ import '../services/manga_api.dart';
 import '../services/source/manga_source.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
+import '../widgets/collapsing_hero.dart';
+import '../widgets/hero_carousel.dart';
 import '../widgets/load_more_footer.dart';
 import '../widgets/manga_card.dart';
 import '../widgets/manga_tile.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
 import 'home_filter_menu.dart';
-
-enum _SearchState { idle, searching }
+import 'search_page.dart';
 
 class HomePage extends StatefulWidget {
   final MangaApi api;
@@ -33,9 +36,6 @@ class _HomePageState extends State<HomePage> {
   bool _loadingMore = false;
   bool _hasMore = true;
   String? _error;
-
-  String _keyword = '';
-  _SearchState _search = _SearchState.idle;
 
   @override
   void initState() {
@@ -84,9 +84,7 @@ class _HomePageState extends State<HomePage> {
     });
     try {
       final next = _page + 1;
-      final list = _search == _SearchState.searching
-          ? await widget.api.searchManga(_keyword, page: next)
-          : await widget.api.fetchManga(_filter, page: next);
+      final list = await widget.api.fetchManga(_filter, page: next);
       if (!mounted) return;
       setState(() {
         _page = next;
@@ -110,13 +108,12 @@ class _HomePageState extends State<HomePage> {
   /// Trang đầy = còn trang sau. Khớp `limit` của backend (MangaDex 20/trang).
   static const int _pageSize = 20;
 
-  void _onSearch(String value) {
-    final kw = value.trim();
-    setState(() {
-      _keyword = kw;
-      _search = kw.isEmpty ? _SearchState.idle : _SearchState.searching;
-    });
-    _reload();
+  /// Mở màn Tìm kiếm riêng — ô nhập ở Home chỉ là cửa vào, search-as-you-type
+  /// nằm ở `SearchPage`.
+  void _openSearch() {
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => SearchPage(api: widget.api)));
   }
 
   void _updateFilter(MangaFilter f) {
@@ -162,9 +159,10 @@ class _HomePageState extends State<HomePage> {
         AppSpace.page,
         AppSpace.normal,
       ),
+      // Ô nhập "giả" chỉ để bấm mở màn Tìm kiếm thật (`SearchPage`).
       child: TextField(
-        textInputAction: TextInputAction.search,
-        onSubmitted: _onSearch,
+        readOnly: true,
+        onTap: _openSearch,
         decoration: const InputDecoration(
           hintText: 'Tìm truyện…',
           prefixIcon: Icon(Icons.search),
@@ -283,16 +281,26 @@ class _HomePageState extends State<HomePage> {
       return ErrorView(message: _error!, onRetry: _reload);
     }
     if (_manga.isEmpty) {
-      return EmptyView.noMatches(
-        hint: _search == _SearchState.searching
-            ? 'Không tìm thấy truyện cho từ khoá "$_keyword".'
-            : 'Thử đổi bộ lọc hoặc ngôn ngữ.',
-      );
+      return EmptyView.noMatches(hint: 'Thử đổi bộ lọc hoặc ngôn ngữ.');
     }
     final columns = Breakpoints.storyColumns(MediaQuery.sizeOf(context).width);
+    // Cao đúng một hero (xem _HeroCarousel build): 8 + 176 (PageView) + 8 + 6
+    // (hàng chấm) + 2 dự phòng.
+    const heroHeight = 200.0;
     return CustomScrollView(
       controller: _scroll,
       slivers: [
+        // Hero quay 6 truyện đầu, thu gọn thành thanh khi cuộn xuống.
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: CollapsingHeroDelegate(
+            height: heroHeight,
+            child: HeroCarousel(
+              manga: _manga.take(min(6, _manga.length)).toList(),
+              onTap: _openDetail,
+            ),
+          ),
+        ),
         if (columns <= 1)
           SliverList.separated(
             itemCount: _manga.length,

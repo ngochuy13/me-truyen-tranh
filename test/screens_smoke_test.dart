@@ -18,6 +18,7 @@ import 'package:me_truyen_tranh/pages/library_page.dart';
 import 'package:me_truyen_tranh/pages/package_page.dart';
 import 'package:me_truyen_tranh/pages/plugins_page.dart';
 import 'package:me_truyen_tranh/pages/reader_page.dart';
+import 'package:me_truyen_tranh/pages/search_page.dart';
 import 'package:me_truyen_tranh/pages/settings_page.dart';
 import 'package:me_truyen_tranh/services/manga_api.dart';
 import 'package:me_truyen_tranh/services/storage/storage_settings.dart';
@@ -133,6 +134,7 @@ void main() {
 
   screenTest('Tải truyện', (api) => DownloadsPage(api: api));
   screenTest('Mới cập nhật', (api) => HomePage(api: api));
+  screenTest('Tìm kiếm', (api) => SearchPage(api: api));
   screenTest('Thư viện', (api) => LibraryPage(api: api));
   screenTest('Đóng gói', (api) => const PackagePage());
   screenTest('Ảnh trùng', (api) => const DuplicatesPage());
@@ -202,7 +204,8 @@ void main() {
       brightness: Brightness.light,
     );
     expect(tester.takeException(), isNull);
-    expect(find.text('Truyện Test 1'), findsOneWidget);
+    // Hero (card đầu) và lưới cùng hiện "Truyện Test 1" — dùng findsWidgets.
+    expect(find.text('Truyện Test 1'), findsWidgets);
   });
 
   // Nguồn liệt kê chương mới nhất trước, nên `chapters.first` từng là chương

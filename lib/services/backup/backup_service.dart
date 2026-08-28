@@ -224,10 +224,8 @@ class BackupService {
   /// Ép map lồng về `Map<String, dynamic>` — jsonDecode trả `Map<dynamic, ...>`
   /// và `Map.map` chỉ cho `Map<String, dynamic>`, nên phải cast từng cấp.
   static Map<String, dynamic> _stringKeyed(Map<dynamic, dynamic> m) => m.map(
-    (k, v) => MapEntry(
-      '$k',
-      v is Map ? _stringKeyed(v.cast<dynamic, dynamic>()) : v,
-    ),
+    (k, v) =>
+        MapEntry('$k', v is Map ? _stringKeyed(v.cast<dynamic, dynamic>()) : v),
   );
 }
 
@@ -247,8 +245,7 @@ class BackupReport {
     required this.settingsRestored,
   });
 
-  bool get isEmpty =>
-      readings == 0 && library == 0 && !settingsRestored;
+  bool get isEmpty => readings == 0 && library == 0 && !settingsRestored;
 
   /// Câu tóm tắt hiện lên snackbar sau khi nhập.
   String get summary {

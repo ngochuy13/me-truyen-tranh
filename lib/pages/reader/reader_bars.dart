@@ -17,6 +17,7 @@ class ReaderChrome extends StatelessWidget {
   final VoidCallback? onPrev;
   final VoidCallback? onNext;
   final VoidCallback onOpenList;
+  final VoidCallback onOpenDisplay;
 
   const ReaderChrome({
     super.key,
@@ -30,6 +31,7 @@ class ReaderChrome extends StatelessWidget {
     required this.onPrev,
     required this.onNext,
     required this.onOpenList,
+    required this.onOpenDisplay,
   });
 
   @override
@@ -58,6 +60,7 @@ class ReaderChrome extends StatelessWidget {
             onPrev: onPrev,
             onNext: onNext,
             onOpenList: onOpenList,
+            onOpenDisplay: onOpenDisplay,
           ),
         ),
       ],
@@ -153,6 +156,7 @@ class ReaderBottomBar extends StatelessWidget {
   final VoidCallback? onPrev;
   final VoidCallback? onNext;
   final VoidCallback onOpenList;
+  final VoidCallback onOpenDisplay;
 
   const ReaderBottomBar({
     super.key,
@@ -161,6 +165,7 @@ class ReaderBottomBar extends StatelessWidget {
     required this.onPrev,
     required this.onNext,
     required this.onOpenList,
+    required this.onOpenDisplay,
   });
 
   @override
@@ -194,6 +199,11 @@ class ReaderBottomBar extends StatelessWidget {
               tooltip: 'Chương sau',
               icon: const Icon(Icons.skip_next, color: Colors.white),
               onPressed: onNext,
+            ),
+            IconButton(
+              tooltip: 'Cài đặt hiển thị',
+              icon: const Icon(Icons.tune, color: Colors.white),
+              onPressed: onOpenDisplay,
             ),
           ],
         ),

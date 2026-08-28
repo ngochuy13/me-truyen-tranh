@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../services/reader/reader_display.dart';
 import 'reader_key_handler.dart';
 import 'reader_page_image.dart';
 
@@ -35,6 +36,12 @@ class ReaderStrip extends StatefulWidget {
   final VoidCallback? onPrevChapter;
   final VoidCallback? onNextChapter;
 
+  /// Khoảng cách dọc giữa các trang (0 = dính liền). Lấy từ tuỳ chọn hiển thị.
+  final double gap;
+
+  /// Cách ảnh khớp vào màn hình — từ tuỳ chọn hiển thị.
+  final ReaderFit fit;
+
   const ReaderStrip({
     super.key,
     required this.pages,
@@ -46,6 +53,8 @@ class ReaderStrip extends StatefulWidget {
     required this.footer,
     this.onPrevChapter,
     this.onNextChapter,
+    this.gap = 0,
+    this.fit = ReaderFit.width,
   });
 
   @override
@@ -170,19 +179,30 @@ class _ReaderStripState extends State<ReaderStrip> {
     final needKeyboard =
         widget.onPrevChapter != null || widget.onNextChapter != null;
 
-    final list = ListView.builder(
-      controller: _scroll,
-      scrollCacheExtent: _cacheExtent,
-      padding: EdgeInsets.zero,
-      itemCount: widget.pages.length + 1,
-      itemBuilder: (context, i) {
-        if (i == widget.pages.length) return widget.footer;
-        return KeyedSubtree(
-          key: _keys.putIfAbsent(i, GlobalKey.new),
-          child: ReaderPageImage(
-            path: widget.pages[i],
-            offline: widget.offline,
-          ),
+    // Đo khung nhìn để chế độ "khớp màn hình" biết thu ảnh vào đúng tầm mắt.
+    final list = LayoutBuilder(
+      builder: (context, constraints) {
+        final viewportHeight = constraints.maxHeight;
+        return ListView.builder(
+          controller: _scroll,
+          scrollCacheExtent: _cacheExtent,
+          padding: EdgeInsets.zero,
+          itemCount: widget.pages.length + 1,
+          itemBuilder: (context, i) {
+            if (i == widget.pages.length) return widget.footer;
+            return KeyedSubtree(
+              key: _keys.putIfAbsent(i, GlobalKey.new),
+              child: Padding(
+                padding: EdgeInsets.only(bottom: widget.gap),
+                child: ReaderPageImage(
+                  path: widget.pages[i],
+                  offline: widget.offline,
+                  fit: widget.fit,
+                  viewportHeight: viewportHeight,
+                ),
+              ),
+            );
+          },
         );
       },
     );

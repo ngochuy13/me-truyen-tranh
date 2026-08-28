@@ -6,11 +6,13 @@ import '../models/chapter.dart';
 import '../models/manga.dart';
 import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
+import '../services/reader/reader_display.dart';
 import '../widgets/status_views.dart';
 import 'reader/reader_bars.dart';
 import 'reader/reader_chapter_cache.dart';
 import 'reader/reader_chapter_end.dart';
 import 'reader/reader_chapter_sheet.dart';
+import 'reader/reader_display_sheet.dart';
 import 'reader/reader_progress_recorder.dart';
 import 'reader/reader_strip.dart';
 
@@ -220,30 +222,38 @@ class _ReaderPageState extends State<ReaderPage> {
     setState(() => _controlsVisible = false);
   }
 
+  Future<void> _openDisplaySheet() => showReaderDisplay(context);
+
   @override
   Widget build(BuildContext context) {
     final hasNext = _chapterIndex < widget.chapters.length - 1;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          Positioned.fill(child: _body(hasNext)),
-          if (_controlsVisible)
-            ReaderChrome(
-              mangaTitle: widget.manga.title,
-              chapterLabel: _chapterLabel,
-              page: _pageIndex,
-              pageCount: _pages.length,
-              offline: _offline,
-              chapterIndex: _chapterIndex,
-              chapterCount: widget.chapters.length,
-              onPrev: _chapterIndex > 0
-                  ? () => _goToChapter(_chapterIndex - 1)
-                  : null,
-              onNext: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
-              onOpenList: _openChapterSheet,
-            ),
-        ],
+    // Nền canvas theo tuỳ chọn hiển thị (sống) — notifier giúp trình đọc tự
+    // vẽ lại khi người dùng đổi màu nền trong sheet.
+    return ValueListenableBuilder<ReaderDisplay>(
+      valueListenable: ReaderDisplayStore.instance.display,
+      builder: (context, display, _) => Scaffold(
+        backgroundColor: display.background,
+        body: Stack(
+          children: [
+            Positioned.fill(child: _body(hasNext)),
+            if (_controlsVisible)
+              ReaderChrome(
+                mangaTitle: widget.manga.title,
+                chapterLabel: _chapterLabel,
+                page: _pageIndex,
+                pageCount: _pages.length,
+                offline: _offline,
+                chapterIndex: _chapterIndex,
+                chapterCount: widget.chapters.length,
+                onPrev: _chapterIndex > 0
+                    ? () => _goToChapter(_chapterIndex - 1)
+                    : null,
+                onNext: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
+                onOpenList: _openChapterSheet,
+                onOpenDisplay: _openDisplaySheet,
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -263,6 +273,8 @@ class _ReaderPageState extends State<ReaderPage> {
         message: 'Chương này chưa có ảnh.',
       );
     }
+    // gap/fit lấy trực tiếp từ store tuỳ chọn hiển thị (dải được build lại qua
+    // ValueListenableBuilder ở trên).
     return ReaderStrip(
       // Đổi chương = dải mới hoàn toàn: khoá theo id chương để state cuộn dựng
       // lại sạch, thay vì gỡ rối vị trí cũ trong `didUpdateWidget`.
@@ -270,6 +282,8 @@ class _ReaderPageState extends State<ReaderPage> {
       pages: _pages,
       offline: _offline,
       initialPage: _startPage,
+      gap: ReaderDisplayStore.instance.display.value.gap,
+      fit: ReaderDisplayStore.instance.display.value.fit,
       onPageChanged: _onPageChanged,
       onTap: () => setState(() => _controlsVisible = !_controlsVisible),
       onScrollForward: _hideControls,

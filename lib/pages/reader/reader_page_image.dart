@@ -3,19 +3,36 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../services/reader/reader_display.dart';
 import '../../services/source/image_headers.dart';
 
-/// Một trang truyện trong dải đọc dọc: **kín chiều ngang**, cao theo tỉ lệ
-/// thật của ảnh.
+/// Một trang truyện trong dải đọc dọc: **kín chiều ngang** (mặc định), cao
+/// theo tỉ lệ thật của ảnh; hoặc **khớp màn hình** — thu cả trang vào khung
+/// nhìn rồi canh giữa.
 ///
-/// Khung chờ giữ sẵn chiều cao theo [_slotRatio]. Không giữ chỗ thì mỗi ảnh
-/// tải xong lại đẩy dải dịch đi — đang đọc mà trang nhảy là hỏng hẳn trải
-/// nghiệm, nhất là khi ảnh phía trên tải chậm hơn ảnh phía dưới.
+/// Khung chờ giữ sẵn chỗ cho trang chưa tải xong, theo đúng hình dáng trang
+/// sau khi tải. Không giữ chỗ thì mỗi ảnh tải xong lại đẩy dải dịch đi — đang
+/// đọc mà trang nhảy là hỏng hẳn trải nghiệm, nhất là khi ảnh phía trên tải
+/// chậm hơn ảnh phía dưới.
 class ReaderPageImage extends StatefulWidget {
   final String path;
   final bool offline;
 
-  const ReaderPageImage({super.key, required this.path, required this.offline});
+  /// Cách khớp ảnh vào màn hình.
+  final ReaderFit fit;
+
+  /// Chiều cao khung nhìn — bắt buộc khi [fit] = `screen`: dải dọc cho con
+  /// chiều cao vô hạn, nên nơi gọi (dải) đo khung nhìn rồi truyền xuống để
+  /// trang thu đúng vào màn hình.
+  final double viewportHeight;
+
+  const ReaderPageImage({
+    super.key,
+    required this.path,
+    required this.offline,
+    this.fit = ReaderFit.width,
+    this.viewportHeight = 0,
+  });
 
   @override
   State<ReaderPageImage> createState() => _ReaderPageImageState();
@@ -26,39 +43,63 @@ class _ReaderPageImageState extends State<ReaderPageImage> {
   /// `CachedNetworkImage` remount (qua `ValueKey`) để tải lại ảnh từ đầu.
   int _retry = 0;
 
+  bool get _screenFit =>
+      widget.fit == ReaderFit.screen && widget.viewportHeight > 0;
+
   @override
   Widget build(BuildContext context) {
-    if (widget.offline) {
-      return Image.file(
-        File(widget.path),
-        width: double.infinity,
-        fit: BoxFit.fitWidth,
-        errorBuilder: (_, _, _) => const _Slot(child: _Broken()),
-        // `wasSynchronouslyLoaded` = ảnh đã có sẵn trong cache: vẽ thẳng, chèn
-        // khung chờ vào giữa chỉ tổ nháy một khung hình.
-        frameBuilder: (_, child, frame, wasSync) =>
-            frame == null && !wasSync ? const _Slot(child: _Spinner()) : child,
-      );
-    }
+    if (widget.offline) return _offline();
     final referer = ImageHeaders.instance.referer.value;
     return CachedNetworkImage(
       key: ValueKey(_retry),
       imageUrl: widget.path,
       width: double.infinity,
-      fit: BoxFit.fitWidth,
+      fit: _screenFit ? BoxFit.contain : BoxFit.fitWidth,
       httpHeaders: referer == null ? null : {'Referer': referer},
-      placeholder: (_, _) => const _Slot(child: _Spinner()),
+      placeholder: (_, _) => const _Slot(),
       errorWidget: (_, _, _) =>
           _Slot(child: _Broken(onRetry: () => setState(() => _retry++))),
+      // Ảnh về trong chế độ khớp màn hình: ôm đúng khung nhìn rồi căn giữa —
+      // thu cả trang vào màn hình thay vì kín ngang.
+      imageBuilder: _screenFit
+          ? (context, provider) => SizedBox(
+              height: widget.viewportHeight,
+              width: double.infinity,
+              child: Center(
+                child: Image(image: provider, fit: BoxFit.contain),
+              ),
+            )
+          : null,
+    );
+  }
+
+  Widget _offline() {
+    return Image.file(
+      File(widget.path),
+      width: double.infinity,
+      fit: _screenFit ? BoxFit.contain : BoxFit.fitWidth,
+      errorBuilder: (_, _, _) => const _Slot(child: _Broken()),
+      // `wasSynchronouslyLoaded` = ảnh đã có sẵn: vẽ thẳng; chưa thì bọc khung
+      // chờ giữ chỗ để dải không nhảy.
+      frameBuilder: (_, child, frame, wasSync) => frame == null && !wasSync
+          ? const _Slot()
+          : _screenFit
+          ? SizedBox(
+              height: widget.viewportHeight,
+              width: double.infinity,
+              child: Center(child: child),
+            )
+          : child,
     );
   }
 }
 
 /// Chỗ giữ sẵn cho một trang chưa tải xong. Tỉ lệ lấy theo trang manga phổ
-/// biến (~1.45 lần chiều ngang) — chỉ cần xấp xỉ, ảnh về là tự đúng.
+/// biến (~1.45 lần chiều ngang) cho chế độ "theo chiều ngang"; khớp màn hình
+/// thì khung chờ là đúng một màn hình.
 class _Slot extends StatelessWidget {
-  final Widget child;
-  const _Slot({required this.child});
+  final Widget? child;
+  const _Slot({this.child});
 
   static const double _slotRatio = 1.45;
 
@@ -68,7 +109,7 @@ class _Slot extends StatelessWidget {
       aspectRatio: 1 / _slotRatio,
       child: ColoredBox(
         color: Colors.white10,
-        child: Center(child: child),
+        child: Center(child: child ?? const _Spinner()),
       ),
     );
   }

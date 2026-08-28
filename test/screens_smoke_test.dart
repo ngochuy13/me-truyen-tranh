@@ -21,6 +21,7 @@ import 'package:me_truyen_tranh/pages/reader_page.dart';
 import 'package:me_truyen_tranh/pages/search_page.dart';
 import 'package:me_truyen_tranh/pages/settings_page.dart';
 import 'package:me_truyen_tranh/services/manga_api.dart';
+import 'package:me_truyen_tranh/services/reader/reader_display.dart';
 import 'package:me_truyen_tranh/services/storage/storage_settings.dart';
 import 'package:me_truyen_tranh/services/sync/sync_store.dart';
 import 'package:me_truyen_tranh/services/truyenqq/truyenqq_source.dart';
@@ -178,6 +179,51 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     expect(find.text('Truyện này chưa có chương nào.'), findsOneWidget);
+  });
+
+  testWidgets('Đọc truyện: mở bảng cài đặt hiển thị, chọn nền áp sống', (
+    tester,
+  ) async {
+    await pumpScreen(
+      tester,
+      ReaderPage(
+        api: fakeApi(),
+        manga: const Manga(id: 'x', title: 'Truyện Test'),
+        chapters: const [Chapter(id: 'x/c1', title: 'Chương 1', number: '1')],
+        initialIndex: 0,
+      ),
+      size: desktop,
+      brightness: Brightness.light,
+      inShell: false,
+    );
+    expect(tester.takeException(), isNull);
+
+    tester.view.physicalSize = desktop;
+    tester.view.devicePixelRatio = 1.0;
+
+    // Mở sheet qua nút cài đặt hiển thị trên thanh dưới.
+    await tester.tap(find.byIcon(Icons.tune));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Màu nền'), findsOneWidget);
+    expect(find.text('Khoảng cách trang'), findsOneWidget);
+    expect(find.byIcon(Icons.tune), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    // Chọn nền "Kem" — dải đọc đổi nền ngay (áp sống). Bấm trực tiếp ô màu
+    // kem bằng cách tìm Container có đúng màu nền đó.
+    const cream = Color(0xFFE8E2D0);
+    await tester.tap(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration! as BoxDecoration).color == cream,
+      ),
+    );
+    await tester.pump();
+    expect(ReaderDisplayStore.instance.display.value.backgroundId, 'cream');
   });
 
   testWidgets('Cài đặt: hiện thư mục tải truyện, đổi được', (tester) async {

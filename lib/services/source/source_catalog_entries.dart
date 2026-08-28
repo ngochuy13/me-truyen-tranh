@@ -1,3 +1,5 @@
+import 'source_capabilities.dart';
+
 /// Mô tả một nguồn truyện (mirror `NovelSource` của me-truyen-chu).
 class MangaSource {
   final String id;
@@ -12,12 +14,18 @@ class MangaSource {
   /// lặng lẽ quay về nguồn khác.
   final bool hasBackend;
 
+  /// Khả năng của nguồn — UI dựa vào đây để hiện đúng điều khiển. Mặc định
+  /// [SourceCapabilities] khởi tạo "làm được" các nguồn chung; nguồn đặc thù
+  /// (đa ngôn ngữ, cùng tác giả…) tự khai khi cần.
+  final SourceCapabilities capabilities;
+
   const MangaSource({
     required this.id,
     required this.label,
     required this.host,
     required this.description,
     this.hasBackend = false,
+    this.capabilities = const SourceCapabilities(),
   });
 
   @override
@@ -35,6 +43,12 @@ const sourceCatalogEntries = <MangaSource>[
     host: 'api.mangadex.org',
     description: 'Kho truyện tranh quốc tế (REST) — có bản lồng tiếng Việt.',
     hasBackend: true,
+    capabilities: SourceCapabilities(
+      sorting: true,
+      statusFilter: true,
+      lang: true,
+      authorBrowse: true,
+    ),
   ),
   MangaSource(
     id: 'truyenqq',
@@ -171,6 +185,11 @@ const sourceCatalogEntries = <MangaSource>[
     host: 'comick.live',
     description: 'Kho truyện tranh đa ngôn ngữ (EN).',
     hasBackend: true,
+    capabilities: SourceCapabilities(
+      sorting: true,
+      statusFilter: true,
+      lang: true,
+    ),
   ),
   MangaSource(
     id: 'dilib',
@@ -215,6 +234,7 @@ const sourceCatalogEntries = <MangaSource>[
     host: 'mangaball.net',
     description: 'Truyện tranh multi-ngôn ngữ.',
     hasBackend: true,
+    capabilities: SourceCapabilities(lang: true),
   ),
   MangaSource(
     id: 'mangafire',

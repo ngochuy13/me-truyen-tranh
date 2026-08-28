@@ -1,8 +1,10 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'source_capabilities.dart';
 import 'source_catalog.dart';
 
 export 'source_catalog.dart' show MangaSource;
+export 'source_capabilities.dart' show SourceCapabilities;
 
 /// Đăng ký các nguồn có sẵn — danh sách metadata nằm trong [sourceCatalog]
 /// (`source_catalog.dart`), phần này chỉ xử lý query/state.
@@ -24,6 +26,10 @@ abstract final class SourceRegistry {
     }
     return supported.first;
   }
+
+  /// Khả năng của nguồn đang chọn — tiện cho UI hỏi "nguồn này có X không".
+  static SourceCapabilities capabilitiesOf(MangaSource? s) =>
+      s?.capabilities ?? const SourceCapabilities();
 
   static MangaSource byId(String? id) {
     for (final s in supported) {

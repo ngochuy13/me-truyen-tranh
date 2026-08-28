@@ -61,6 +61,8 @@ class PluginsPage extends StatelessWidget {
                   _SourceTile(
                     source: s,
                     active: s == current,
+                    isHealthy:
+                        s == current ? api.sourceHealthy.value : true,
                     onTap: s == current ? null : () => _switch(context, s),
                   ),
               ],
@@ -82,12 +84,44 @@ class PluginsPage extends StatelessWidget {
 class _SourceTile extends StatelessWidget {
   final MangaSource source;
   final bool active;
+
+  /// Nguồn đang dùng có live không — chỉ nguồn active mới có ngữ nghĩa
+  /// (backend chỉ dựng cho nguồn đang chọn); nguồn khác coi là khoẻ.
+  final bool isHealthy;
   final VoidCallback? onTap;
   const _SourceTile({
     required this.source,
     required this.active,
+    required this.isHealthy,
     required this.onTap,
   });
+
+  /// Các badge khả năng đáng hiện (mirror `_badges` của `source_page.dart` chu):
+  /// icon-only + `Tooltip` + `Semantics` cho screen-reader. Chỉ hiện khả năng
+  /// "đáng nói", tránh phủ icon nền cho mọi nguồn.
+  List<Widget> _capabilityBadges(MangaSource s) {
+    final caps = s.capabilities;
+    return [
+      if (caps.lang)
+        const _CapabilityBadge(
+          icon: Icons.language_outlined,
+          tooltip: 'Đa ngôn ngữ',
+          semantics: 'Hỗ trợ đổi ngôn ngữ nội dung',
+        ),
+      if (caps.genreFilter)
+        const _CapabilityBadge(
+          icon: Icons.category_outlined,
+          tooltip: 'Lọc thể loại',
+          semantics: 'Hỗ trợ lọc theo thể loại',
+        ),
+      if (caps.authorBrowse)
+        const _CapabilityBadge(
+          icon: Icons.person_search_outlined,
+          tooltip: 'Truyện cùng tác giả',
+          semantics: 'Hỗ trợ tra truyện cùng tác giả',
+        ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -126,19 +160,35 @@ class _SourceTile extends StatelessWidget {
                       ),
                       if (active) ...[
                         const SizedBox(width: AppSpace.tight),
-                        _ActivePill(color: p.online),
+                        _ActivePill(
+                          color: isHealthy ? p.online : p.warn,
+                          label: isHealthy ? 'Đang dùng' : 'Có thể lỗi',
+                        ),
                       ],
+                      // Badge khả năng — chỉ hiện thứ đáng nói (icon + tooltip +
+                      // semantics cho screen-reader).
+                      ..._capabilityBadges(source),
                     ],
                   ),
                   const SizedBox(height: 2),
                   Text(source.host, style: theme.textTheme.bodySmall),
-                  const SizedBox(height: AppSpace.xs),
-                  Text(
-                    source.description,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: p.textSecondary,
+                  if (!active || isHealthy) ...[
+                    const SizedBox(height: AppSpace.xs),
+                    Text(
+                      source.description,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: p.textSecondary,
+                      ),
                     ),
-                  ),
+                  ] else ...[
+                    const SizedBox(height: AppSpace.xs),
+                    Text(
+                      'Nguồn này có vẻ đang lỗi — kiểm tra mạng rồi thử lại.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: p.warn,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -151,7 +201,8 @@ class _SourceTile extends StatelessWidget {
 
 class _ActivePill extends StatelessWidget {
   final Color color;
-  const _ActivePill({required this.color});
+  final String label;
+  const _ActivePill({required this.color, this.label = 'Đang dùng'});
 
   @override
   Widget build(BuildContext context) {
@@ -162,8 +213,40 @@ class _ActivePill extends StatelessWidget {
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
-        'Đang dùng',
+        label,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: color),
+      ),
+    );
+  }
+}
+
+/// Badge icon nhỏ cho một khả năng nguồn — dùng `Tooltip` + `Semantics` để cả
+/// người dùng mouse (hover) lẫn screen-reader hiểu được, không chỉ là icon trơn.
+class _CapabilityBadge extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final String semantics;
+  const _CapabilityBadge({
+    required this.icon,
+    required this.tooltip,
+    required this.semantics,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      label: semantics,
+      child: Tooltip(
+        message: tooltip,
+        child: Padding(
+          padding: const EdgeInsets.only(left: AppSpace.tight),
+          child: Icon(
+            icon,
+            size: 16,
+            color: p.textFaint,
+          ),
+        ),
       ),
     );
   }

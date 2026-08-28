@@ -219,13 +219,45 @@ class MangaApi {
   /// không. Màn Tìm kiếm chỉ hiện khối hot khi nguồn hỗ trợ sắp xếp.
   bool get sourceSupportsSorting => _backend.supportsSort;
 
+  /// Nguồn đang chọn có khả năng X không — UI dựa vào đây để ẩn/hiện điều
+  /// khiển (lọc thể loại, cùng tác giả, ngôn ngữ…) thay vì cố bấm vào một
+  /// control mà backend trả về rỗng/sai.
+  SourceCapabilities get capabilities =>
+      SourceRegistry.capabilitiesOf(_source.value);
+
+  /// Backend nguồn đang chọn còn sống hay không. Bấm qua đây cho UI không cần
+  /// sở hữu backend lẻ. Instance sống theo backend → đổi nguồn tự về `true`.
+  ValueListenable<bool> get sourceHealthy => _backend.healthy;
+
   void _applyImageReferer() =>
       ImageHeaders.instance.referer.value = imageReferer;
+
+  /// Bọc một lời gọi backend để cập nhật cờ [SourceBackend.healthy]:
+  /// mọi phản hồi (kể cả 4xx/5xx, có nghĩa là host còn sống) → `true`;
+  /// chỉ lỗi kết nối/timeout (không thu được phản hồi) → `false`. Không nuốt
+  /// lỗi — chỉ quan sát trạng thái, ngoại lệ vẫn ném lên cho caller xử lý như
+  /// trước, nên quyết định "nguồn lỗi" trong UI là lặng lẽ, không thay đổi
+  /// hành vi đã có.
+  Future<T> _trackHealthy<T>(Future<T> Function() call) async {
+    try {
+      final result = await call();
+      _backend.healthy.value = true;
+      return result;
+    } catch (e) {
+      if (e is ApiException && e.statusCode != null) {
+        // Máy chủ đã phản hồi (dù là lỗi) → host còn sống.
+        _backend.healthy.value = true;
+      } else {
+        _backend.healthy.value = false;
+      }
+      rethrow;
+    }
+  }
 
   Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) =>
       _listCache.get(
         _listCacheKey(filter, page),
-        () => _backend.fetchManga(filter, page: page),
+        () => _trackHealthy(() => _backend.fetchManga(filter, page: page)),
       );
 
   /// Feed trang-1 từ cache bền (đĩa) — render ngay khi quay lại Home.
@@ -245,30 +277,37 @@ class MangaApi {
   Future<List<Manga>> searchManga(String keyword, {int page = 1}) =>
       _listCache.get(
         _searchCacheKey(keyword, page),
-        () => _backend.searchManga(keyword, page: page),
+        () => _trackHealthy(() => _backend.searchManga(keyword, page: page)),
       );
 
   /// Key cache cho danh sách cùng tác giả.
   String _byAuthorCacheKey(String authorId) =>
       '${_source.value.id}:author-list:$authorId';
 
-  Future<Manga> fetchMangaDetail(String id) =>
-      _detailCache.get(_cacheKey(id), () => _backend.fetchMangaDetail(id));
+  Future<Manga> fetchMangaDetail(String id) => _detailCache.get(
+        _cacheKey(id),
+        () => _trackHealthy(() => _backend.fetchMangaDetail(id)),
+      );
 
   /// Truyện cùng tác giả — cache vào `_listCache` như list/search để không kéo
   /// mạng lại mỗi lần mở truyện cùng tác giả. Backend không hỗ trợ thì ném;
   /// widget dòng phụ bọc try/catch nên màn chi tiết vẫn sống bình thường.
   Future<List<Manga>> fetchMangaByAuthor(String authorId) => _listCache.get(
     _byAuthorCacheKey(authorId),
-    () => _backend.fetchMangaByAuthor(authorId),
+    () => _trackHealthy(() => _backend.fetchMangaByAuthor(authorId)),
   );
 
-  Future<(int, double)> fetchStats(String id) =>
-      _statsCache.get(_cacheKey(id), () => _backend.fetchStats(id));
+  Future<(int, double)> fetchStats(String id) => _statsCache.get(
+        _cacheKey(id),
+        () => _trackHealthy(() => _backend.fetchStats(id)),
+      );
 
-  Future<List<Chapter>> fetchChapters(String id) =>
-      _chaptersCache.get(_cacheKey(id), () => _backend.fetchChapters(id));
+  Future<List<Chapter>> fetchChapters(String id) => _chaptersCache.get(
+        _cacheKey(id),
+        () => _trackHealthy(() => _backend.fetchChapters(id)),
+      );
 
-  Future<List<String>> fetchChapterPages(String chapterId) =>
-      _backend.fetchChapterPages(chapterId);
+  Future<List<String>> fetchChapterPages(String chapterId) => _trackHealthy(
+        () => _backend.fetchChapterPages(chapterId),
+      );
 }

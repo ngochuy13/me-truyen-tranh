@@ -191,9 +191,16 @@ class _HomePageState extends State<HomePage> {
               AppSpace.page,
               AppSpace.tight,
             ),
-            child: Text(
-              'Truyện mới',
-              style: Theme.of(context).textTheme.headlineSmall,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Truyện mới',
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                ),
+                _SourceHealthBadge(api: widget.api, onRetry: _reload),
+              ],
             ),
           ),
           _buildSearch(context),
@@ -410,6 +417,34 @@ class _HomePageState extends State<HomePage> {
       MaterialPageRoute(
         builder: (_) => DetailPage(api: widget.api, mangaId: m.id),
       ),
+    );
+  }
+}
+
+/// Badge trạng thái nguồn trên Home (mirror `home_feed_view.dart` của chu):
+/// chỉ hiện khi nguồn đang chọn có vẻ lỗi (các request gần đây không với tới
+/// host). Bấm để thử lại feed. Khoẻ mạnh thì không chiếm chỗ.
+class _SourceHealthBadge extends StatelessWidget {
+  final MangaApi api;
+  final VoidCallback onRetry;
+  const _SourceHealthBadge({required this.api, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<bool>(
+      valueListenable: api.sourceHealthy,
+      builder: (context, healthy, _) {
+        if (healthy) return const SizedBox.shrink();
+        return IconButton(
+          key: const ValueKey('source-health-badge'),
+          tooltip: 'Nguồn "${api.source.label}" có vẻ đang lỗi — bấm để thử lại',
+          onPressed: onRetry,
+          icon: Icon(
+            Icons.cloud_off_outlined,
+            color: context.palette.warn,
+          ),
+        );
+      },
     );
   }
 }

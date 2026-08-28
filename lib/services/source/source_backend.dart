@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../models/api_types.dart';
 import '../../models/chapter.dart';
 import '../../models/manga.dart';
@@ -5,6 +7,18 @@ import '../../models/manga.dart';
 /// Hợp đồng backend nguồn truyện — mỗi nguồn (MangaDex, TruyenQQ, …) triển
 /// khai riêng, `MangaApi` chỉ chuyển tiếp theo nguồn đang chọn.
 abstract class SourceBackend {
+  /// Nguồn này có live hay không (mirror `NovelBackend.healthy` của chu).
+  ///
+  /// `false` khi một request mạng gần đây **không** thu được phản hồi (timeout,
+  /// không kết nối được host). `MangaApi` bọc mọi lời gọi để cập nhật cờ này:
+  /// có phản hồi khác rỗng (kể cả 4xx/5xx nghĩa là host còn sống) → `true`
+  /// về lại ngay request kế tiếp. Mỗi backend là một instance sống đúng nguồn,
+  /// nên đổi nguồn (build backend mới) cờ tự về `true`.
+  ///
+  /// UI đọc qua `MangaApi.sourceHealthy` để báo "nguồn có vẻ lỗi" chứ không tự
+  /// âm thầm chuyển nguồn khác.
+  final ValueNotifier<bool> healthy = ValueNotifier(true);
+
   Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1});
   Future<List<Manga>> searchManga(String keyword, {int page = 1});
   Future<Manga> fetchMangaDetail(String id);

@@ -43,5 +43,6 @@
 | T8 | Account: email + Google OAuth (tách Firebase) | H1-H3 | Firebase | ✅ merged (commit `2cd267e`) — email+pass; Google OAuth bỏ (nguồn Firebase gốc của chu không có nút Google) |
 | T9 | Sync đa máy Firestore + mã 20 ký tự + AES-GCM (tách Firebase) | K1 | Firebase | ✅ merged (commit `bc9acc5` + `be5a4eb` + `4f430bd`, agent song song — code trùng hệt thiết kế của tôi) |
 | R5 | Reader settings display sheet (nền canvas + khớp ảnh + khe trang, áp sống) | F | UX reader | ✅ merged về main (commit `40399ec`, ff-only) |
+| R6 | Tự tải chương khi đọc (WiFi-only, batch 10, tự tải tiếp khi có WiFi) | F | UX reader | ✅ merged về main (commit `0ba2ca7`) |
 
 **Quyết định:** Firebase (T8/T9) — port đúng kiến trúc nhưng ngắt khỏi Firebase thật, đổ API key sau là chạy. Quy mô toàn diện.

@@ -12,6 +12,7 @@ import 'settings/backup_section.dart';
 import 'settings/sync_section.dart';
 import 'settings/cleanup_section.dart';
 import 'settings/collection_counters.dart';
+import 'settings/download_settings_section.dart';
 import 'settings/setting_tile.dart';
 import 'settings/storage_folder_field.dart';
 import 'settings/theme_mode_field.dart';
@@ -173,6 +174,9 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           const SizedBox(height: AppSpace.normal),
+          const Divider(height: 1),
+
+          const DownloadSettingsSection(),
           const Divider(height: 1),
 
           const BackupSection(),

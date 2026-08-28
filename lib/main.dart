@@ -16,6 +16,7 @@ import 'services/storage/history_store.dart';
 import 'services/storage/library_store.dart';
 import 'services/storage/storage_settings.dart';
 import 'services/source/manga_source.dart';
+import 'services/download/auto_download.dart';
 import 'services/reader/reader_display.dart';
 import 'services/theme_store.dart';
 import 'theme/app_theme.dart';
@@ -78,6 +79,8 @@ class _RootState extends State<_Root> {
     ]);
     // Nối đồng bộ vào app (Firebase REST cho user ẩn danh + Firestore).
     SyncService.instance.configure();
+    // Tự tải chương khi đọc (WiFi-only, tự tải tiếp khi có WiFi lại).
+    AutoDownloadService.instance.configure(api: _api);
     final saved = await SourceStore.read();
     _api.restoreSource(saved);
     // Khôi phục phiên tài khoản đã lưu (nếu có) — chạy song song, lỗi mạng thì

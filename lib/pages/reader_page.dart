@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
 import '../models/manga.dart';
+import '../services/download/auto_download.dart';
 import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
 import '../services/reader/reader_display.dart';
@@ -80,7 +81,12 @@ class _ReaderPageState extends State<ReaderPage> {
         : widget.initialIndex.clamp(0, widget.chapters.length - 1);
     _startPage = widget.initialPage;
     _pageIndex = _startPage;
-    if (widget.chapters.isNotEmpty) _loadPages();
+    if (widget.chapters.isNotEmpty) {
+      _loadPages();
+      // Mở truyện là chủ động tự tải những chương kế chưa có (nếu đã bật + có
+      // WiFi) để đọc offline được khi du lịch.
+      AutoDownloadService.instance.onRead(widget.manga, widget.chapters);
+    }
     _lifecycle;
   }
 
@@ -88,6 +94,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   @override
   void dispose() {
+    AutoDownloadService.instance.clearActive(widget.manga.id);
     _lifecycle.dispose();
     _progress.dispose();
     super.dispose();

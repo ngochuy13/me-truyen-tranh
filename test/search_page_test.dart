@@ -39,8 +39,9 @@ class _FakeBackend extends SourceBackend {
   }
 
   @override
-  Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) async =>
-      [Manga(id: 'hot-1', title: 'Truyện hot')];
+  Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) async => [
+    Manga(id: 'hot-1', title: 'Truyện hot'),
+  ];
 
   @override
   Future<Manga> fetchMangaDetail(String id) async => Manga(id: id, title: id);
@@ -63,11 +64,7 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     final backend = _FakeBackend();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SearchPage(api: _api(backend)),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: SearchPage(api: _api(backend))));
     await tester.pump();
 
     final field = find.byType(TextField);
@@ -98,13 +95,11 @@ void main() {
   testWidgets('query rỗng hiển thị chip lịch sử từ shared_preferences', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues(
-      {'search_history': ['One Piece', 'Berserk']},
-    );
+    SharedPreferences.setMockInitialValues({
+      'search_history': ['One Piece', 'Berserk'],
+    });
     final backend = _FakeBackend();
-    await tester.pumpWidget(
-      MaterialApp(home: SearchPage(api: _api(backend))),
-    );
+    await tester.pumpWidget(MaterialApp(home: SearchPage(api: _api(backend))));
     await tester.pump(); // FutureBuilder đọc lịch sử
     await tester.pump();
 
@@ -116,15 +111,11 @@ void main() {
   });
 
   testWidgets('bấm × trên chip xoá từ khoá khỏi lịch sử', (tester) async {
-    SharedPreferences.setMockInitialValues(
-      {'search_history': ['One Piece', 'Berserk']},
-    );
+    SharedPreferences.setMockInitialValues({
+      'search_history': ['One Piece', 'Berserk'],
+    });
     final backend = _FakeBackend();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SearchPage(api: _api(backend)),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: SearchPage(api: _api(backend))));
     await tester.pump();
     await tester.pump();
 
@@ -150,11 +141,7 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     final backend = _FakeBackend(supportsSort: true);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SearchPage(api: _api(backend)),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: SearchPage(api: _api(backend))));
     await tester.pump(); // _loadHot chạy
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -167,11 +154,7 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     final backend = _FakeBackend(); // supportsSort = false
-    await tester.pumpWidget(
-      MaterialApp(
-        home: SearchPage(api: _api(backend)),
-      ),
-    );
+    await tester.pumpWidget(MaterialApp(home: SearchPage(api: _api(backend))));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 

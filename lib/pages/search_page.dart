@@ -181,7 +181,9 @@ class _SearchPageState extends State<SearchPage> {
 
   void _openDetail(Manga m) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => DetailPage(api: widget.api, mangaId: m.id)),
+      MaterialPageRoute(
+        builder: (_) => DetailPage(api: widget.api, mangaId: m.id),
+      ),
     );
   }
 
@@ -316,10 +318,8 @@ class _SearchPageState extends State<SearchPage> {
         scrollDirection: Axis.horizontal,
         itemCount: _hot.length,
         separatorBuilder: (_, _) => const SizedBox(width: AppSpace.loose),
-        itemBuilder: (context, i) => HotMangaCard(
-          manga: _hot[i],
-          onTap: () => _openDetail(_hot[i]),
-        ),
+        itemBuilder: (context, i) =>
+            HotMangaCard(manga: _hot[i], onTap: () => _openDetail(_hot[i])),
       ),
     );
   }

@@ -36,11 +36,7 @@ class HistoryChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.history,
-                size: 16,
-                color: p.textSecondary,
-              ),
+              Icon(Icons.history, size: 16, color: p.textSecondary),
               const SizedBox(width: AppSpace.tight),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 160),
@@ -62,10 +58,7 @@ class HistoryChip extends StatelessWidget {
                 visualDensity: VisualDensity.compact,
                 tooltip: 'Xoá khỏi lịch sử',
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(
-                  minWidth: 24,
-                  minHeight: 24,
-                ),
+                constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                 iconSize: 15,
               ),
             ],

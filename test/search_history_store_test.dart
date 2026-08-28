@@ -29,10 +29,10 @@ void main() {
 
     test('cắt còn tối đa 8 phần tử', () {
       final base = List.generate(8, (i) => 't$i');
-      expect(
-        SearchHistoryStore.merge(base, 'new'),
-        ['new', ...List.generate(7, (i) => 't$i')],
-      );
+      expect(SearchHistoryStore.merge(base, 'new'), [
+        'new',
+        ...List.generate(7, (i) => 't$i'),
+      ]);
     });
 
     test('trim khoảng trắng hai đầu trước khi lưu', () {

@@ -17,9 +17,11 @@ class _EmptyBackend extends SourceBackend {
   @override
   void setLang(MangaLang lang) {}
   @override
-  Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) async => const [];
+  Future<List<Manga>> fetchManga(MangaFilter filter, {int page = 1}) async =>
+      const [];
   @override
-  Future<List<Manga>> searchManga(String keyword, {int page = 1}) async => const [];
+  Future<List<Manga>> searchManga(String keyword, {int page = 1}) async =>
+      const [];
   @override
   Future<Manga> fetchMangaDetail(String id) async => Manga(id: id, title: id);
   @override
@@ -36,16 +38,24 @@ void main() {
 
   // Nguồn mặc định lúc khởi tạo là fallback (đã active), nên để test được
   // nhánh "đổi sang nguồn hợp lệ" phải bấm vào một nguồn KHÁC có backend.
-  final secondSource = SourceRegistry.supported
-      .firstWhere((s) => s.id != SourceRegistry.fallback.id);
+  final secondSource = SourceRegistry.supported.firstWhere(
+    (s) => s.id != SourceRegistry.fallback.id,
+  );
 
-  MangaApi apiTwoSources() => MangaApi(backends: {
-        SourceRegistry.fallback.id: _EmptyBackend(),
-        secondSource.id: _EmptyBackend(),
-      });
+  MangaApi apiTwoSources() => MangaApi(
+    backends: {
+      SourceRegistry.fallback.id: _EmptyBackend(),
+      secondSource.id: _EmptyBackend(),
+    },
+  );
 
   Future<void> pump(WidgetTester t, MangaApi api) async {
-    await t.pumpWidget(MaterialApp(theme: AppTheme.light(), home: Scaffold(body: PluginsPage(api: api))));
+    await t.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(body: PluginsPage(api: api)),
+      ),
+    );
     await t.pump();
   }
 
@@ -58,14 +68,18 @@ void main() {
     expect(find.textContaining('Đã chuyển sang nguồn'), findsOneWidget);
   });
 
-  testWidgets('đổi sang nguồn không có backend: không ném + báo chưa lưu được', (t) async {
-    final noBackend = SourceRegistry.supported.firstWhere(
-        (s) => s.id != SourceRegistry.fallback.id && s.id != secondSource.id);
-    await pump(t, apiTwoSources());
-    await t.ensureVisible(find.text(noBackend.label));
-    await t.tap(find.text(noBackend.label), warnIfMissed: false);
-    await t.pump();
-    expect(t.takeException(), isNull);
-    expect(find.textContaining('chưa lưu được'), findsOneWidget);
-  });
+  testWidgets(
+    'đổi sang nguồn không có backend: không ném + báo chưa lưu được',
+    (t) async {
+      final noBackend = SourceRegistry.supported.firstWhere(
+        (s) => s.id != SourceRegistry.fallback.id && s.id != secondSource.id,
+      );
+      await pump(t, apiTwoSources());
+      await t.ensureVisible(find.text(noBackend.label));
+      await t.tap(find.text(noBackend.label), warnIfMissed: false);
+      await t.pump();
+      expect(t.takeException(), isNull);
+      expect(find.textContaining('chưa lưu được'), findsOneWidget);
+    },
+  );
 }

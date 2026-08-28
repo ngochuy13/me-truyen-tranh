@@ -36,6 +36,17 @@ class LibraryStore extends ChangeNotifier {
 
   bool isFollowed(String mangaId) => _items.containsKey(mangaId);
 
+  /// Thêm một truyện vào tủ (không đè truyện đã có) — dùng khi trộn sao lưu.
+  void add(Manga manga) => _items.putIfAbsent(manga.id, () => manga);
+
+  /// Ghi đĩa mà không tự báo listener — cho luồng trộn sao lưu gom nhiều mục
+  /// rồi lưu một lần rồi báo qua [notifyDataChanged].
+  Future<void> saveForBackup() => _save();
+
+  /// Báo listener cho cả nhóm thay đổi (trộn sao lưu) — công khai vì
+  /// `notifyListeners` bản thân nó protected.
+  void notifyDataChanged() => notifyListeners();
+
   Future<void> toggle(Manga manga) async {
     if (_items.containsKey(manga.id)) {
       _items.remove(manga.id);

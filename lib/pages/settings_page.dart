@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../services/storage/persist.dart';
 import '../services/storage/storage_settings.dart';
 import '../theme/tokens.dart';
+import 'settings/backup_section.dart';
 import 'settings/cleanup_section.dart';
 import 'settings/collection_counters.dart';
 import 'settings/setting_tile.dart';
@@ -167,6 +168,11 @@ class _SettingsPageState extends State<SettingsPage> {
             ),
           ),
           const SizedBox(height: AppSpace.normal),
+          const Divider(height: 1),
+
+          const BackupSection(),
+          const SizedBox(height: AppSpace.section),
+
           const Divider(height: 1),
 
           SettingTile(

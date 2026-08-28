@@ -83,6 +83,21 @@ class HistoryStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Mục lịch sử của một truyện — null nếu chưa có.
+  HistoryEntry? byId(String mangaId) => _entries[mangaId];
+
+  /// Chèn/ghi đè một mục (dùng khi trộn sao lưu). Không ghi đĩa — caller
+  /// quyết [saveForBackup] sau khi gom đủ để chỉ lưu một lần.
+  void merge(HistoryEntry entry) => _entries[entry.mangaId] = entry;
+
+  /// Ghi đĩa mà không tự báo listener — cho luồng trộn sao lưu gom nhiều mục
+  /// rồi lưu một lần rồi báo qua [notifyDataChanged].
+  Future<void> saveForBackup() => _save();
+
+  /// Báo listener cho cả nhóm thay đổi (trộn sao lưu) — công khai vì
+  /// `notifyListeners` bản thân nó protected.
+  void notifyDataChanged() => notifyListeners();
+
   /// Ghi nhận đang đọc [chapter] của [manga] ở trang [pageIndex].
   Future<void> record(
     Manga manga,

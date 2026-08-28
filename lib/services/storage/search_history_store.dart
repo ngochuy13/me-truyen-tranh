@@ -52,4 +52,10 @@ class SearchHistoryStore {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_key);
   }
+
+  /// Thay toàn bộ lịch sử bằng bản khác (dùng khi khôi phục cài đặt sao lưu).
+  Future<void> replaceAll(Iterable<String> items) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_key, items.take(maxEntries).toList());
+  }
 }

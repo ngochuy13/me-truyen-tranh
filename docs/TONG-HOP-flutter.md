@@ -23,3 +23,24 @@
 **Merge:** chưa merge về `main` (18 commit branch so ahead; chờ phối hợp track song song).
 
 **Còn mở (ngoài tick này, ghi để tick sau):** F5 referer theo task · F2 tải tất cả tuần tự · UX-cat-01/UX-lib-03 notifyListeners dày · U1–U4 lỗi mạng/retry · UI1–UI6 token · yurineko XOR/X-Ik · comick 429 throttle.
+
+---
+
+## Tick cập nhật — Campaign tái hiện tính năng từ me-truyen-chu (2026-08-28)
+
+**Bối cảnh:** user yêu cầu liệt kê tính năng bên `me-truyen-chu` rồi làm lại cho `me-truyen-tranh`, theo vòng lặp plan → code → QC → user cảm nhận, nhiều agent.
+
+**Backlog tái hiện (xếp ưu tiên + phụ thuộc):**
+| # | Tính năng | Nguồn chu | Loại | Trạng thái |
+|---|-----------|-----------|------|-----------|
+| T1 | Search-as-you-type + lịch sử + truyện đọc nhiều | D1 | UX client | ⏳ in loop |
+| T2 | Hero carousel trên Home | C2 | UX client | ⏳ in loop |
+| T3 | Detail: đọc-tiếp theo tiến độ + dải cùng tác giả | E2/E3 | UX client | ⏳ in loop |
+| T4 | Feed cache stale-while-revalidate + prefetch bìa | C3/C5 | Perf/UX | ⏳ pending |
+| T5 | Reader: prefetch chương + đọc offline-first + nhớ chỗ đọc page | F1/F3 | UX reader | ⏳ pending |
+| T6 | Backend healthy + badge khả năng nguồn | C4/L1 | Kiến trúc | ⏳ pending |
+| T7 | Backup/Restore JSON (merge timestamp) | J1 | Độc lập | ⏳ pending |
+| T8 | Account: email + Google OAuth (tách Firebase) | H1-H3 | Firebase | ⏳ pending |
+| T9 | Sync đa máy Firestore + mã 20 ký tự + AES-GCM (tách Firebase) | K1 | Firebase | ⏳ pending |
+
+**Quyết định:** Firebase (T8/T9) — port đúng kiến trúc nhưng ngắt khỏi Firebase thật, đổ API key sau là chạy. Quy mô toàn diện.

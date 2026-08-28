@@ -4,13 +4,16 @@ import '../models/manga.dart';
 import '../services/manga_api.dart';
 import '../services/storage/history_store.dart';
 import '../services/storage/library_store.dart';
+import '../services/storage/view_mode.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/manga_cover.dart';
 import '../widgets/manga_cover_cell.dart';
+import '../widgets/manga_tile.dart';
 import '../widgets/section_header.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
+import '../widgets/view_mode_button.dart';
 import 'detail_page.dart';
 import 'reader_page.dart';
 
@@ -30,9 +33,52 @@ class LibraryPage extends StatefulWidget {
 }
 
 class _LibraryPageState extends State<LibraryPage> {
+  /// Từ đây trở lên mới hiện ô tìm. Dưới ngưỡng này cả tủ nằm gọn trong một
+  /// màn — thêm ô tìm chỉ là một hàng chiếm chỗ không ai dùng.
+  static const int _searchThreshold = 8;
+
+  final TextEditingController _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void initState() {
+    super.initState();
+    // Lưới/danh sách là lựa chọn dùng chung với Truyện mới và Tìm kiếm.
+    ViewModeStore.instance.mode.addListener(_onViewModeChanged);
+  }
+
+  @override
+  void dispose() {
+    ViewModeStore.instance.mode.removeListener(_onViewModeChanged);
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _onViewModeChanged() {
+    if (mounted) setState(() {});
+  }
+
   /// Lề ngang: desktop thoáng, điện thoại sát mép hơn để bìa còn chỗ thở.
   double _gutter(BuildContext context) =>
       Breakpoints.isWide(context) ? AppSpace.page : AppSpace.loose;
+
+  /// Lọc theo tên **và tác giả**: nhớ mặt tác giả mà quên tên truyện là
+  /// chuyện thường với truyện dài tập.
+  List<Manga> _filtered(List<Manga> items) {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) return items;
+    return [
+      for (final m in items)
+        if (m.title.toLowerCase().contains(q) ||
+            m.authors.any((a) => a.toLowerCase().contains(q)))
+          m,
+    ];
+  }
+
+  void _clearQuery() {
+    _search.clear();
+    setState(() => _query = '');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +92,9 @@ class _LibraryPageState extends State<LibraryPage> {
         builder: (context, _) {
           final library = LibraryStore.instance;
           final history = HistoryStore.instance;
+          final shelf = _filtered(library.items);
+          final listMode =
+              ViewModeStore.instance.mode.value == MangaViewMode.list;
           // `&&` cũ: tủ xong mà lịch sử chưa thì màn vẽ luôn phần "Tiếp tục
           // đọc" rỗng rồi mới nhảy số — chờ cả hai.
           if (!library.loaded || !history.loaded) {
@@ -62,9 +111,16 @@ class _LibraryPageState extends State<LibraryPage> {
                       gutter,
                       0,
                     ),
-                    child: Text(
-                      'Tủ truyện',
-                      style: Theme.of(context).textTheme.headlineSmall,
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Tủ truyện',
+                            style: Theme.of(context).textTheme.headlineSmall,
+                          ),
+                        ),
+                        if (library.items.isNotEmpty) const ViewModeButton(),
+                      ],
                     ),
                   ),
                 ),
@@ -103,13 +159,16 @@ class _LibraryPageState extends State<LibraryPage> {
                     padding: _headerPad(gutter),
                     child: SectionHeader(
                       title: 'Tủ truyện',
-                      trailingText: library.items.isEmpty
-                          ? null
-                          : '${library.items.length} truyện',
+                      trailingText: _shelfCountLabel(
+                        shown: shelf.length,
+                        total: library.items.length,
+                      ),
                       padding: EdgeInsets.zero,
                     ),
                   ),
                 ),
+                if (library.items.length >= _searchThreshold)
+                  SliverToBoxAdapter(child: _searchField(gutter)),
                 if (library.items.isEmpty)
                   SliverFillRemaining(
                     hasScrollBody: false,
@@ -126,6 +185,30 @@ class _LibraryPageState extends State<LibraryPage> {
                             ),
                     ),
                   )
+                else if (shelf.isEmpty)
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: EmptyView(
+                      icon: Icons.search_off_rounded,
+                      message: 'Không có truyện nào khớp "$_query".',
+                      hint: 'Tìm theo tên truyện hoặc tên tác giả.',
+                      action: TextButton.icon(
+                        onPressed: _clearQuery,
+                        icon: const Icon(Icons.close_rounded),
+                        label: const Text('Xoá từ khoá'),
+                      ),
+                    ),
+                  )
+                else if (listMode)
+                  SliverList.separated(
+                    itemCount: shelf.length,
+                    separatorBuilder: (_, _) =>
+                        const Divider(height: 1, indent: AppSpace.page),
+                    itemBuilder: (context, i) => MangaTile(
+                      manga: shelf[i],
+                      onTap: () => _openDetail(shelf[i]),
+                    ),
+                  )
                 else
                   SliverPadding(
                     padding: EdgeInsets.fromLTRB(
@@ -137,12 +220,12 @@ class _LibraryPageState extends State<LibraryPage> {
                     sliver: SliverGrid(
                       gridDelegate: _gridDelegate(context),
                       delegate: SliverChildBuilderDelegate((context, i) {
-                        final m = library.items[i];
+                        final m = shelf[i];
                         return MangaCoverCell(
                           manga: m,
                           onTap: () => _openDetail(m),
                         );
-                      }, childCount: library.items.length),
+                      }, childCount: shelf.length),
                     ),
                   ),
               ],
@@ -151,6 +234,36 @@ class _LibraryPageState extends State<LibraryPage> {
         },
       ),
     );
+  }
+
+  /// Ô tìm trong tủ. Lọc tại chỗ trên danh sách đã có sẵn trong bộ nhớ nên
+  /// không cần debounce — gõ tới đâu lọc tới đó.
+  Widget _searchField(double gutter) => Padding(
+    padding: EdgeInsets.fromLTRB(gutter, 0, gutter, AppSpace.normal),
+    child: TextField(
+      controller: _search,
+      onChanged: (v) => setState(() => _query = v),
+      textInputAction: TextInputAction.search,
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: 'Tìm trong tủ…',
+        prefixIcon: const Icon(Icons.search, size: AppControl.iconSize),
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Xoá từ khoá',
+                icon: const Icon(Icons.close_rounded),
+                onPressed: _clearQuery,
+              ),
+      ),
+    ),
+  );
+
+  /// "12 truyện" khi xem hết, "3 / 12 truyện" khi đang lọc — con số phải nói
+  /// được là đang nhìn một phần, nếu không người dùng tưởng tủ mất truyện.
+  String? _shelfCountLabel({required int shown, required int total}) {
+    if (total == 0) return null;
+    return shown == total ? '$total truyện' : '$shown / $total truyện';
   }
 
   /// Lề của mỗi tiêu đề mục — cùng một hằng cho mọi mục để chúng thẳng hàng

@@ -22,6 +22,7 @@ import 'package:me_truyen_tranh/pages/search_page.dart';
 import 'package:me_truyen_tranh/pages/settings_page.dart';
 import 'package:me_truyen_tranh/services/manga_api.dart';
 import 'package:me_truyen_tranh/services/storage/storage_settings.dart';
+import 'package:me_truyen_tranh/services/storage/view_mode.dart';
 import 'package:me_truyen_tranh/services/sync/sync_store.dart';
 import 'package:me_truyen_tranh/services/truyenqq/truyenqq_source.dart';
 import 'package:me_truyen_tranh/theme/app_theme.dart';
@@ -160,6 +161,38 @@ void main() {
     ),
     inShell: false,
   );
+
+  // Bố cục danh sách là một nhánh dựng khác hẳn lưới bìa (SliverList + MangaTile
+  // thay cho SliverGrid): lưới an toàn ở trên chỉ chạy nhánh mặc định, nên
+  // nhánh này phải được dựng riêng — nếu không thì tràn ở đây không ai thấy.
+  group('bố cục danh sách', () {
+    setUp(() => ViewModeStore.instance.mode.value = MangaViewMode.list);
+    tearDown(() => ViewModeStore.instance.mode.value = MangaViewMode.grid);
+
+    for (final (label, size) in [('hẹp', phone), ('rộng', desktop)]) {
+      testWidgets('Mới cập nhật dạng danh sách dựng được ($label)', (
+        tester,
+      ) async {
+        await pumpScreen(
+          tester,
+          HomePage(api: fakeApi()),
+          size: size,
+          brightness: Brightness.dark,
+        );
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets('Thư viện dạng danh sách dựng được ($label)', (tester) async {
+        await pumpScreen(
+          tester,
+          LibraryPage(api: fakeApi()),
+          size: size,
+          brightness: Brightness.dark,
+        );
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
 
   // Reader từng ném ArgumentError ngay trong `initState` khi danh sách chương
   // rỗng (`clamp(0, -1)`) — màn đỏ trước cả khi kịp báo "chưa có chương".

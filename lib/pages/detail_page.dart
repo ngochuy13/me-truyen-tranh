@@ -227,20 +227,7 @@ class _DetailPageState extends State<DetailPage> {
                 : const Text('Chi tiết', key: ValueKey('detail-title')),
           ),
           actions: [
-            IconButton(
-              tooltip: LibraryStore.instance.isFollowed(m.id)
-                  ? 'Bỏ theo dõi'
-                  : 'Theo dõi',
-              icon: Icon(
-                LibraryStore.instance.isFollowed(m.id)
-                    ? Icons.favorite
-                    : Icons.favorite_border,
-                color: LibraryStore.instance.isFollowed(m.id)
-                    ? Colors.redAccent
-                    : null,
-              ),
-              onPressed: () => LibraryStore.instance.toggle(m),
-            ),
+            _FollowButton(manga: m, onToggle: () => _toggleFollow(m)),
             IconButton(
               tooltip: 'Tải tất cả chương',
               icon: const Icon(Icons.download_outlined),
@@ -422,6 +409,29 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
+  /// Theo dõi / bỏ theo dõi, kèm một câu xác nhận **và nút hoàn tác**.
+  ///
+  /// Trước đây bấm xong chỉ có trái tim đổi màu ở góc trên — bấm nhầm lúc đang
+  /// cuộn giữa trang thì không thấy gì, mà tủ truyện thì đã đổi.
+  Future<void> _toggleFollow(Manga m) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final wasFollowed = LibraryStore.instance.isFollowed(m.id);
+    await LibraryStore.instance.toggle(m);
+    if (!mounted) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          wasFollowed ? 'Đã bỏ theo dõi truyện.' : 'Đã thêm vào tủ truyện.',
+        ),
+        action: SnackBarAction(
+          label: 'Hoàn tác',
+          onPressed: () => LibraryStore.instance.toggle(m),
+        ),
+      ),
+    );
+  }
+
   void _readFromStart() {
     if (_chapters.isEmpty) return;
     _openReader(_chapters.first);
@@ -463,6 +473,30 @@ class _DetailPageState extends State<DetailPage> {
           initialIndex: _chapters.indexOf(chapter),
         ),
       ),
+    );
+  }
+}
+
+/// Nút theo dõi trên thanh tiêu đề trang chi tiết.
+///
+/// Màu lấy từ `colorScheme.error` chứ không phải `Colors.redAccent`: trái tim
+/// phải là **cùng một sắc đỏ** với mọi thứ khác trong app ở cả hai theme — đỏ
+/// cứng của Material trên nền sáng chói hơn hẳn phần còn lại.
+class _FollowButton extends StatelessWidget {
+  final Manga manga;
+  final VoidCallback onToggle;
+  const _FollowButton({required this.manga, required this.onToggle});
+
+  @override
+  Widget build(BuildContext context) {
+    final followed = LibraryStore.instance.isFollowed(manga.id);
+    return IconButton(
+      tooltip: followed ? 'Bỏ theo dõi' : 'Theo dõi',
+      icon: Icon(
+        followed ? Icons.favorite : Icons.favorite_border,
+        color: followed ? Theme.of(context).colorScheme.error : null,
+      ),
+      onPressed: onToggle,
     );
   }
 }

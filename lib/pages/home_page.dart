@@ -6,6 +6,7 @@ import '../models/api_types.dart';
 import '../models/manga.dart';
 import '../services/manga_api.dart';
 import '../services/source/manga_source.dart';
+import '../services/storage/view_mode.dart';
 import '../theme/tokens.dart';
 import '../utils/cover_prefetch.dart';
 import '../utils/responsive.dart';
@@ -17,6 +18,7 @@ import '../widgets/manga_tile.dart';
 import '../widgets/pill_choice.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
+import '../widgets/view_mode_button.dart';
 import 'detail_page.dart';
 import 'home_filter_menu.dart';
 import 'search_page.dart';
@@ -47,6 +49,9 @@ class _HomePageState extends State<HomePage> {
     // Nguồn đổi ở BẤT KỲ đâu (menu ở đây, hay màn Plugin) đều phải nạp lại —
     // nghe ở một chỗ thay vì bắt từng call site nhớ gọi `_reload`.
     widget.api.sourceListenable.addListener(_reload);
+    // Đổi lưới/danh sách ở màn Tìm kiếm cũng phải áp vào đây — một lựa chọn
+    // dùng chung, không phải mỗi màn một kiểu.
+    ViewModeStore.instance.mode.addListener(_onViewModeChanged);
     widget.api.setLang(_filter.lang);
     // Nạp mạng như cũ (nguồn dữ liệu chính) và chạy song song việc đọc cache
     // bền — không await cache trước, không chặn hiển thị (trong test cũng vậy:
@@ -58,8 +63,13 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     widget.api.sourceListenable.removeListener(_reload);
+    ViewModeStore.instance.mode.removeListener(_onViewModeChanged);
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _onViewModeChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onScroll() {
@@ -219,38 +229,44 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final gutter = _gutter(context);
     return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              gutter,
-              AppSpace.loose,
-              gutter,
-              AppSpace.tight,
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Truyện mới',
-                    style: Theme.of(context).textTheme.headlineSmall,
+      // Trên màn siêu rộng, để lưới trải hết bề ngang thì bìa phình to còn mắt
+      // phải quét cả gang tay mỗi hàng. 1500 vẫn đủ cho 6 cột bìa.
+      child: ContentWidth(
+        maxWidth: 1500,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                gutter,
+                AppSpace.loose,
+                gutter,
+                AppSpace.tight,
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Truyện mới',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
                   ),
-                ),
-                _SourceHealthBadge(api: widget.api, onRetry: _reload),
-                IconButton(
-                  tooltip: 'Làm mới',
-                  onPressed: _refresh,
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-              ],
+                  _SourceHealthBadge(api: widget.api, onRetry: _reload),
+                  const ViewModeButton(),
+                  IconButton(
+                    tooltip: 'Làm mới',
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh_rounded),
+                  ),
+                ],
+              ),
             ),
-          ),
-          _buildSearch(context),
-          _buildFilters(context),
-          const Divider(height: 1),
-          Expanded(child: _buildBody()),
-        ],
+            _buildSearch(context),
+            _buildFilters(context),
+            const Divider(height: 1),
+            Expanded(child: _buildBody()),
+          ],
+        ),
       ),
     );
   }
@@ -383,7 +399,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildBody() {
-    final columns = Breakpoints.storyColumns(MediaQuery.sizeOf(context).width);
+    // Bề rộng **nội dung**: lưới nằm trong ContentWidth 1500px, đo theo màn
+    // 2560px là chia 6 cột vào chỗ chỉ vừa 5.
+    final width = MediaQuery.sizeOf(context).width.clamp(0.0, 1500.0);
+    final listMode = ViewModeStore.instance.mode.value == MangaViewMode.list;
+    // Dưới 380px (cửa sổ chia đôi) lưới 2 cột không còn đọc được tên truyện —
+    // rơi về danh sách bất kể người dùng chọn gì.
+    final columns = listMode ? 1 : Breakpoints.coverColumns(width);
     if (_loading && _manga.isEmpty) return HomeSkeleton(columns: columns);
     if (_error != null && _manga.isEmpty) {
       return ErrorView(message: _error!, onRetry: _reload);
@@ -454,7 +476,7 @@ class _HomePageState extends State<HomePage> {
                 // xuống đáy tạo khoảng trống lơ lửng.)
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: columns,
-                  childAspectRatio: 0.58,
+                  childAspectRatio: Breakpoints.coverAspectRatio(columns),
                   mainAxisSpacing: AppSpace.loose,
                   crossAxisSpacing: AppSpace.loose,
                 ),

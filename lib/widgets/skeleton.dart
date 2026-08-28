@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tokens.dart';
+import '../utils/responsive.dart';
 
 /// Bộ khung tải (skeleton) thay cho vòng quay đặc giữa màn hình.
 ///
@@ -260,7 +261,14 @@ class HomeSkeleton extends StatelessWidget {
         ),
         const SizedBox(height: AppSpace.section),
         if (columns > 1)
-          GridSkeleton(columns: columns, rows: 2, padding: EdgeInsets.zero)
+          GridSkeleton(
+            columns: columns,
+            rows: 2,
+            padding: EdgeInsets.zero,
+            // Cùng tỉ lệ ô với lưới thật, nếu không thì lúc dữ liệu về, các
+            // hàng nhảy vị trí đúng một nhịp — trông như trang bị giật.
+            aspectRatio: Breakpoints.coverAspectRatio(columns),
+          )
         else
           const ListSkeleton(count: 4, padding: EdgeInsets.zero),
       ],

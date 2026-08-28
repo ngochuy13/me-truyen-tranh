@@ -16,109 +16,136 @@ class MangaPosterCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final p = context.palette;
-    return GlassCard(
-      onTap: onTap,
-      isInset: false,
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Bìa tỉ lệ cố định 3:4 -> mọi thẻ cùng chiều cao ảnh, không nhấp nhô.
-          // Không cần ClipRRect ở đây: GlassCard clip antiAlias theo bo góc của
-          // chính nó, nên góc vuông của ảnh không lòi ra.
-          AspectRatio(
-            aspectRatio: 3 / 4,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                MangaCover(
-                  url: manga.coverUrl,
-                  width: double.infinity,
-                  height: double.infinity,
-                  radius: 0,
-                ),
-                if (_statusLabel.isNotEmpty)
-                  Positioned(
-                    left: AppSpace.tight,
-                    top: AppSpace.tight,
-                    child: _StatusPill(text: _statusLabel),
-                  ),
-              ],
-            ),
-          ),
-          // Phần chữ xếp gọn ngay dưới bìa theo chiều cao tự nhiên; khoảng
-          // trống còn lại của ô lưới nằm đều phía dưới chứ không lơ lửng giữa
-          // chữ (trước đây Spacer() đẩy authors xuống đáy tạo lệch).
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpace.normal,
-                AppSpace.tight,
-                AppSpace.normal,
-                AppSpace.normal,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
+    return Semantics(
+      button: true,
+      label: _semanticLabel,
+      excludeSemantics: true,
+      child: GlassCard(
+        onTap: onTap,
+        isInset: false,
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Bìa tỉ lệ cố định 3:4 -> mọi thẻ cùng chiều cao ảnh, không nhấp nhô.
+            // Không cần ClipRRect ở đây: GlassCard clip antiAlias theo bo góc của
+            // chính nó, nên góc vuông của ảnh không lòi ra.
+            AspectRatio(
+              aspectRatio: 3 / 4,
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Text(
-                    manga.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
-                    ),
+                  MangaCover(
+                    url: manga.coverUrl,
+                    width: double.infinity,
+                    height: double.infinity,
+                    radius: 0,
                   ),
-                  // Dòng "Chương X" — điểm nhấn khớp tab "Mới cập nhật".
-                  if (_chapterLabel != null) ...[
-                    const SizedBox(height: AppSpace.xs),
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.auto_stories_outlined,
-                          size: 13,
-                          color: p.accentOnSurface,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            _chapterLabel!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: p.accentOnSurface,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
+                  if (_statusLabel.isNotEmpty)
+                    Positioned(
+                      left: AppSpace.tight,
+                      top: AppSpace.tight,
+                      child: _StatusPill(text: _statusLabel),
                     ),
-                  ],
-                  if (_meta(context) != null) ...[
-                    const SizedBox(height: AppSpace.xs),
-                    _meta(context)!,
-                  ],
-                  if (manga.genres.isNotEmpty) ...[
-                    const SizedBox(height: AppSpace.xs),
-                    Text(
-                      manga.genres.take(4).join(' • '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: p.textFaint,
-                      ),
-                    ),
-                  ],
                 ],
               ),
             ),
-          ),
-        ],
+            // Phần chữ xếp gọn ngay dưới bìa theo chiều cao tự nhiên; khoảng
+            // trống còn lại của ô lưới nằm đều phía dưới chứ không lơ lửng giữa
+            // chữ (trước đây Spacer() đẩy authors xuống đáy tạo lệch).
+            //
+            // Số dòng cắt theo chiều cao **thật sự còn lại**, không theo một con
+            // số đoán trước: ô lưới 2 cột trên điện thoại hẹp hơn ô desktop nhiều,
+            // nhồi đủ bốn dòng vào đó là chữ tràn đáy thẻ.
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, c) {
+                  final room = c.maxHeight;
+                  final showGenres = room >= 108 && manga.genres.isNotEmpty;
+                  final showMeta = room >= 86;
+                  final showChapter = room >= 64 && _chapterLabel != null;
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.normal,
+                      AppSpace.tight,
+                      AppSpace.normal,
+                      AppSpace.normal,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          manga.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                          ),
+                        ),
+                        // Dòng "Chương X" — điểm nhấn khớp tab "Mới cập nhật".
+                        if (showChapter) ...[
+                          const SizedBox(height: AppSpace.xs),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.auto_stories_outlined,
+                                size: 13,
+                                color: p.accentOnSurface,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  _chapterLabel!,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: p.accentOnSurface,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        if (showMeta && _meta(context) != null) ...[
+                          const SizedBox(height: AppSpace.xs),
+                          _meta(context)!,
+                        ],
+                        if (showGenres) ...[
+                          const SizedBox(height: AppSpace.xs),
+                          Text(
+                            manga.genres.take(4).join(' • '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: p.textFaint,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+
+  /// Trình đọc màn hình chỉ đọc được **một** chuỗi cho cả thẻ: gộp tên, tình
+  /// trạng và chương mới nhất, bỏ phần trang trí (icon sao, dấu chấm giữa thể
+  /// loại) vì đọc lên không thành câu.
+  String get _semanticLabel => [
+    manga.title,
+    if (_statusLabel.isNotEmpty) _statusLabel,
+    if (_chapterLabel != null) 'mới nhất $_chapterLabel',
+    if (manga.genres.isNotEmpty) manga.genres.take(3).join(', '),
+  ].join('. ');
 
   /// Nhãn chương mới nhất, tránh "Chương Chương": nguồn scrape (TruyenQQ) trả
   /// [latestChapter] đã kèm sẵn "Chương", nguồn REST (MangaDex) chỉ trả số trần

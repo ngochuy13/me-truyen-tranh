@@ -40,6 +40,7 @@ class _Entry<V> {
   const _Entry(this.value, this.expiresAt);
   final V value;
   final DateTime expiresAt;
+
   /// Chạm đúng mốc hết hạn là đã hết hạn.
   ///
   /// `isAfter` bỏ sót trường hợp bằng nhau — mà đồng hồ Windows chỉ nhích theo

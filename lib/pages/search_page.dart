@@ -7,6 +7,7 @@ import '../models/api_types.dart';
 import '../models/manga.dart';
 import '../services/manga_api.dart';
 import '../services/storage/search_history_store.dart';
+import '../services/storage/view_mode.dart';
 import '../theme/tokens.dart';
 import '../utils/cover_prefetch.dart';
 import '../utils/responsive.dart';
@@ -18,6 +19,7 @@ import '../widgets/search/hot_manga_card.dart';
 import '../widgets/section_header.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
+import '../widgets/view_mode_button.dart';
 import 'detail_page.dart';
 
 /// Màn Tìm kiếm — search-as-you-type, lịch sử + "Đọc nhiều" khi query rỗng.
@@ -67,6 +69,7 @@ class _SearchPageState extends State<SearchPage> {
     _scroll.addListener(_onScroll);
     // Đổi nguồn ở bất kỳ đâu → nạp lại "Đọc nhiều" của nguồn mới.
     widget.api.sourceListenable.addListener(_onSourceChanged);
+    ViewModeStore.instance.mode.addListener(_onViewModeChanged);
     _loadHot();
   }
 
@@ -74,9 +77,14 @@ class _SearchPageState extends State<SearchPage> {
   void dispose() {
     _debounce?.cancel();
     widget.api.sourceListenable.removeListener(_onSourceChanged);
+    ViewModeStore.instance.mode.removeListener(_onViewModeChanged);
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _onViewModeChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onSourceChanged() {
@@ -271,6 +279,11 @@ class _SearchPageState extends State<SearchPage> {
               ),
             ),
           ),
+          actions: [
+            // Chỉ có nghĩa khi đang có kết quả — lúc còn màn gợi ý thì nút này
+            // không đổi được gì trên màn, để đó chỉ gây bấm hụt.
+            if (_query.isNotEmpty) const ViewModeButton(),
+          ],
         ),
         body: _buildBody(),
       ),
@@ -387,11 +400,18 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _buildResults() {
-    final columns = Breakpoints.storyColumns(MediaQuery.sizeOf(context).width);
+    // Bề rộng **nội dung**, không phải bề rộng màn: lưới bị ContentWidth kẹp
+    // lại nên đo theo màn là chia thừa một cột vào chỗ không đủ.
+    final width = MediaQuery.sizeOf(context).width.clamp(0.0, 1500.0);
+    final listMode = ViewModeStore.instance.mode.value == MangaViewMode.list;
+    final columns = listMode ? 1 : Breakpoints.coverColumns(width);
     if (_loading && _results.isEmpty) {
       return columns <= 1
           ? const ListSkeleton()
-          : GridSkeleton(columns: columns, aspectRatio: 0.58);
+          : GridSkeleton(
+              columns: columns,
+              aspectRatio: Breakpoints.coverAspectRatio(columns),
+            );
     }
     if (_error && _results.isEmpty) {
       return ErrorView(
@@ -430,7 +450,7 @@ class _SearchPageState extends State<SearchPage> {
             sliver: SliverGrid(
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
-                childAspectRatio: 0.58,
+                childAspectRatio: Breakpoints.coverAspectRatio(columns),
                 mainAxisSpacing: AppSpace.loose,
                 crossAxisSpacing: AppSpace.loose,
               ),

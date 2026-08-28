@@ -15,6 +15,7 @@ import 'services/sync/sync_store.dart';
 import 'services/storage/history_store.dart';
 import 'services/storage/library_store.dart';
 import 'services/storage/storage_settings.dart';
+import 'services/storage/view_mode.dart';
 import 'services/source/manga_source.dart';
 import 'services/theme_store.dart';
 import 'theme/app_theme.dart';
@@ -73,6 +74,7 @@ class _RootState extends State<_Root> {
       SyncStore.instance.load(),
       DownloadManager.instance.init(),
       ThemeStore.instance.load(),
+      ViewModeStore.instance.load(),
     ]);
     // Nối đồng bộ vào app (Firebase REST cho user ẩn danh + Firestore).
     SyncService.instance.configure();

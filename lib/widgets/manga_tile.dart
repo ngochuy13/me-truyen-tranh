@@ -15,74 +15,84 @@ class MangaTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppControl.radius),
-      hoverColor: context.surface.hoverFill,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpace.loose,
-          vertical: AppSpace.normal,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: AppControl.coverWidth,
-              height: AppControl.coverHeight,
-              child: MangaCover(url: manga.coverUrl),
-            ),
-            const SizedBox(width: AppSpace.loose),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    manga.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall,
-                  ),
-                  if (manga.authors.isNotEmpty) ...[
-                    const SizedBox(height: AppSpace.xs),
-                    Text(
-                      manga.authors.join(', '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                  const SizedBox(height: AppSpace.normal),
-                  Wrap(
-                    spacing: AppSpace.tight,
-                    runSpacing: AppSpace.xs,
-                    children: [
-                      _MetaChip(
-                        icon: Icons.auto_stories_outlined,
-                        text: _statusLabel(manga),
-                      ),
-                      if (manga.year != null)
-                        _MetaChip(
-                          icon: Icons.calendar_today_outlined,
-                          text: '${manga.year}',
-                        ),
-                    ],
-                  ),
-                  if (manga.genres.isNotEmpty) ...[
-                    const SizedBox(height: AppSpace.normal),
-                    Text(
-                      manga.genres.take(4).join(' • '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: p.textFaint,
-                      ),
-                    ),
-                  ],
-                ],
+    return Semantics(
+      button: true,
+      label: [
+        manga.title,
+        if (manga.authors.isNotEmpty) manga.authors.join(', '),
+        _statusLabel(manga),
+        if (manga.genres.isNotEmpty) manga.genres.take(3).join(', '),
+      ].join('. '),
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppControl.radius),
+        hoverColor: context.surface.hoverFill,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.loose,
+            vertical: AppSpace.normal,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: AppControl.coverWidth,
+                height: AppControl.coverHeight,
+                child: MangaCover(url: manga.coverUrl),
               ),
-            ),
-          ],
+              const SizedBox(width: AppSpace.loose),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      manga.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    if (manga.authors.isNotEmpty) ...[
+                      const SizedBox(height: AppSpace.xs),
+                      Text(
+                        manga.authors.join(', '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                    const SizedBox(height: AppSpace.normal),
+                    Wrap(
+                      spacing: AppSpace.tight,
+                      runSpacing: AppSpace.xs,
+                      children: [
+                        _MetaChip(
+                          icon: Icons.auto_stories_outlined,
+                          text: _statusLabel(manga),
+                        ),
+                        if (manga.year != null)
+                          _MetaChip(
+                            icon: Icons.calendar_today_outlined,
+                            text: '${manga.year}',
+                          ),
+                      ],
+                    ),
+                    if (manga.genres.isNotEmpty) ...[
+                      const SizedBox(height: AppSpace.normal),
+                      Text(
+                        manga.genres.take(4).join(' • '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: p.textFaint,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

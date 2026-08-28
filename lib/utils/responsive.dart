@@ -22,6 +22,28 @@ class Breakpoints {
   static bool isWide(BuildContext context) =>
       MediaQuery.sizeOf(context).width >= medium;
 
+  /// Số cột lưới **bìa truyện**.
+  ///
+  /// Khác [storyColumns] ở đúng một chỗ quan trọng: điện thoại vẫn là **2 cột**.
+  /// Bìa là nội dung của một app truyện tranh — mỗi hàng một truyện biến màn
+  /// dọc thành danh sách chữ và bắt cuộn gấp đôi để xem cùng số truyện. Chỉ khi
+  /// hẹp dưới 380 (cửa sổ chia đôi, màn ngoài máy gập) mới rơi về một cột.
+  static int coverColumns(double width) {
+    if (width >= 1500) return 6;
+    if (width >= 1200) return 5;
+    if (width >= 900) return 4;
+    if (width >= medium) return 3;
+    if (width >= 380) return 2;
+    return 1;
+  }
+
+  /// Tỉ lệ ô lưới bìa theo số cột.
+  ///
+  /// Ô càng hẹp thì phần chữ dưới bìa càng chiếm **tỉ lệ** lớn hơn của ô, nên ô
+  /// phải cao hơn tương đối. Dùng 0.58 của desktop cho lưới 2 cột trên điện
+  /// thoại là chữ chạm đáy thẻ.
+  static double coverAspectRatio(int columns) => columns <= 2 ? 0.52 : 0.58;
+
   /// Số cột lưới truyện gợi ý theo bề rộng.
   static int storyColumns(double width) {
     if (width >= 1500) return 5;

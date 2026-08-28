@@ -184,9 +184,12 @@ class _RootShellState extends State<_RootShell> {
     // Tủ rỗng thì nút trong màn rỗng phải đưa được người dùng đi đâu đó —
     // shell là chỗ duy nhất biết tab nào là tab duyệt truyện.
     1 => LibraryPage(api: widget.api, onExplore: () => _select(0)),
-    2 => DownloadsPage(api: widget.api),
-    3 => const PackagePage(),
-    4 => const DuplicatesPage(),
+    2 => DownloadsPage(api: widget.api, onExplore: () => _select(0)),
+    3 => PackagePage(onExplore: () => _select(0)),
+    4 => DuplicatesPage(
+      onExplore: () => _select(0),
+      onOpenLibrary: () => _select(1),
+    ),
     5 => PluginsPage(api: widget.api),
     _ => const SettingsPage(),
   };

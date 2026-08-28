@@ -285,9 +285,9 @@ class MangaApi {
       '${_source.value.id}:author-list:$authorId';
 
   Future<Manga> fetchMangaDetail(String id) => _detailCache.get(
-        _cacheKey(id),
-        () => _trackHealthy(() => _backend.fetchMangaDetail(id)),
-      );
+    _cacheKey(id),
+    () => _trackHealthy(() => _backend.fetchMangaDetail(id)),
+  );
 
   /// Truyện cùng tác giả — cache vào `_listCache` như list/search để không kéo
   /// mạng lại mỗi lần mở truyện cùng tác giả. Backend không hỗ trợ thì ném;
@@ -298,16 +298,15 @@ class MangaApi {
   );
 
   Future<(int, double)> fetchStats(String id) => _statsCache.get(
-        _cacheKey(id),
-        () => _trackHealthy(() => _backend.fetchStats(id)),
-      );
+    _cacheKey(id),
+    () => _trackHealthy(() => _backend.fetchStats(id)),
+  );
 
   Future<List<Chapter>> fetchChapters(String id) => _chaptersCache.get(
-        _cacheKey(id),
-        () => _trackHealthy(() => _backend.fetchChapters(id)),
-      );
+    _cacheKey(id),
+    () => _trackHealthy(() => _backend.fetchChapters(id)),
+  );
 
-  Future<List<String>> fetchChapterPages(String chapterId) => _trackHealthy(
-        () => _backend.fetchChapterPages(chapterId),
-      );
+  Future<List<String>> fetchChapterPages(String chapterId) =>
+      _trackHealthy(() => _backend.fetchChapterPages(chapterId));
 }

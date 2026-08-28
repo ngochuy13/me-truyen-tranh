@@ -265,6 +265,51 @@ class DownloadManager extends ChangeNotifier {
     await file.writeAsBytes(bytes, flush: true);
   }
 
+  /// Xếp lại một chương đã lỗi vào hàng đợi.
+  ///
+  /// `_pending` bị xoá ngay khi task kết thúc (xong hay lỗi đều thế), nên không
+  /// thể thử lại bằng dữ liệu cũ — caller phải lấy lại danh sách trang rồi đưa
+  /// vào đây. Task được dựng mới vì `total` là final mà số trang có thể đã đổi
+  /// giữa hai lần lấy.
+  Future<void> retry(
+    String mangaId,
+    String chapterId,
+    List<String> pages,
+  ) async {
+    final key = _taskKey(mangaId, chapterId);
+    final old = _tasks[key];
+    if (old == null || pages.isEmpty) return;
+    _tasks[key] = DownloadTask(
+      mangaId: old.mangaId,
+      mangaTitle: old.mangaTitle,
+      coverUrl: old.coverUrl,
+      chapterId: old.chapterId,
+      chapterTitle: old.chapterTitle,
+      total: pages.length,
+      referer: old.referer,
+    );
+    _pending[key] = pages;
+    notifyListeners();
+    _processLoop();
+  }
+
+  /// Bỏ các mục **đã tải xong** khỏi hàng đợi hiển thị. Trả về số mục đã bỏ.
+  ///
+  /// Không đụng tới file hay manifest: chương vẫn đọc ngoại tuyến được, chỉ là
+  /// thôi chiếm chỗ trong màn Tải xuống. Tải một bộ 200 chương xong mà danh
+  /// sách vẫn dài 200 dòng thì chương đang tải thật lẫn đâu mất.
+  int clearFinished() {
+    final done = _tasks.values
+        .where((t) => t.status == DownloadStatus.done)
+        .map((t) => t.key)
+        .toList();
+    for (final key in done) {
+      _tasks.remove(key);
+    }
+    if (done.isNotEmpty) notifyListeners();
+    return done.length;
+  }
+
   Future<void> remove(String mangaId, String chapterId) async {
     final key = _taskKey(mangaId, chapterId);
     // Báo worker đang tải dở dừng lại ngay trước khi xoá dữ liệu, kẻo

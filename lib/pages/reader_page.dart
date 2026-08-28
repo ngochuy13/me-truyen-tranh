@@ -6,6 +6,8 @@ import '../models/chapter.dart';
 import '../models/manga.dart';
 import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
+import '../theme/app_theme.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import 'reader/reader_bars.dart';
 import 'reader/reader_chapter_cache.dart';
@@ -228,39 +230,64 @@ class _ReaderPageState extends State<ReaderPage> {
       body: Stack(
         children: [
           Positioned.fill(child: _body(hasNext)),
-          if (_controlsVisible)
-            ReaderChrome(
-              mangaTitle: widget.manga.title,
-              chapterLabel: _chapterLabel,
-              page: _pageIndex,
-              pageCount: _pages.length,
-              offline: _offline,
-              chapterIndex: _chapterIndex,
-              chapterCount: widget.chapters.length,
-              onPrev: _chapterIndex > 0
-                  ? () => _goToChapter(_chapterIndex - 1)
-                  : null,
-              onNext: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
-              onOpenList: _openChapterSheet,
+          // Thanh điều khiển trước đây biến mất/hiện ra tức thì giữa lúc đang
+          // cuộn — giật mắt và dễ tưởng app vừa nhảy trang. Mờ dần trong một
+          // nhịp ngắn; lúc đã ẩn thì `IgnorePointer` trả toàn bộ vùng chạm về
+          // cho dải ảnh.
+          IgnorePointer(
+            ignoring: !_controlsVisible,
+            child: AnimatedOpacity(
+              opacity: _controlsVisible ? 1 : 0,
+              duration: AppMotion.swap,
+              child: ReaderChrome(
+                mangaTitle: widget.manga.title,
+                chapterLabel: _chapterLabel,
+                page: _pageIndex,
+                pageCount: _pages.length,
+                offline: _offline,
+                chapterIndex: _chapterIndex,
+                chapterCount: widget.chapters.length,
+                onPrev: _chapterIndex > 0
+                    ? () => _goToChapter(_chapterIndex - 1)
+                    : null,
+                onNext: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
+                onOpenList: _openChapterSheet,
+              ),
             ),
+          ),
         ],
       ),
     );
   }
 
+  /// Bọc các trạng thái không-phải-ảnh trong theme tối.
+  ///
+  /// Trình đọc luôn nền đen, còn `EmptyView`/`ErrorView` lấy màu chữ từ theme
+  /// của app: ai để giao diện Sáng thì chữ #1B1B1B nằm trên nền đen — coi như
+  /// mất chữ, mất luôn cả nút "Thử lại".
+  Widget _onBlack(Widget child) => Theme(data: AppTheme.dark(), child: child);
+
   Widget _body(bool hasNext) {
     if (widget.chapters.isEmpty) {
-      return const EmptyView(
-        icon: Icons.menu_book_outlined,
-        message: 'Truyện này chưa có chương nào.',
+      return _onBlack(
+        const EmptyView(
+          icon: Icons.menu_book_outlined,
+          message: 'Truyện này chưa có chương nào.',
+        ),
       );
     }
-    if (_loading) return const LoadingView();
-    if (_error != null) return ErrorView(message: _error!, onRetry: _loadPages);
+    // Khung ảnh thay cho vòng quay: dải đọc là các trang cao kín bề ngang, cho
+    // thấy đúng dáng đó thì mắt đã đặt sẵn vào chỗ ảnh sắp hiện.
+    if (_loading) return _onBlack(const _ReaderSkeleton());
+    if (_error != null) {
+      return _onBlack(ErrorView(message: _error!, onRetry: _loadPages));
+    }
     if (_pages.isEmpty) {
-      return const EmptyView(
-        icon: Icons.image_not_supported_outlined,
-        message: 'Chương này chưa có ảnh.',
+      return _onBlack(
+        const EmptyView(
+          icon: Icons.image_not_supported_outlined,
+          message: 'Chương này chưa có ảnh.',
+        ),
       );
     }
     return ReaderStrip(
@@ -281,6 +308,28 @@ class _ReaderPageState extends State<ReaderPage> {
         chapterLabel: _chapterLabel,
         onNext: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
       ),
+    );
+  }
+}
+
+/// Khung chương đang tải: vài trang cao kín bề ngang, đúng dáng dải đọc.
+class _ReaderSkeleton extends StatelessWidget {
+  const _ReaderSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      // Không cho cuộn: đây chỉ là chỗ giữ chỗ, cuộn được sẽ làm người đọc
+      // tưởng ảnh đã về mà mình đang trượt qua.
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      children: const [
+        SkeletonBox(height: 320, borderRadius: BorderRadius.zero),
+        SizedBox(height: 2),
+        SkeletonBox(height: 320, borderRadius: BorderRadius.zero),
+        SizedBox(height: 2),
+        SkeletonBox(height: 320, borderRadius: BorderRadius.zero),
+      ],
     );
   }
 }

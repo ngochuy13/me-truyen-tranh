@@ -40,7 +40,7 @@
 | T5 | Reader: cache chương phiên đọc + prefetch + phím tắt + flush tiến độ | F1/F3 | UX reader | ✅ merged về main (commit `c596d75`, ff-only) |
 | T6 | Backend healthy + badge khả năng nguồn | C4/L1 | Kiến trúc | ✅ merged về main (commit `64cd95f`, ff-only) |
 | T7 | Backup/Restore JSON (merge timestamp) | J1 | Độc lập | ✅ merged về main (commit `4f690f7` + `1f8543b`, ff-only) |
-| T8 | Account: email + Google OAuth (tách Firebase) | H1-H3 | Firebase | ⏳ pending |
+| T8 | Account: email + Google OAuth (tách Firebase) | H1-H3 | Firebase | ✅ merged (commit `2cd267e`) — email+pass; Google OAuth bỏ (nguồn Firebase gốc của chu không có nút Google) |
 | T9 | Sync đa máy Firestore + mã 20 ký tự + AES-GCM (tách Firebase) | K1 | Firebase | ⏳ pending |
 
 **Quyết định:** Firebase (T8/T9) — port đúng kiến trúc nhưng ngắt khỏi Firebase thật, đổ API key sau là chạy. Quy mô toàn diện.

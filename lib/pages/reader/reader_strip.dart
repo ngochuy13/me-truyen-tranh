@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'reader_key_handler.dart';
 import 'reader_page_image.dart';
 
 /// Dải đọc dọc liên tục: tất cả trang của chương xếp chồng, cuộn một mạch —
@@ -27,6 +28,13 @@ class ReaderStrip extends StatefulWidget {
   /// Khối cuối chương (nút sang chương sau).
   final Widget footer;
 
+  /// Đổi chương bằng bàn phím `←`/`→` (máy bàn). `null` nghĩa là đầu kia không
+  /// có chương nào để sang. Khi cả hai đều `null` thì tắt hẳn xử lý phím để
+  /// dải không vô tình giữ focus. Phím cuộn `↑↓`/`PageUp`/`PageDown` dải tự
+  /// xử lý nội bộ vì nó sở hữu `ScrollController`.
+  final VoidCallback? onPrevChapter;
+  final VoidCallback? onNextChapter;
+
   const ReaderStrip({
     super.key,
     required this.pages,
@@ -36,6 +44,8 @@ class ReaderStrip extends StatefulWidget {
     required this.onTap,
     required this.onScrollForward,
     required this.footer,
+    this.onPrevChapter,
+    this.onNextChapter,
   });
 
   @override
@@ -147,8 +157,36 @@ class _ReaderStripState extends State<ReaderStrip> {
     return nearest;
   }
 
+  /// Trình xử lý phím — chỉ dựng khi có chương để đổi (bàn phím `←`/`→` hoặc
+  /// cuộn `↑↓`/`PageUp`/`PageDown`). Vô chương trống thì bỏ qua để không giữ
+  /// focus vô ích.
+  ReaderKeyHandler? _keyHandler;
+
   @override
   Widget build(BuildContext context) {
+    // Bật xử lý phím khi có đầu kia để `←`/`→` đổi chương. Handler tự kiểm
+    // `.hasClients` lúc gõ, không cần đụng `.position` ngay trong build — lúc
+    // này dải chưa gắn controller vào ListView nên `.position` chưa có.
+    final needKeyboard =
+        widget.onPrevChapter != null || widget.onNextChapter != null;
+
+    final list = ListView.builder(
+      controller: _scroll,
+      scrollCacheExtent: _cacheExtent,
+      padding: EdgeInsets.zero,
+      itemCount: widget.pages.length + 1,
+      itemBuilder: (context, i) {
+        if (i == widget.pages.length) return widget.footer;
+        return KeyedSubtree(
+          key: _keys.putIfAbsent(i, GlobalKey.new),
+          child: ReaderPageImage(
+            path: widget.pages[i],
+            offline: widget.offline,
+          ),
+        );
+      },
+    );
+
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: widget.onTap,
@@ -157,23 +195,26 @@ class _ReaderStripState extends State<ReaderStrip> {
       child: Semantics(
         button: true,
         label: 'Bật/tắt thanh điều khiển',
-        child: ListView.builder(
-          controller: _scroll,
-          scrollCacheExtent: _cacheExtent,
-          padding: EdgeInsets.zero,
-          itemCount: widget.pages.length + 1,
-          itemBuilder: (context, i) {
-            if (i == widget.pages.length) return widget.footer;
-            return KeyedSubtree(
-              key: _keys.putIfAbsent(i, GlobalKey.new),
-              child: ReaderPageImage(
-                path: widget.pages[i],
-                offline: widget.offline,
-              ),
-            );
-          },
-        ),
+        child: needKeyboard ? _wrapKeyboard(list) : list,
       ),
+    );
+  }
+
+  /// Quấn dải vào `Focus` để nhận phím tắt (máy bàn). `←`/`→` đổi chương,
+  /// `↑↓`/`PageUp`/`PageDown` cuộn. `Focus` nhận phím khi người dùng chạm vào.
+  Widget _wrapKeyboard(Widget child) {
+    _keyHandler ??= ReaderKeyHandler(
+      scroll: _scroll,
+      onPrevChapter: widget.onPrevChapter ?? () {},
+      onNextChapter: widget.onNextChapter ?? () {},
+    );
+    return Focus(
+      autofocus: true,
+      onKeyEvent: (node, event) {
+        if (_keyHandler!.handleKey(event)) return KeyEventResult.handled;
+        return KeyEventResult.ignored;
+      },
+      child: child,
     );
   }
 }

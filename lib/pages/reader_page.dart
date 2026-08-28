@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/chapter.dart';
@@ -6,6 +8,7 @@ import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
 import '../widgets/status_views.dart';
 import 'reader/reader_bars.dart';
+import 'reader/reader_chapter_cache.dart';
 import 'reader/reader_chapter_end.dart';
 import 'reader/reader_chapter_sheet.dart';
 import 'reader/reader_progress_recorder.dart';
@@ -41,6 +44,10 @@ class _ReaderPageState extends State<ReaderPage> {
     manga: widget.manga,
   );
 
+  /// Cache ảnh chương ngay trong phiên đọc: chuyển Next/Prev là render ảnh
+  /// đã tải, khỏi chờ mạng kéo lại → không thấy skeleton lúc qua chương.
+  final ReaderChapterCache _chapterCache = ReaderChapterCache();
+
   late int _chapterIndex;
   List<String> _pages = [];
   bool _offline = false;
@@ -53,6 +60,14 @@ class _ReaderPageState extends State<ReaderPage> {
   late int _startPage;
   int _pageIndex = 0;
 
+  /// App chuyển nền (về Home, đổi app…) mà `ReaderPage` chưa bị dispose —
+  /// `ReaderProgressRecorder` gom theo nhịp 600ms, nên trang cuối cùng còn
+  /// treo trong timer sẽ chưa được ghi. Flush ngay để không mất chỗ đọc.
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onInactive: _flushProgress,
+    onDetach: _flushProgress,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -64,10 +79,14 @@ class _ReaderPageState extends State<ReaderPage> {
     _startPage = widget.initialPage;
     _pageIndex = _startPage;
     if (widget.chapters.isNotEmpty) _loadPages();
+    _lifecycle;
   }
+
+  void _flushProgress() => _progress.flush();
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _progress.dispose();
     super.dispose();
   }
@@ -85,15 +104,37 @@ class _ReaderPageState extends State<ReaderPage> {
       _error = null;
       _pageIndex = _startPage;
     });
+    // Ưu tiên cache phiên đọc (đã vào chương này trước trong cùng lần mở
+    // trình đọc) — render ảnh ngay, khỏi chờ mạng, không cần qua trạng thái
+    // loading. Giữ side effect (record tiến độ) ngoài setState.
+    final cached = _chapterCache.get(chapter.id);
+    if (cached != null) {
+      setState(() {
+        _pages = cached.pages;
+        _offline = cached.offline;
+        _loading = false;
+      });
+      _progress
+        ..useChapter(chapter, _chapterIndex)
+        ..usePageCount(cached.pages.length)
+        ..record(_pageIndex);
+      _prefetchNext();
+      return;
+    }
+
     try {
       final dm = DownloadManager.instance;
       var pages = dm.isDownloaded(widget.manga.id, chapter.id)
           ? await dm.localPages(widget.manga.id, chapter.id)
           : const <String>[];
-      // Manifest bảo "đã tải" nhưng file không còn (đổi thư mục lưu, hoặc xoá
-      // ngoài app) -> quay về tải mạng, đừng bắt người đọc nhìn "chưa có ảnh".
+      // Manifest bảo "đã tải" nhưng file không còn (đổi thư mục lưu, hoặc
+      // xoá ngoài app) -> quay về tải mạng, đừng bắt người đọc nhìn "chưa có
+      // ảnh". Nếu chương muốn mở là chương kế (cuộn Đọc tiếp) thì cache
+      // offline không có — tải mạng ngay.
       final offline = pages.isNotEmpty;
-      if (pages.isEmpty) pages = await widget.api.fetchChapterPages(chapter.id);
+      if (pages.isEmpty) {
+        pages = await widget.api.fetchChapterPages(chapter.id);
+      }
       if (!mounted) return;
       setState(() {
         _pages = pages;
@@ -104,12 +145,44 @@ class _ReaderPageState extends State<ReaderPage> {
         ..useChapter(chapter, _chapterIndex)
         ..usePageCount(pages.length)
         ..record(_pageIndex);
+      // Lưu chương vừa tải vào cache phiên đọc — quay lại chương này sau đó
+      // trong cùng lần mở trình đọc là render ảnh ngay, không gọi mạng nữa.
+      _chapterCache.put(chapter.id, pages, offline: offline);
+      _prefetchNext();
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _loading = false;
         _error = e.toString();
       });
+    }
+  }
+
+  /// Bơm ảnh chương kế vào cache phiên đọc ngay khi đang xem chương này —
+  /// cuộn tới "Chương sau" không thấy skeleton. Chỉ gợi ý, lỗi mạng thì bỏ
+  /// qua (Lỗi hay xoá luôn chương đang mở của user — phần thân dưới tự retry
+  /// lại khi thật sự cần).
+  Future<void> _prefetchNext() async {
+    final nextIndex = _chapterIndex + 1;
+    if (nextIndex >= widget.chapters.length) return;
+    final next = widget.chapters[nextIndex];
+    if (_chapterCache.contains(next.id)) return;
+    if (DownloadManager.instance.isDownloaded(widget.manga.id, next.id)) {
+      // Đã tải offline thì đọc từ đĩa, không tốn mạng.
+      final local = await DownloadManager.instance.localPages(
+        widget.manga.id,
+        next.id,
+      );
+      if (local.isNotEmpty) {
+        _chapterCache.put(next.id, local, offline: true);
+      }
+      return;
+    }
+    try {
+      final pages = await widget.api.fetchChapterPages(next.id);
+      _chapterCache.put(next.id, pages, offline: false);
+    } catch (_) {
+      // Prefetch là tối ưu — lỗi thì thôi, chương kế tải lại khi cần.
     }
   }
 
@@ -200,6 +273,10 @@ class _ReaderPageState extends State<ReaderPage> {
       onPageChanged: _onPageChanged,
       onTap: () => setState(() => _controlsVisible = !_controlsVisible),
       onScrollForward: _hideControls,
+      onPrevChapter: _chapterIndex > 0
+          ? () => _goToChapter(_chapterIndex - 1)
+          : null,
+      onNextChapter: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
       footer: ReaderChapterEnd(
         chapterLabel: _chapterLabel,
         onNext: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,

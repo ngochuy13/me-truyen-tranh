@@ -37,6 +37,26 @@ class DownloadManager extends ChangeNotifier {
 
   bool _processing = false;
 
+  /// Khoảng cách tối thiểu giữa hai lần `notifyListeners()` trong lúc tải.
+  /// Nhiều trang xong trong cùng nhịp (4 worker song song) mà notify từng
+  /// trang thì DownloadsPage rebuild nguyên list mỗi page → UI giật. Rót
+  /// ~120ms/lần vẫn đủ mượt cho thanh tiến độ, đỡ tốn rebuild.
+  static const Duration _notifyInterval = Duration(milliseconds: 120);
+  DateTime? _lastNotify;
+
+  /// `notifyListeners()` dồn nén: bỏ qua nếu lần gọi gần nhất chưa đủ [nhịp]
+  /// [_notifyInterval]. `finally` của `_downloadTask` luôn gọi thẳng
+  /// `notifyListeners()` nên trạng thái cuối (done/error/cancel) vẫn được đẩy
+  /// đủ — chỗ này chỉ nén các cập nhật tiến độ giữa chừng.
+  void _notifyThrottled() {
+    final now = DateTime.now();
+    if (_lastNotify == null ||
+        now.difference(_lastNotify!) >= _notifyInterval) {
+      _lastNotify = now;
+      notifyListeners();
+    }
+  }
+
   /// Các task đã bị user xoá giữa chừng — worker đang tải dở phải dừng lại
   /// (B4). Xoá khỏi đây sau khi `_downloadTask` kết thúc để không tích trữ.
   final Set<String> _cancelled = {};
@@ -200,7 +220,7 @@ class DownloadManager extends ChangeNotifier {
         onPage: (done) {
           if (_cancelled.contains(task.key)) return;
           task.progress = done;
-          notifyListeners();
+          _notifyThrottled();
         },
         shouldCancel: () => _cancelled.contains(task.key),
         download: (url, file) =>

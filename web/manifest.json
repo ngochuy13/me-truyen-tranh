@@ -1,6 +1,6 @@
 {
-    "name": "me_truyen_tranh",
-    "short_name": "me_truyen_tranh",
+    "name": "Mê Truyện Tranh",
+    "short_name": "Mê Truyện Tranh",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

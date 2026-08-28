@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.metruyentranh" "\0"
-            VALUE "FileDescription", "me_truyen_tranh" "\0"
+            VALUE "FileDescription", "Mê Truyện Tranh" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "me_truyen_tranh" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.metruyentranh. All rights reserved." "\0"
             VALUE "OriginalFilename", "me_truyen_tranh.exe" "\0"
-            VALUE "ProductName", "me_truyen_tranh" "\0"
+            VALUE "ProductName", "Mê Truyện Tranh" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

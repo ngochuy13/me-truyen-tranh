@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
@@ -21,6 +22,12 @@ class _PackagePageState extends State<PackagePage> {
   List<DownloadedChapter>? _chapters;
   String? _message;
 
+  /// Dồn nén nhiều listener callback từ DownloadManager (mỗi trang tải xong
+  /// đều notify) thành một lần `_load`. _load gọi `downloadedChapters()` →
+  /// `localPages()` list đĩa đồng bộ theo từng chương, nặng — chạy mỗi trang
+  /// là UI đứng đơ. Rót ~300ms/lần là đủ: download đang bùng nổ thì gộp lại.
+  Timer? _reloadDebounce;
+
   /// Chương đang xuất CBZ (hoá đơn theo `DownloadedChapter` không có id ổn
   /// định — dùng key manga:chapter). Khoá nút tương ứng để không bấm chồng
   /// hai lần xuất cùng một chương.
@@ -32,15 +39,26 @@ class _PackagePageState extends State<PackagePage> {
     // Màn này sống trong IndexedStack (không dựng lại khi quay tab), nên tải
     // một lần trong initState là danh sách đứng im dù người dùng vừa tải thêm
     // chương ở màn khác — nghe manifest thay vì chỉ đọc một phát.
-    DownloadManager.instance.addListener(_load);
+    DownloadManager.instance.addListener(_onDownloadChanged);
     _load();
   }
 
   @override
   void dispose() {
     DownloadManager.instance.removeListener(_load);
+    _reloadDebounce?.cancel();
     super.dispose();
   }
+
+  /// Gọi qua `addListener` — debounce để không reload danh sách sau mỗi
+  /// notify tiến độ (mỗi trang tải xong). Lần _load đầu qua initState vẫn chạy
+  /// thẳng, không cần debounce.
+  void _onDownloadChanged() {
+    _reloadDebounce?.cancel();
+    _reloadDebounce = Timer(_reloadDebounceDelay, _load);
+  }
+
+  static const Duration _reloadDebounceDelay = Duration(milliseconds: 300);
 
   Future<void> _load() async {
     final list = await DownloadManager.instance.downloadedChapters();

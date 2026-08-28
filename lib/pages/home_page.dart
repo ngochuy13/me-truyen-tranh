@@ -7,6 +7,7 @@ import '../models/manga.dart';
 import '../services/manga_api.dart';
 import '../services/source/manga_source.dart';
 import '../theme/tokens.dart';
+import '../utils/cover_prefetch.dart';
 import '../utils/responsive.dart';
 import '../widgets/collapsing_hero.dart';
 import '../widgets/hero_carousel.dart';
@@ -45,7 +46,11 @@ class _HomePageState extends State<HomePage> {
     // nghe ở một chỗ thay vì bắt từng call site nhớ gọi `_reload`.
     widget.api.sourceListenable.addListener(_reload);
     widget.api.setLang(_filter.lang);
+    // Nạp mạng như cũ (nguồn dữ liệu chính) và chạy song song việc đọc cache
+    // bền — không await cache trước, không chặn hiển thị (trong test cũng vậy:
+    // cache đọc file thật nên không thể chặn luồng init).
     _reload();
+    _primeFromCache();
   }
 
   @override
@@ -71,6 +76,50 @@ class _HomePageState extends State<HomePage> {
     await _fetch(reset: true);
   }
 
+  /// Đọc cache trang-1 bền (đĩa) **song song** với luồng mạng `_reload`. Chỉ
+  /// render nhanh khi mạng chưa kịp có dữ liệu (danh sách còn rỗng) — nếu mạng
+  /// về trước rồi thì không xen vào. Đọc phải thật sự có dữ liệu mới chèn;
+  /// quá hạn stale thì refresh nền bằng `_fetchSilent`.
+  ///
+  /// Không await block trên cache ở luồng init: đọc cache là file IO thật
+  /// (không resolve qua `pump` trong widget test) — chạy nền để không chặn
+  /// hiển thị cũng như không phụ thuộc nó để có feed.
+  Future<void> _primeFromCache() async {
+    final cached = await widget.api.fetchMangaFromCache(_filter);
+    if (!mounted || cached == null || !cached.canRender) return;
+    // Mạng đã có dữ liệu rồi — cache không đáng xen (tránh flash lưới).
+    if (_manga.isNotEmpty) return;
+    setState(() {
+      _page = 0;
+      _manga.addAll(cached.stories);
+      _hasMore = true;
+      _error = null;
+    });
+    prefetchCovers(cached.stories, count: 6);
+    if (cached.shouldRefresh(DateTime.now())) _fetchSilent();
+  }
+
+  /// Refresh nền trang-1 khi đã render cache cũ — giữ `_manga` đang hiển thị
+  /// tới khi dữ liệu mới về, thay hẳn bằng dữ liệu mới để tránh giật.
+  Future<void> _fetchSilent() async {
+    try {
+      final list = await widget.api.fetchManga(_filter, page: 1);
+      if (!mounted) return;
+      setState(() {
+        _page = 1;
+        _manga
+          ..clear()
+          ..addAll(list);
+        _hasMore = list.length >= _pageSize;
+        _error = null;
+      });
+      widget.api.writeFeedCache(_filter, list);
+      prefetchCovers(list, count: 6);
+    } catch (_) {
+      // Giữ cache đang hiển thị — refresh nền không được đánh sập feed.
+    }
+  }
+
   Future<void> _loadMore() async {
     if (_loading || _loadingMore || !_hasMore || _error != null) return;
     await _fetch();
@@ -93,6 +142,11 @@ class _HomePageState extends State<HomePage> {
         _loading = false;
         _loadingMore = false;
       });
+      // Bơm bìa trang vừa về vào cache ảnh trước khi lưới cuộn tới — giảm
+      // nháy placeholder khi cuộn nhanh. Trang 1 cũng là bản snapshot cho cache
+      // bền (mở lại app lần sau render ngay).
+      prefetchCovers(list, count: 6);
+      if (next == 1) widget.api.writeFeedCache(_filter, list);
     } catch (e) {
       if (!mounted) return;
       // Lỗi lúc tải thêm cũng phải dừng vòng cuộn: để `_hasMore` bật thì

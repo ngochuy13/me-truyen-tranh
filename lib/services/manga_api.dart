@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/api_types.dart';
 import 'comick/comick_source.dart';
+import 'feed_cache.dart';
 import 'ttl_cache.dart';
 import '../models/chapter.dart';
 import '../models/manga.dart';
@@ -153,6 +154,9 @@ class MangaApi {
     _chaptersCache.clear();
     _statsCache.clear();
     _listCache.clear();
+    // Cache feed bền (trên đĩa) cũng phải bỏ khi đổi nguồn/ngôn ngữ — nếu
+    // không lần mở sau lại render dữ liệu nguồn cũ cho nguồn mới.
+    FeedCache.instance.clear();
   }
 
   /// Key cache gắn nguồn hiện tại, tránh trộn khi đổi nguồn trong vòng TTL.
@@ -223,6 +227,20 @@ class MangaApi {
         _listCacheKey(filter, page),
         () => _backend.fetchManga(filter, page: page),
       );
+
+  /// Feed trang-1 từ cache bền (đĩa) — render ngay khi quay lại Home.
+  ///
+  /// Trả `null` khi chưa có cache hoặc quá hạn tuyệt đối ([FeedCache.ttlMinutes]);
+  /// còn giá trị (có thể cũ, `shouldRefresh`) thì Home render luôn. **Không**
+  /// chạm vào [fetchManga]/`_listCache` — semantics cache in-memory 30s giữ
+  /// nguyên cho các caller/test cũ.
+  Future<CachedFeed?> fetchMangaFromCache(MangaFilter filter) =>
+      FeedCache.instance.read(_source.value.id, filter);
+
+  /// Ghi snapshot trang-1 xuống cache bền cho bộ lọc này — gọi sau khi tải
+  /// feed mạng về để lần mở sau render nhanh hơn.
+  Future<void> writeFeedCache(MangaFilter filter, List<Manga> list) =>
+      FeedCache.instance.write(_source.value.id, filter, list);
 
   Future<List<Manga>> searchManga(String keyword, {int page = 1}) =>
       _listCache.get(

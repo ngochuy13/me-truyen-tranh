@@ -53,22 +53,28 @@ class MangaCover extends StatelessWidget {
       child: Icon(Icons.image_outlined, color: p.textFaint, size: 28),
     );
     if (url == null || url!.isEmpty) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(radius),
-        child: placeholder,
+      return RepaintBoundary(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(radius),
+          child: placeholder,
+        ),
       );
     }
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: CachedNetworkImage(
-        imageUrl: url!,
-        width: w,
-        height: h,
-        fit: BoxFit.cover,
-        memCacheWidth: memCacheWidth,
-        httpHeaders: _headers,
-        placeholder: (_, _) => placeholder,
-        errorWidget: (_, _, _) => placeholder,
+    // RepaintBoundary cô lập repaint của từng bìa với nhau khi lưới cuộn —
+    // chỉ bìa vào viewport mới repaint, không vẽ lại cả lưới.
+    return RepaintBoundary(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: CachedNetworkImage(
+          imageUrl: url!,
+          width: w,
+          height: h,
+          fit: BoxFit.cover,
+          memCacheWidth: memCacheWidth,
+          httpHeaders: _headers,
+          placeholder: (_, _) => placeholder,
+          errorWidget: (_, _, _) => placeholder,
+        ),
       ),
     );
   }

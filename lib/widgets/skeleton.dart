@@ -187,6 +187,9 @@ class GridSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
+      // Bọc trong ListView của HomeSkeleton -> phải shrinkWrap, không thì
+      // viewport dọc lồng nhau nhận chiều cao vô hạn và ném assert.
+      shrinkWrap: true,
       // Skeleton không được cuộn: nó chỉ giữ chỗ, cuộn được sẽ làm người dùng
       // tưởng phía dưới đã có nội dung.
       physics: const NeverScrollableScrollPhysics(),
@@ -217,6 +220,7 @@ class ListSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView.separated(
+      shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       padding: padding,
       itemCount: count,

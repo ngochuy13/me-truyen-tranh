@@ -14,6 +14,8 @@ import '../widgets/hero_carousel.dart';
 import '../widgets/load_more_footer.dart';
 import '../widgets/manga_card.dart';
 import '../widgets/manga_tile.dart';
+import '../widgets/pill_choice.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
 import 'home_filter_menu.dart';
@@ -120,6 +122,37 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// Kéo-để-làm-mới. Khác [_reload] ở chỗ **không xoá danh sách trước**: kéo
+  /// xuống mà lưới trắng xoá rồi mới có lại là cảm giác mất dữ liệu. Giữ nội
+  /// dung cũ, thay một lượt khi trang mới về; hỏng thì báo bằng SnackBar và để
+  /// nguyên thứ đang đọc dở.
+  Future<void> _refresh() async {
+    if (_manga.isEmpty) return _reload();
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final list = await widget.api.fetchManga(_filter, page: 1);
+      if (!mounted) return;
+      setState(() {
+        _page = 1;
+        _manga
+          ..clear()
+          ..addAll(list);
+        _hasMore = list.length >= _pageSize;
+        _error = null;
+      });
+      widget.api.writeFeedCache(_filter, list);
+      prefetchCovers(list, count: 6);
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Không làm mới được: $e'),
+          action: SnackBarAction(label: 'Thử lại', onPressed: _refresh),
+        ),
+      );
+    }
+  }
+
   Future<void> _loadMore() async {
     if (_loading || _loadingMore || !_hasMore || _error != null) return;
     await _fetch();
@@ -178,17 +211,22 @@ class _HomePageState extends State<HomePage> {
     _reload();
   }
 
+  /// Lề ngang: desktop thoáng, điện thoại sát mép hơn để bìa còn chỗ thở.
+  double _gutter(BuildContext context) =>
+      Breakpoints.isWide(context) ? AppSpace.page : AppSpace.loose;
+
   @override
   Widget build(BuildContext context) {
+    final gutter = _gutter(context);
     return SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpace.page,
+            padding: EdgeInsets.fromLTRB(
+              gutter,
               AppSpace.loose,
-              AppSpace.page,
+              gutter,
               AppSpace.tight,
             ),
             child: Row(
@@ -200,6 +238,11 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 _SourceHealthBadge(api: widget.api, onRetry: _reload),
+                IconButton(
+                  tooltip: 'Làm mới',
+                  onPressed: _refresh,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
               ],
             ),
           ),
@@ -213,44 +256,60 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildSearch(BuildContext context) {
+    final gutter = _gutter(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.page,
-        0,
-        AppSpace.page,
-        AppSpace.normal,
-      ),
+      padding: EdgeInsets.fromLTRB(gutter, 0, gutter, AppSpace.normal),
       // Ô nhập "giả" chỉ để bấm mở màn Tìm kiếm thật (`SearchPage`).
-      child: TextField(
-        readOnly: true,
-        onTap: _openSearch,
-        decoration: const InputDecoration(
-          hintText: 'Tìm truyện…',
-          prefixIcon: Icon(Icons.search),
+      child: Semantics(
+        button: true,
+        label: 'Tìm truyện',
+        excludeSemantics: true,
+        child: TextField(
+          readOnly: true,
+          onTap: _openSearch,
+          decoration: const InputDecoration(
+            hintText: 'Tìm truyện…',
+            prefixIcon: Icon(Icons.search),
+          ),
         ),
       ),
     );
   }
 
+  /// Thanh lọc: hai dải pill cùng chiều cao, **cuộn ngang** thay vì xuống dòng.
+  ///
+  /// `Wrap` cũ trên điện thoại đẩy bộ lọc thành ba hàng, ăn gần nửa màn trước
+  /// khi thấy được truyện nào. Cuộn ngang giữ chiều cao cố định ở mọi bề rộng.
   Widget _buildFilters(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.page,
-        0,
-        AppSpace.page,
-        AppSpace.normal,
-      ),
-      child: Wrap(
-        spacing: AppSpace.tight,
-        runSpacing: AppSpace.tight,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          _sourceMenu(context),
-          _sortMenu(context),
-          _statusMenu(context),
-          _langMenu(context),
-        ],
-      ),
+    final gutter = _gutter(context);
+    final pad = EdgeInsets.symmetric(horizontal: gutter);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PillBar(
+          padding: pad,
+          children: [
+            _sourceMenu(context),
+            _sortMenu(context),
+            _langMenu(context),
+          ],
+        ),
+        const SizedBox(height: AppSpace.tight),
+        PillBar(
+          padding: pad,
+          children: [
+            for (final s in MangaStatus.values)
+              PillChoice(
+                label: s.label,
+                selected: _filter.status == s,
+                onTap: _filter.status == s
+                    ? null
+                    : () => _updateFilter(_filter.copyWith(status: s)),
+              ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.normal),
+      ],
     );
   }
 
@@ -288,6 +347,7 @@ class _HomePageState extends State<HomePage> {
     return FilterMenu(
       icon: Icons.swap_vert,
       label: _filter.sort.label,
+      active: _filter.sort != const MangaFilter().sort,
       onSelected: (s) {
         if (s != _filter.sort) {
           _updateFilter(_filter.copyWith(sort: s as MangaSort));
@@ -303,25 +363,11 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _statusMenu(BuildContext context) {
-    return SegmentedButton<MangaStatus>(
-      showSelectedIcon: false,
-      segments: [
-        for (final s in MangaStatus.values)
-          ButtonSegment(value: s, label: Text(s.label)),
-      ],
-      selected: {_filter.status},
-      onSelectionChanged: (sel) {
-        final v = sel.first;
-        if (v != _filter.status) _updateFilter(_filter.copyWith(status: v));
-      },
-    );
-  }
-
   Widget _langMenu(BuildContext context) {
     return FilterMenu(
       icon: Icons.language,
       label: _filter.lang.label,
+      active: _filter.lang != const MangaFilter().lang,
       onSelected: (l) {
         final v = l as MangaLang;
         if (v != _filter.lang) _updateFilter(_filter.copyWith(lang: v));
@@ -337,61 +383,90 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _buildBody() {
-    if (_loading && _manga.isEmpty) return const LoadingView();
+    final columns = Breakpoints.storyColumns(MediaQuery.sizeOf(context).width);
+    if (_loading && _manga.isEmpty) return HomeSkeleton(columns: columns);
     if (_error != null && _manga.isEmpty) {
       return ErrorView(message: _error!, onRetry: _reload);
     }
     if (_manga.isEmpty) {
-      return EmptyView.noMatches(hint: 'Thử đổi bộ lọc hoặc ngôn ngữ.');
+      // Rỗng vì lọc chặt thì phải có nút gỡ lọc ngay tại đây — bắt người dùng
+      // mò ngược lên thanh lọc để đoán mình đã chọn gì là thừa một bước.
+      const def = MangaFilter();
+      final filtered =
+          _filter.status != def.status ||
+          _filter.sort != def.sort ||
+          _filter.lang != def.lang;
+      return EmptyView(
+        icon: Icons.filter_alt_off_outlined,
+        message: 'Không có truyện nào khớp bộ lọc.',
+        hint: filtered
+            ? 'Thử bỏ bớt bộ lọc, hoặc đổi nguồn ở nút hình quả địa cầu.'
+            : 'Nguồn này chưa trả về truyện nào. Thử đổi nguồn hoặc tải lại.',
+        action: filtered
+            ? FilledButton.tonalIcon(
+                onPressed: () => _updateFilter(def),
+                icon: const Icon(Icons.restart_alt_rounded),
+                label: const Text('Đặt lại bộ lọc'),
+              )
+            : FilledButton.tonalIcon(
+                onPressed: _reload,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Tải lại'),
+              ),
+      );
     }
-    final columns = Breakpoints.storyColumns(MediaQuery.sizeOf(context).width);
     // Cao đúng một hero (xem _HeroCarousel build): 8 + 176 (PageView) + 8 + 6
     // (hàng chấm) + 2 dự phòng.
     const heroHeight = 200.0;
-    return CustomScrollView(
-      controller: _scroll,
-      slivers: [
-        // Hero quay 6 truyện đầu, thu gọn thành thanh khi cuộn xuống.
-        SliverPersistentHeader(
-          pinned: true,
-          delegate: CollapsingHeroDelegate(
-            height: heroHeight,
-            child: HeroCarousel(
-              manga: _manga.take(min(6, _manga.length)).toList(),
-              onTap: _openDetail,
-            ),
-          ),
-        ),
-        if (columns <= 1)
-          SliverList.separated(
-            itemCount: _manga.length,
-            separatorBuilder: (_, _) =>
-                const Divider(height: 1, indent: AppSpace.page),
-            itemBuilder: (context, i) => _tile(i),
-          )
-        else
-          SliverPadding(
-            padding: const EdgeInsets.all(AppSpace.loose),
-            sliver: SliverGrid(
-              // 0.58: bìa 3/4 chiếm 1/0.75 ≈ 1.333 chiều rộng, phần chữ còn lại
-              // ≈ 1/0.58 − 1.333 ≈ 0.39 chiều rộng (~110px ở ô hẹp nhất) — đủ
-              // cho title bật 2 dòng + dòng chương + một meta dưới bìa, không
-              // ép chữ. (Cũ hơn 0.52: phần chữ thừa chỗ, Spacer() đẩy chữ rơi
-              // xuống đáy tạo khoảng trống lơ lửng.)
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: columns,
-                childAspectRatio: 0.58,
-                mainAxisSpacing: AppSpace.loose,
-                crossAxisSpacing: AppSpace.loose,
-              ),
-              delegate: SliverChildBuilderDelegate(
-                (context, i) => _cell(i),
-                childCount: _manga.length,
+    return RefreshIndicator(
+      // Kéo-để-làm-mới là cử chỉ mặc định trên điện thoại; thiếu nó người dùng
+      // phải thoát tab rồi vào lại mới thấy chương mới.
+      onRefresh: _refresh,
+      child: CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          // Hero quay 6 truyện đầu, thu gọn thành thanh khi cuộn xuống.
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: CollapsingHeroDelegate(
+              height: heroHeight,
+              child: HeroCarousel(
+                manga: _manga.take(min(6, _manga.length)).toList(),
+                onTap: _openDetail,
               ),
             ),
           ),
-        SliverToBoxAdapter(child: _footer()),
-      ],
+          if (columns <= 1)
+            SliverList.separated(
+              itemCount: _manga.length,
+              separatorBuilder: (_, _) =>
+                  const Divider(height: 1, indent: AppSpace.page),
+              itemBuilder: (context, i) => _tile(i),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.all(AppSpace.loose),
+              sliver: SliverGrid(
+                // 0.58: bìa 3/4 chiếm 1/0.75 ≈ 1.333 chiều rộng, phần chữ còn lại
+                // ≈ 1/0.58 − 1.333 ≈ 0.39 chiều rộng (~110px ở ô hẹp nhất) — đủ
+                // cho title bật 2 dòng + dòng chương + một meta dưới bìa, không
+                // ép chữ. (Cũ hơn 0.52: phần chữ thừa chỗ, Spacer() đẩy chữ rơi
+                // xuống đáy tạo khoảng trống lơ lửng.)
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  childAspectRatio: 0.58,
+                  mainAxisSpacing: AppSpace.loose,
+                  crossAxisSpacing: AppSpace.loose,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, i) => _cell(i),
+                  childCount: _manga.length,
+                ),
+              ),
+            ),
+          SliverToBoxAdapter(child: _footer()),
+        ],
+      ),
     );
   }
 
@@ -437,12 +512,10 @@ class _SourceHealthBadge extends StatelessWidget {
         if (healthy) return const SizedBox.shrink();
         return IconButton(
           key: const ValueKey('source-health-badge'),
-          tooltip: 'Nguồn "${api.source.label}" có vẻ đang lỗi — bấm để thử lại',
+          tooltip:
+              'Nguồn "${api.source.label}" có vẻ đang lỗi — bấm để thử lại',
           onPressed: onRetry,
-          icon: Icon(
-            Icons.cloud_off_outlined,
-            color: context.palette.warn,
-          ),
+          icon: Icon(Icons.cloud_off_outlined, color: context.palette.warn),
         );
       },
     );

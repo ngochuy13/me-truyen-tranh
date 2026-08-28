@@ -139,13 +139,17 @@ class _RootShellState extends State<_RootShell> {
   /// dùng chưa nhìn. Tab đã mở vẫn nằm trong stack nên không mất trạng thái.
   final Set<int> _built = {0};
 
-  /// 8 màn hình theo đúng app Electron gốc (Mê Truyện Tranh).
+  /// Bao nhiêu mục đầu được coi là chính — thanh dưới trên điện thoại chỉ giữ
+  /// chừng này, phần còn lại nằm sau nút "Thêm".
+  static const int _primaryCount = 3;
+
+  /// 7 màn hình theo đúng app Electron gốc (Mê Truyện Tranh).
+  ///
+  /// ⚠️ Thứ tự này cũng là thứ tự tab **và** là mục mở đầu khi bật app. Trước
+  /// đây "Tải truyện" đứng đầu: mở app lần đầu là một danh sách tải rỗng, chưa
+  /// thấy truyện nào để mà tải. Ba mục đầu giờ là ba việc hằng ngày (duyệt →
+  /// tủ → tải), đúng thứ tự đó cũng vừa vặn thanh dưới trên điện thoại.
   static const List<_Destination> _destinations = [
-    (
-      icon: Icons.download_outlined,
-      active: Icons.download,
-      label: 'Tải truyện',
-    ),
     (
       icon: Icons.auto_awesome_outlined,
       active: Icons.auto_awesome,
@@ -155,6 +159,11 @@ class _RootShellState extends State<_RootShell> {
       icon: Icons.auto_stories_outlined,
       active: Icons.auto_stories,
       label: 'Thư viện',
+    ),
+    (
+      icon: Icons.download_outlined,
+      active: Icons.download,
+      label: 'Tải truyện',
     ),
     (
       icon: Icons.inventory_2_outlined,
@@ -171,9 +180,11 @@ class _RootShellState extends State<_RootShell> {
   ];
 
   Widget _pageAt(int i) => switch (i) {
-    0 => DownloadsPage(api: widget.api),
-    1 => HomePage(api: widget.api),
-    2 => LibraryPage(api: widget.api),
+    0 => HomePage(api: widget.api),
+    // Tủ rỗng thì nút trong màn rỗng phải đưa được người dùng đi đâu đó —
+    // shell là chỗ duy nhất biết tab nào là tab duyệt truyện.
+    1 => LibraryPage(api: widget.api, onExplore: () => _select(0)),
+    2 => DownloadsPage(api: widget.api),
     3 => const PackagePage(),
     4 => const DuplicatesPage(),
     5 => PluginsPage(api: widget.api),
@@ -233,48 +244,64 @@ class _RootShellState extends State<_RootShell> {
     );
   }
 
-  /// Điện thoại: drawer + app bar (8 mục quá nhiều cho thanh dưới cùng).
-  Widget _compact(Widget content) {
-    return Scaffold(
-      appBar: AppBar(
-        leading: Builder(
-          builder: (context) => IconButton(
-            icon: const Icon(Icons.menu),
-            tooltip: 'Mở menu',
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
-        ),
-        title: Text(_destinations[_index].label),
-      ),
-      drawer: Drawer(
-        child: SafeArea(
-          child: ListView(
-            children: [
-              const DrawerHeader(
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppLogo(size: 44, showText: true),
+  /// Bảng "Thêm": các mục ít dùng, mở từ thanh dưới.
+  Future<void> _openMore() async {
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = _primaryCount; i < _destinations.length; i++)
+              ListTile(
+                leading: Icon(
+                  i == _index ? _destinations[i].active : _destinations[i].icon,
                 ),
+                title: Text(_destinations[i].label),
+                selected: i == _index,
+                onTap: () => Navigator.of(sheet).pop(i),
               ),
-              for (var i = 0; i < _destinations.length; i++)
-                ListTile(
-                  leading: Icon(
-                    i == _index
-                        ? _destinations[i].active
-                        : _destinations[i].icon,
-                  ),
-                  title: Text(_destinations[i].label),
-                  selected: i == _index,
-                  onTap: () {
-                    _select(i);
-                    Navigator.of(context).pop();
-                  },
-                ),
-            ],
-          ),
+          ],
         ),
       ),
+    );
+    if (picked != null && mounted) _select(picked);
+  }
+
+  /// Điện thoại: thanh điều hướng dưới cùng.
+  ///
+  /// Trước đây là drawer: mọi lần đổi màn đều mất hai thao tác (mở menu → chọn)
+  /// và phải với tới góc trên trái — chỗ khó với nhất khi cầm một tay. Ba mục
+  /// hay dùng giờ nằm trong tầm ngón cái; bốn mục phụ vào bảng "Thêm".
+  ///
+  /// Không còn app bar riêng: mỗi màn đã tự có tiêu đề của nó, thêm một thanh
+  /// nữa là lặp tên và mất ~56px chiều cao — trên điện thoại đó là gần một
+  /// hàng bìa truyện.
+  Widget _compact(Widget content) {
+    final inMore = _index >= _primaryCount;
+    return Scaffold(
       body: content,
+      bottomNavigationBar: NavigationBar(
+        // Đang ở màn phụ thì sáng ô "Thêm" — để trống hay giữ ô cũ đều làm
+        // người dùng tưởng mình vẫn đang ở tab trước.
+        selectedIndex: inMore ? _primaryCount : _index,
+        onDestinationSelected: (i) =>
+            i == _primaryCount ? _openMore() : _select(i),
+        destinations: [
+          for (var i = 0; i < _primaryCount; i++)
+            NavigationDestination(
+              icon: Icon(_destinations[i].icon),
+              selectedIcon: Icon(_destinations[i].active),
+              label: _destinations[i].label,
+            ),
+          NavigationDestination(
+            icon: const Icon(Icons.more_horiz),
+            // Ở màn phụ thì nhãn nói rõ đang xem gì, không chỉ "Thêm".
+            label: inMore ? _destinations[_index].label : 'Thêm',
+          ),
+        ],
+      ),
     );
   }
 }

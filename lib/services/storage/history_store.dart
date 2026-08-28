@@ -119,6 +119,24 @@ class HistoryStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Xoá một mục khỏi "Tiếp tục đọc" — trả về mục vừa xoá để caller còn thứ
+  /// mà hoàn tác. Vuốt nhầm trên điện thoại là chuyện thường; không giữ lại
+  /// bản sao thì tiến độ đọc mất luôn.
+  Future<HistoryEntry?> remove(String mangaId) async {
+    final removed = _entries.remove(mangaId);
+    if (removed == null) return null;
+    await _save();
+    notifyListeners();
+    return removed;
+  }
+
+  /// Đặt lại một mục đã xoá (nút "Hoàn tác").
+  Future<void> restore(HistoryEntry entry) async {
+    _entries[entry.mangaId] = entry;
+    await _save();
+    notifyListeners();
+  }
+
   Future<void> _save() async {
     await PersistFile.writeMap(_file, {
       'items': _entries.values.map((e) => e.toStore()).toList(),

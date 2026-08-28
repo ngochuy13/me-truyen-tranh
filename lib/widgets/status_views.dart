@@ -17,10 +17,9 @@ class EmptyView extends StatelessWidget {
     this.action,
   });
 
-  const EmptyView.noMatches({super.key, this.hint})
+  const EmptyView.noMatches({super.key, this.hint, this.action})
     : message = 'Không có truyện nào khớp bộ lọc.',
-      icon = Icons.filter_alt_off_outlined,
-      action = null;
+      icon = Icons.filter_alt_off_outlined;
 
   @override
   Widget build(BuildContext context) {

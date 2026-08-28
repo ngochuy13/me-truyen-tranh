@@ -9,6 +9,7 @@ import '../services/source/manga_source.dart';
 import '../theme/tokens.dart';
 import '../utils/cover_prefetch.dart';
 import '../utils/responsive.dart';
+import '../widgets/active_filter_chip.dart';
 import '../widgets/collapsing_hero.dart';
 import '../widgets/hero_carousel.dart';
 import '../widgets/load_more_footer.dart';
@@ -178,6 +179,38 @@ class _HomePageState extends State<HomePage> {
     _reload();
   }
 
+  /// Có chiều lọc nào lệch mặc định không — quyết định hiện dải chip.
+  bool get _filterActive =>
+      _filter.sort != MangaSort.latestUpdated ||
+      _filter.status != MangaStatus.all ||
+      _filter.lang != MangaLang.vi;
+
+  /// Xoá hết bộ lọc về mặc định (giữ nguyên nguồn — nguồn là lựa chọn đứng
+  /// riêng, không phải chiều lọc).
+  void _resetFilters() => _updateFilter(const MangaFilter());
+
+  /// Mỗi chiều lọc đang active thành một chip xoá được + một chip "Xoá tất cả".
+  List<Widget> _activeFilterChips(BuildContext context) => [
+    if (_filter.sort != MangaSort.latestUpdated)
+      ActiveFilterChip(
+        label: _filter.sort.label,
+        onClear: () =>
+            _updateFilter(_filter.copyWith(sort: MangaSort.latestUpdated)),
+      ),
+    if (_filter.status != MangaStatus.all)
+      ActiveFilterChip(
+        label: _filter.status.label,
+        onClear: () => _updateFilter(_filter.copyWith(status: MangaStatus.all)),
+      ),
+    if (_filter.lang != MangaLang.vi)
+      ActiveFilterChip(
+        label: _filter.lang.label,
+        onClear: () => _updateFilter(_filter.copyWith(lang: MangaLang.vi)),
+      ),
+    if (_filterActive)
+      ActiveFilterChip(label: 'Xoá tất cả', onClear: _resetFilters),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -249,6 +282,7 @@ class _HomePageState extends State<HomePage> {
           _sortMenu(context),
           _statusMenu(context),
           _langMenu(context),
+          for (final chip in _activeFilterChips(context)) chip,
         ],
       ),
     );
@@ -342,6 +376,17 @@ class _HomePageState extends State<HomePage> {
       return ErrorView(message: _error!, onRetry: _reload);
     }
     if (_manga.isEmpty) {
+      // Đang lọc mà không khớp thì cho xoá lọc ngay tại chỗ. Không lọc gì mà
+      // rỗng mới là feed thật sự trống (đổi nguồn/ngôn ngữ là user muốn vậy).
+      if (_filterActive) {
+        return EmptyView.noMatches(
+          action: OutlinedButton.icon(
+            onPressed: _resetFilters,
+            icon: const Icon(Icons.filter_alt_off_rounded),
+            label: const Text('Xoá bộ lọc'),
+          ),
+        );
+      }
       return EmptyView.noMatches(hint: 'Thử đổi bộ lọc hoặc ngôn ngữ.');
     }
     final columns = Breakpoints.storyColumns(MediaQuery.sizeOf(context).width);
@@ -437,12 +482,10 @@ class _SourceHealthBadge extends StatelessWidget {
         if (healthy) return const SizedBox.shrink();
         return IconButton(
           key: const ValueKey('source-health-badge'),
-          tooltip: 'Nguồn "${api.source.label}" có vẻ đang lỗi — bấm để thử lại',
+          tooltip:
+              'Nguồn "${api.source.label}" có vẻ đang lỗi — bấm để thử lại',
           onPressed: onRetry,
-          icon: Icon(
-            Icons.cloud_off_outlined,
-            color: context.palette.warn,
-          ),
+          icon: Icon(Icons.cloud_off_outlined, color: context.palette.warn),
         );
       },
     );

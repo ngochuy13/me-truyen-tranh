@@ -64,7 +64,10 @@ class _SyncSectionState extends State<SyncSection> {
             ),
             Padding(
               padding: const EdgeInsets.only(bottom: AppSpace.normal),
-              child: Row(
+              child: Wrap(
+                spacing: AppSpace.tight,
+                runSpacing: AppSpace.tight,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FilledButton.tonalIcon(
                     onPressed: status.busy ? null : _syncNow,
@@ -73,7 +76,6 @@ class _SyncSectionState extends State<SyncSection> {
                       status.busy ? 'Đang đồng bộ...' : 'Đồng bộ ngay',
                     ),
                   ),
-                  const SizedBox(width: AppSpace.tight),
                   TextButton(onPressed: _disable, child: const Text('Tắt')),
                 ],
               ),

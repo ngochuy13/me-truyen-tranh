@@ -295,7 +295,8 @@ void main() {
       inShell: false,
     );
     expect(tester.takeException(), isNull);
-    expect(find.text('Truyện Chi Tiết'), findsOneWidget);
+    // Màn rộng (desktop): title hiện cả ở appbar lẫn header → findsWidgets.
+    expect(find.text('Truyện Chi Tiết'), findsWidgets);
     expect(find.text('Chương 3'), findsWidgets);
   });
 }

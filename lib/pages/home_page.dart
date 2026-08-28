@@ -5,11 +5,9 @@ import 'package:flutter/material.dart';
 import '../models/api_types.dart';
 import '../models/manga.dart';
 import '../services/manga_api.dart';
-import '../services/source/manga_source.dart';
 import '../theme/tokens.dart';
 import '../utils/cover_prefetch.dart';
 import '../utils/responsive.dart';
-import '../widgets/active_filter_chip.dart';
 import '../widgets/collapsing_hero.dart';
 import '../widgets/hero_carousel.dart';
 import '../widgets/load_more_footer.dart';
@@ -17,7 +15,7 @@ import '../widgets/manga_card.dart';
 import '../widgets/manga_tile.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
-import 'home_filter_menu.dart';
+import 'home/home_filters.dart';
 import 'search_page.dart';
 
 class HomePage extends StatefulWidget {
@@ -179,37 +177,13 @@ class _HomePageState extends State<HomePage> {
     _reload();
   }
 
-  /// Có chiều lọc nào lệch mặc định không — quyết định hiện dải chip.
-  bool get _filterActive =>
-      _filter.sort != MangaSort.latestUpdated ||
-      _filter.status != MangaStatus.all ||
-      _filter.lang != MangaLang.vi;
-
-  /// Xoá hết bộ lọc về mặc định (giữ nguyên nguồn — nguồn là lựa chọn đứng
-  /// riêng, không phải chiều lọc).
-  void _resetFilters() => _updateFilter(const MangaFilter());
-
-  /// Mỗi chiều lọc đang active thành một chip xoá được + một chip "Xoá tất cả".
-  List<Widget> _activeFilterChips(BuildContext context) => [
-    if (_filter.sort != MangaSort.latestUpdated)
-      ActiveFilterChip(
-        label: _filter.sort.label,
-        onClear: () =>
-            _updateFilter(_filter.copyWith(sort: MangaSort.latestUpdated)),
-      ),
-    if (_filter.status != MangaStatus.all)
-      ActiveFilterChip(
-        label: _filter.status.label,
-        onClear: () => _updateFilter(_filter.copyWith(status: MangaStatus.all)),
-      ),
-    if (_filter.lang != MangaLang.vi)
-      ActiveFilterChip(
-        label: _filter.lang.label,
-        onClear: () => _updateFilter(_filter.copyWith(lang: MangaLang.vi)),
-      ),
-    if (_filterActive)
-      ActiveFilterChip(label: 'Xoá tất cả', onClear: _resetFilters),
-  ];
+  Widget _buildFilters(BuildContext context) {
+    return HomeFilters(
+      api: widget.api,
+      filter: _filter,
+      onUpdateFilter: _updateFilter,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -265,110 +239,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _buildFilters(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpace.page,
-        0,
-        AppSpace.page,
-        AppSpace.normal,
-      ),
-      child: Wrap(
-        spacing: AppSpace.tight,
-        runSpacing: AppSpace.tight,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          _sourceMenu(context),
-          _sortMenu(context),
-          _statusMenu(context),
-          _langMenu(context),
-          for (final chip in _activeFilterChips(context)) chip,
-        ],
-      ),
-    );
-  }
+  /// Có chiều lọc nào lệch mặc định không — dùng cho màn rỗng (cho nút xoá lọc).
+  bool get _filterActive =>
+      _filter.sort != MangaSort.latestUpdated ||
+      _filter.status != MangaStatus.all ||
+      _filter.lang != MangaLang.vi;
 
-  Widget _sourceMenu(BuildContext context) {
-    return ValueListenableBuilder<MangaSource>(
-      valueListenable: widget.api.sourceListenable,
-      builder: (context, current, _) => FilterMenu(
-        icon: Icons.public,
-        label: current.label,
-        onSelected: (v) => widget.api.switchSource(v as MangaSource),
-        items: [
-          for (final s in widget.api.sources)
-            PopupMenuItem(
-              value: s,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  FilterMenuRow(label: s.label, selected: current == s),
-                  Text(
-                    s.host,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _sortMenu(BuildContext context) {
-    return FilterMenu(
-      icon: Icons.swap_vert,
-      label: _filter.sort.label,
-      onSelected: (s) {
-        if (s != _filter.sort) {
-          _updateFilter(_filter.copyWith(sort: s as MangaSort));
-        }
-      },
-      items: [
-        for (final s in MangaSort.values)
-          PopupMenuItem(
-            value: s,
-            child: FilterMenuRow(label: s.label, selected: _filter.sort == s),
-          ),
-      ],
-    );
-  }
-
-  Widget _statusMenu(BuildContext context) {
-    return SegmentedButton<MangaStatus>(
-      showSelectedIcon: false,
-      segments: [
-        for (final s in MangaStatus.values)
-          ButtonSegment(value: s, label: Text(s.label)),
-      ],
-      selected: {_filter.status},
-      onSelectionChanged: (sel) {
-        final v = sel.first;
-        if (v != _filter.status) _updateFilter(_filter.copyWith(status: v));
-      },
-    );
-  }
-
-  Widget _langMenu(BuildContext context) {
-    return FilterMenu(
-      icon: Icons.language,
-      label: _filter.lang.label,
-      onSelected: (l) {
-        final v = l as MangaLang;
-        if (v != _filter.lang) _updateFilter(_filter.copyWith(lang: v));
-      },
-      items: [
-        for (final l in MangaLang.values)
-          PopupMenuItem(
-            value: l,
-            child: FilterMenuRow(label: l.label, selected: _filter.lang == l),
-          ),
-      ],
-    );
-  }
+  void _resetFilters() => _updateFilter(const MangaFilter());
 
   Widget _buildBody() {
     if (_loading && _manga.isEmpty) return const LoadingView();

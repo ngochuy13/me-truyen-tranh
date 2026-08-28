@@ -7,6 +7,7 @@ import '../services/manga_api.dart';
 import '../services/storage/history_store.dart';
 import '../services/storage/library_store.dart';
 import '../theme/tokens.dart';
+import '../utils/responsive.dart';
 import '../widgets/detail_read_bar.dart';
 import '../widgets/related_stories.dart';
 import '../widgets/status_views.dart';
@@ -111,46 +112,158 @@ class _DetailPageState extends State<DetailPage> {
       );
     }
     final m = _manga!;
+    final wide = MediaQuery.sizeOf(context).width >= Breakpoints.expanded;
+    final actions = <Widget>[
+      IconButton(
+        tooltip: LibraryStore.instance.isFollowed(m.id)
+            ? 'Bỏ theo dõi'
+            : 'Theo dõi',
+        icon: Icon(
+          LibraryStore.instance.isFollowed(m.id)
+              ? Icons.favorite
+              : Icons.favorite_border,
+          color: LibraryStore.instance.isFollowed(m.id)
+              ? Colors.redAccent
+              : null,
+        ),
+        onPressed: () => LibraryStore.instance.toggle(m),
+      ),
+      IconButton(
+        tooltip: 'Tải tất cả chương',
+        icon: const Icon(Icons.download_outlined),
+        onPressed: _chapters.isEmpty ? null : _downloadAll,
+      ),
+      const SizedBox(width: 4),
+    ];
     return ListenableBuilder(
       listenable: Listenable.merge([
         DownloadManager.instance,
         LibraryStore.instance,
         HistoryStore.instance,
       ]),
-      builder: (context, _) => Scaffold(
-        bottomNavigationBar: DetailReadBar(
-          manga: m,
-          chapterCount: _chapters.length,
-          loading: _loading,
-          onContinue: (entry) => _openFromHistory(entry),
-          onReadFromStart: _chapters.isEmpty ? null : _readFromStart,
-        ),
-        appBar: AppBar(
-          title: const Text('Chi tiết'),
-          actions: [
-            IconButton(
-              tooltip: LibraryStore.instance.isFollowed(m.id)
-                  ? 'Bỏ theo dõi'
-                  : 'Theo dõi',
-              icon: Icon(
-                LibraryStore.instance.isFollowed(m.id)
-                    ? Icons.favorite
-                    : Icons.favorite_border,
-                color: LibraryStore.instance.isFollowed(m.id)
-                    ? Colors.redAccent
-                    : null,
-              ),
-              onPressed: () => LibraryStore.instance.toggle(m),
-            ),
-            IconButton(
-              tooltip: 'Tải tất cả chương',
-              icon: const Icon(Icons.download_outlined),
-              onPressed: _chapters.isEmpty ? null : _downloadAll,
-            ),
-            const SizedBox(width: 4),
+      builder: (context, _) =>
+          wide ? _buildWide(m, actions) : _buildNarrow(m, actions),
+    );
+  }
+
+  /// Desktop: bố cục 2 cột — thông tin trái | danh sách chương phải (mirror
+  /// `detail_view.dart` của chu).
+  Widget _buildWide(Manga m, List<Widget> actions) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(m.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: actions,
+      ),
+      bottomNavigationBar: DetailReadBar(
+        manga: m,
+        chapterCount: _chapters.length,
+        loading: _loading,
+        onContinue: (entry) => _openFromHistory(entry),
+        onReadFromStart: _chapters.isEmpty ? null : _readFromStart,
+      ),
+      body: ContentWidth(
+        maxWidth: 1400,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(width: 420, child: _leftPane(m)),
+            const VerticalDivider(width: 1),
+            Expanded(child: _rightPane(m)),
           ],
         ),
-        body: CustomScrollView(
+      ),
+    );
+  }
+
+  Widget _leftPane(Manga m) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpace.loose),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          DetailHeader(manga: m, api: widget.api),
+          const SizedBox(height: AppSpace.loose),
+          DetailDescription(
+            text: m.description,
+            expanded: _expanded,
+            onToggle: () => setState(() => _expanded = !_expanded),
+          ),
+          if (m.authorId != null) ...[
+            const SizedBox(height: AppSpace.section),
+            RelatedStories(
+              title: 'Cùng tác giả',
+              load: () => widget.api.fetchMangaByAuthor(m.authorId!),
+              excludeId: m.id,
+              onTap: (related) => _openDetail(related),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _rightPane(Manga m) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.loose,
+            AppSpace.loose,
+            AppSpace.loose,
+            AppSpace.tight,
+          ),
+          child: Text(
+            'Chương (${_chapters.length})',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        Expanded(
+          child: _chapters.isEmpty
+              ? const EmptyView(
+                  icon: Icons.menu_book_outlined,
+                  message: 'Chưa có chương nào cho ngôn ngữ này.',
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpace.loose,
+                    0,
+                    AppSpace.loose,
+                    AppSpace.loose,
+                  ),
+                  itemCount: _chapters.length,
+                  itemBuilder: (context, i) => DetailChapterTile(
+                    label: _chapters[i].label(i),
+                    chapter: _chapters[i],
+                    downloaded: DownloadManager.instance.isDownloaded(
+                      m.id,
+                      _chapters[i].id,
+                    ),
+                    onTap: () => _openReader(_chapters[i]),
+                    onDownload: () => _downloadChapter(_chapters[i]),
+                    onRemove: () =>
+                        DownloadManager.instance.remove(m.id, _chapters[i].id),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// Điện thoại: một cột cuộn dọc, canh giữa trong [ContentWidth].
+  Widget _buildNarrow(Manga m, List<Widget> actions) {
+    return Scaffold(
+      bottomNavigationBar: DetailReadBar(
+        manga: m,
+        chapterCount: _chapters.length,
+        loading: _loading,
+        onContinue: (entry) => _openFromHistory(entry),
+        onReadFromStart: _chapters.isEmpty ? null : _readFromStart,
+      ),
+      appBar: AppBar(title: const Text('Chi tiết'), actions: actions),
+      body: ContentWidth(
+        maxWidth: 920,
+        child: CustomScrollView(
           slivers: [
             SliverPadding(
               padding: const EdgeInsets.all(AppSpace.page),
@@ -204,8 +317,6 @@ class _DetailPageState extends State<DetailPage> {
                   ),
                 ),
               ),
-            // Dòng "Cùng tác giả" — chỉ khi biết authorId (nguồn REST) và nạp
-            // được; ngược lại tự ẩn nên không để lại khoảng trống.
             if (m.authorId != null)
               SliverToBoxAdapter(
                 child: RelatedStories(

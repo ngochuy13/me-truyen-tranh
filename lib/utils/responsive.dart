@@ -31,3 +31,24 @@ class Breakpoints {
     return 1;
   }
 }
+
+/// Giới hạn bề rộng nội dung và canh giữa.
+///
+/// Trên màn 27" một cột chữ trải hết bề ngang thì mắt phải quét cả gang tay cho
+/// mỗi dòng. Bọc nội dung dạng cột (chi tiết, cài đặt, form) bằng widget này;
+/// lưới bìa thì tăng số cột thay vì kéo dãn ô.
+class ContentWidth extends StatelessWidget {
+  final Widget child;
+  final double maxWidth;
+  const ContentWidth({super.key, required this.child, this.maxWidth = 1200});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: child,
+      ),
+    );
+  }
+}

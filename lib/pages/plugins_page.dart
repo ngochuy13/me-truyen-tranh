@@ -22,7 +22,22 @@ class _PluginsPageState extends State<PluginsPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
+  /// Bản trong bộ nhớ của danh sách nguồn đã giấu. Đọc một lần lúc mở màn —
+  /// store nằm trên shared_preferences (async), không đọc lại mỗi lần build.
+  Set<String> _hidden = const {};
+
+  /// Đang xem cả nguồn đã giấu (để hiện lại) hay không.
+  bool _showHidden = false;
+
   MangaApi get api => widget.api;
+
+  @override
+  void initState() {
+    super.initState();
+    HiddenSourceStore.read().then((ids) {
+      if (mounted) setState(() => _hidden = ids);
+    });
+  }
 
   @override
   void dispose() {
@@ -34,18 +49,50 @@ class _PluginsPageState extends State<PluginsPage> {
   double _gutter(BuildContext context) =>
       Breakpoints.isWide(context) ? AppSpace.page : AppSpace.loose;
 
+  /// Nguồn **đang dùng** không bao giờ tính là đã giấu — giấu nốt nó là tự nhốt
+  /// mình: dòng đang chọn biến mất và hết đường đổi sang nguồn khác.
+  bool _isHidden(MangaSource s) =>
+      s.id != api.source.id && _hidden.contains(s.id);
+
+  /// Số nguồn đang bị giấu (chỉ đếm nguồn thật có trong danh sách).
+  int get _hiddenCount => api.sources.where(_isHidden).length;
+
   /// Lọc theo tên, host hoặc mô tả — người dùng nhớ nguồn qua cái nào cũng có.
+  /// Nguồn đã giấu chỉ lọt vào khi người dùng bấm "Xem".
   List<MangaSource> _filtered() {
     final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return api.sources;
     return api.sources
+        .where((s) => _showHidden || !_isHidden(s))
         .where(
           (s) =>
+              q.isEmpty ||
               s.label.toLowerCase().contains(q) ||
               s.host.toLowerCase().contains(q) ||
               s.description.toLowerCase().contains(q),
         )
         .toList();
+  }
+
+  /// Giấu / hiện lại một nguồn, kèm snackbar **Hoàn tác** — bấm nhầm nút mắt
+  /// thì lấy lại được ngay, không phải đi tìm trong danh sách đã giấu.
+  Future<void> _setHidden(MangaSource s, bool hide) async {
+    if (hide && s.id == api.source.id) return;
+    final next = {..._hidden};
+    if (hide ? !next.add(s.id) : !next.remove(s.id)) return;
+    await HiddenSourceStore.write(next);
+    if (!mounted) return;
+    setState(() => _hidden = next);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(hide ? 'Đã ẩn ${s.label}.' : 'Đã hiện lại ${s.label}.'),
+          action: SnackBarAction(
+            label: 'Hoàn tác',
+            onPressed: () => _setHidden(s, !hide),
+          ),
+        ),
+      );
   }
 
   void _clearQuery() {
@@ -87,6 +134,7 @@ class _PluginsPageState extends State<PluginsPage> {
     final p = context.palette;
     final gutter = _gutter(context);
     final shown = _filtered();
+    final hiddenCount = _hiddenCount;
     return SafeArea(
       child: ContentWidth(
         maxWidth: 900,
@@ -129,18 +177,56 @@ class _PluginsPageState extends State<PluginsPage> {
             SectionHeader(
               title: 'Nguồn có sẵn',
               trailingText: _query.isEmpty
-                  ? '${api.sources.length} nguồn'
+                  ? '${shown.length} nguồn'
                   : '${shown.length}/${api.sources.length}',
             ),
+            if (hiddenCount > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpace.normal),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.visibility_off_outlined,
+                      size: 16,
+                      color: p.textFaint,
+                    ),
+                    const SizedBox(width: AppSpace.tight + 2),
+                    Expanded(
+                      child: Text(
+                        'Đang ẩn $hiddenCount nguồn',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: p.textSecondary,
+                        ),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _showHidden = !_showHidden),
+                      child: Text(_showHidden ? 'Thu lại' : 'Xem'),
+                    ),
+                  ],
+                ),
+              ),
             if (shown.isEmpty)
               EmptyView(
                 icon: Icons.search_off,
-                message: 'Không có nguồn nào khớp "$_query".',
-                action: FilledButton.tonalIcon(
-                  onPressed: _clearQuery,
-                  icon: const Icon(Icons.close),
-                  label: const Text('Xoá từ khoá'),
-                ),
+                message: _query.isEmpty
+                    ? 'Không còn nguồn nào hiện ra.'
+                    : 'Không có nguồn nào khớp "$_query".',
+                hint: hiddenCount > 0 && !_showHidden
+                    ? 'Còn $hiddenCount nguồn đang ẩn — xem cả nhóm đó để tìm tiếp.'
+                    : null,
+                action: hiddenCount > 0 && !_showHidden
+                    ? FilledButton.tonalIcon(
+                        onPressed: () => setState(() => _showHidden = true),
+                        icon: const Icon(Icons.visibility_outlined),
+                        label: const Text('Xem nguồn đã ẩn'),
+                      )
+                    : FilledButton.tonalIcon(
+                        onPressed: _clearQuery,
+                        icon: const Icon(Icons.close),
+                        label: const Text('Xoá từ khoá'),
+                      ),
               )
             else
               ValueListenableBuilder<MangaSource>(
@@ -151,10 +237,18 @@ class _PluginsPageState extends State<PluginsPage> {
                       _SourceTile(
                         source: s,
                         active: s == current,
+                        hidden: _isHidden(s),
                         isHealthy: s == current
                             ? api.sourceHealthy.value
                             : true,
-                        onTap: s == current ? null : () => _switch(context, s),
+                        onTap: s == current || _isHidden(s)
+                            ? null
+                            : () => _switch(context, s),
+                        // Nguồn đang dùng không có nút ẩn: ẩn nó xong là hết
+                        // đường quay lại đổi nguồn khác.
+                        onToggleHidden: s == current
+                            ? null
+                            : () => _setHidden(s, !_isHidden(s)),
                       ),
                   ],
                 ),
@@ -177,6 +271,12 @@ class _SourceTile extends StatelessWidget {
   final MangaSource source;
   final bool active;
 
+  /// Đang bị giấu — chỉ hiện khi người dùng bấm "Xem", để hiện lại.
+  final bool hidden;
+
+  /// `null` = không cho giấu (nguồn đang dùng).
+  final VoidCallback? onToggleHidden;
+
   /// Nguồn đang dùng có live không — chỉ nguồn active mới có ngữ nghĩa
   /// (backend chỉ dựng cho nguồn đang chọn); nguồn khác coi là khoẻ.
   final bool isHealthy;
@@ -184,8 +284,10 @@ class _SourceTile extends StatelessWidget {
   const _SourceTile({
     required this.source,
     required this.active,
+    required this.hidden,
     required this.isHealthy,
     required this.onTap,
+    required this.onToggleHidden,
   });
 
   /// Các badge khả năng đáng hiện (mirror `_badges` của `source_page.dart` chu):
@@ -221,67 +323,103 @@ class _SourceTile extends StatelessWidget {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpace.normal),
-      child: GlassCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(AppSpace.normal),
+      child: Opacity(
+        // Nguồn đã giấu vẫn đọc được nhưng phải nhìn ra ngay là khác nhóm.
+        opacity: hidden ? 0.6 : 1,
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 22,
-              backgroundColor: p.accentWash,
-              child: Icon(
-                Icons.extension_outlined,
-                size: 20,
-                color: p.accentOnSurface,
-              ),
-            ),
-            const SizedBox(width: AppSpace.normal),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          source.label,
-                          style: theme.textTheme.titleSmall,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (active) ...[
-                        const SizedBox(width: AppSpace.tight),
-                        _ActivePill(
-                          color: isHealthy ? p.online : p.warn,
-                          label: isHealthy ? 'Đang dùng' : 'Có thể lỗi',
-                        ),
-                      ],
-                      // Badge khả năng — chỉ hiện thứ đáng nói (icon + tooltip +
-                      // semantics cho screen-reader).
-                      ..._capabilityBadges(source),
-                    ],
-                  ),
-                  const SizedBox(height: 2),
-                  Text(source.host, style: theme.textTheme.bodySmall),
-                  if (!active || isHealthy) ...[
-                    const SizedBox(height: AppSpace.xs),
-                    Text(
-                      source.description,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: p.textSecondary,
+              child: GlassCard(
+                onTap: onTap,
+                padding: const EdgeInsets.all(AppSpace.normal),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: p.accentWash,
+                      child: Icon(
+                        hidden
+                            ? Icons.visibility_off_outlined
+                            : Icons.extension_outlined,
+                        size: 20,
+                        color: p.accentOnSurface,
                       ),
                     ),
-                  ] else ...[
-                    const SizedBox(height: AppSpace.xs),
-                    Text(
-                      'Nguồn này có vẻ đang lỗi — kiểm tra mạng rồi thử lại.',
-                      style: theme.textTheme.bodySmall?.copyWith(color: p.warn),
+                    const SizedBox(width: AppSpace.normal),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  source.label,
+                                  style: theme.textTheme.titleSmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              if (active) ...[
+                                const SizedBox(width: AppSpace.tight),
+                                _ActivePill(
+                                  color: isHealthy ? p.online : p.warn,
+                                  label: isHealthy ? 'Đang dùng' : 'Có thể lỗi',
+                                ),
+                              ],
+                              // Badge khả năng — chỉ hiện thứ đáng nói (icon + tooltip +
+                              // semantics cho screen-reader).
+                              ..._capabilityBadges(source),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            hidden ? 'Đã ẩn · ${source.host}' : source.host,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          if (!active || isHealthy) ...[
+                            const SizedBox(height: AppSpace.xs),
+                            Text(
+                              source.description,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: p.textSecondary,
+                              ),
+                            ),
+                          ] else ...[
+                            const SizedBox(height: AppSpace.xs),
+                            Text(
+                              'Nguồn này có vẻ đang lỗi — kiểm tra mạng rồi thử lại.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: p.warn,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
                   ],
-                ],
+                ),
               ),
             ),
+            // Nút mắt nằm NGOÀI card: `GlassCard` phủ một `InkWell` full-bleed lên
+            // trên nội dung nên mọi nút đặt bên trong đều không bấm được.
+            if (onToggleHidden != null) ...[
+              const SizedBox(width: AppSpace.tight),
+              IconButton(
+                tooltip: hidden
+                    ? 'Hiện lại nguồn này'
+                    : 'Ẩn nguồn này khỏi danh sách',
+                icon: Icon(
+                  hidden
+                      ? Icons.visibility_outlined
+                      : Icons.visibility_off_outlined,
+                  size: 20,
+                ),
+                color: p.textFaint,
+                visualDensity: VisualDensity.compact,
+                onPressed: onToggleHidden,
+              ),
+            ],
           ],
         ),
       ),

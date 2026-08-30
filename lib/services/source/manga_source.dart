@@ -53,3 +53,36 @@ class SourceStore {
     await prefs.setString(_key, id);
   }
 }
+
+/// Nhớ các nguồn người dùng đã **giấu** khỏi màn Plugin.
+///
+/// Nguồn là site ngoài: có site chết hẳn, có site đổi tên miền rồi không bao
+/// giờ trả dữ liệu nữa. Bỏ hẳn khỏi catalog thì người khác mất nguồn còn sống,
+/// nên chỉ giấu khỏi danh sách của máy này — và luôn hiện lại được.
+class HiddenSourceStore {
+  static const String _key = 'hidden_sources';
+
+  static Future<Set<String>> read() async {
+    final prefs = await SharedPreferences.getInstance();
+    return (prefs.getStringList(_key) ?? const <String>[]).toSet();
+  }
+
+  static Future<void> write(Set<String> ids) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_key, ids.toList()..sort());
+  }
+
+  /// Các nguồn hiện ra ở màn Plugin.
+  ///
+  /// [current] luôn có mặt kể cả khi nằm trong [hidden]: giấu nốt nguồn đang
+  /// dùng thì không còn dòng nào sáng lên để biết mình đang ở nguồn nào, và
+  /// cũng hết đường đổi sang nguồn khác.
+  static List<MangaSource> visible(
+    List<MangaSource> all,
+    Set<String> hidden,
+    MangaSource current,
+  ) => [
+    for (final s in all)
+      if (s.id == current.id || !hidden.contains(s.id)) s,
+  ];
+}

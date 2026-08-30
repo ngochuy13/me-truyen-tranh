@@ -17,7 +17,7 @@ trên màn rộng và drawer trên màn nhỏ:
 | Thư viện | ✅ theo dõi + "Tiếp tục đọc" theo lịch sử |
 | Đóng gói | 🟡 vỏ — xuất CBZ (chưa nối hết logic) |
 | Ảnh trùng | ✅ quét & gom truyện trùng theo tiêu đề |
-| Plugin | ✅ quản lý nguồn |
+| Plugin | ✅ quản lý nguồn + ẩn nguồn đã chết |
 | Cài đặt | ✅ theme, nguồn, dữ liệu, thư mục lưu |
 
 - **Truyện mới (Trang chủ)**: lưới bìa + hero carousel thu gọn khi cuộn + bộ
@@ -81,6 +81,11 @@ Ngoài ra registry (`services/source/source_catalog.dart`) còn đăng ký **nhi
 nguồn placeholder** (đồng bộ ~61 site với app Electron cũ) để hiển thị/ghi nhận
 lựa chọn; chỉ nguồn `hasBackend: true` mới cho người dùng chọn.
 
+**Ẩn nguồn đã chết**: site đóng cửa hoặc đổi tên miền thì bấm nút mắt ở tab
+Plugin cho nó rời danh sách. Thanh "Đang ẩn N nguồn" + **Xem** luôn còn đó để
+hiện lại, snackbar có **Hoàn tác**, và **không bao giờ ẩn được nguồn đang dùng**
+— ẩn xong là hết đường đổi nguồn. Lựa chọn lưu trong `HiddenSourceStore`.
+
 ## Yêu cầu & chạy
 
 ```bash
@@ -93,7 +98,7 @@ flutter run -d macos    # hoặc -d chrome / -d <device>
 ```bash
 dart format lib/ test/   # 0 khác biệt
 flutter analyze          # cổng bắt buộc — đang 0 lỗi
-flutter test             # 304 test (đơn vị + widget)
+flutter test             # 309 test (đơn vị + widget)
 flutter test --tags live # test live nguồn (gọi mạng thật)
 flutter build web        # hoặc build khác nền tảng
 ```

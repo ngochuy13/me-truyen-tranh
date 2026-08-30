@@ -84,7 +84,11 @@ lựa chọn; chỉ nguồn `hasBackend: true` mới cho người dùng chọn.
 **Ẩn nguồn đã chết**: site đóng cửa hoặc đổi tên miền thì bấm nút mắt ở tab
 Plugin cho nó rời danh sách. Thanh "Đang ẩn N nguồn" + **Xem** luôn còn đó để
 hiện lại, snackbar có **Hoàn tác**, và **không bao giờ ẩn được nguồn đang dùng**
-— ẩn xong là hết đường đổi nguồn. Lựa chọn lưu trong `HiddenSourceStore`.
+— ẩn xong là hết đường đổi nguồn. Lựa chọn lưu trong `HiddenSourceStore` và
+**đồng bộ giữa các máy**: mỗi lần giấu/hiện lại đóng một dấu thời gian riêng
+cho nguồn đó, nên hai máy giấu hai nguồn khác nhau thì giữ cả hai, còn
+giấu/hiện cùng một nguồn thì bên ra tay sau thắng — bỏ ẩn ở máy này không bị
+máy kia ẩn lại ở vòng đồng bộ sau.
 
 ## Yêu cầu & chạy
 
@@ -98,7 +102,7 @@ flutter run -d macos    # hoặc -d chrome / -d <device>
 ```bash
 dart format lib/ test/   # 0 khác biệt
 flutter analyze          # cổng bắt buộc — đang 0 lỗi
-flutter test             # 309 test (đơn vị + widget)
+flutter test             # 317 test (đơn vị + widget)
 flutter test --tags live # test live nguồn (gọi mạng thật)
 flutter build web        # hoặc build khác nền tảng
 ```

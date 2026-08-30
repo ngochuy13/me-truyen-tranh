@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 
 import '../services/manga_api.dart';
 import '../services/source/manga_source.dart';
+import '../services/sync/sync_service.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/glass_card.dart';
@@ -34,15 +36,24 @@ class _PluginsPageState extends State<PluginsPage> {
   @override
   void initState() {
     super.initState();
-    HiddenSourceStore.read().then((ids) {
-      if (mounted) setState(() => _hidden = ids);
-    });
+    _reloadHidden();
+    // Một lượt đồng bộ chạy nền có thể giấu/hiện nguồn ngay lúc màn đang mở —
+    // không nghe thì danh sách đứng im cho tới lần vào lại.
+    SyncService.instance.status.addListener(_reloadHidden);
   }
 
   @override
   void dispose() {
+    SyncService.instance.status.removeListener(_reloadHidden);
     _search.dispose();
     super.dispose();
+  }
+
+  void _reloadHidden() {
+    HiddenSourceStore.read().then((ids) {
+      if (!mounted || setEquals(ids, _hidden)) return;
+      setState(() => _hidden = ids);
+    });
   }
 
   /// Lề ngang: desktop thoáng, điện thoại sát mép hơn.
@@ -77,9 +88,8 @@ class _PluginsPageState extends State<PluginsPage> {
   /// thì lấy lại được ngay, không phải đi tìm trong danh sách đã giấu.
   Future<void> _setHidden(MangaSource s, bool hide) async {
     if (hide && s.id == api.source.id) return;
-    final next = {..._hidden};
-    if (hide ? !next.add(s.id) : !next.remove(s.id)) return;
-    await HiddenSourceStore.write(next);
+    if (hide == _hidden.contains(s.id)) return;
+    final next = await HiddenSourceStore.setHidden(s.id, hide);
     if (!mounted) return;
     setState(() => _hidden = next);
     ScaffoldMessenger.of(context)

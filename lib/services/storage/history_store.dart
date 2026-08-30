@@ -17,6 +17,20 @@ class HistoryEntry {
   final int pageIndex;
   final DateTime lastRead;
 
+  /// Tổng số chương truyện đang có — con số biết được ở lần hỏi nguồn gần nhất.
+  final int totalChapters;
+
+  /// Tổng số chương **lúc người dùng đọc lần gần nhất** — cái mốc để biết sau
+  /// đó nguồn ra thêm bao nhiêu chương.
+  ///
+  /// `0` nghĩa là chưa có mốc (mục cũ từ bản trước, hoặc chưa hỏi được nguồn
+  /// lần nào). Không mốc thì không bao giờ báo "chương mới": báo bừa một lần là
+  /// lần sau không ai tin cái huy hiệu nữa.
+  final int seenLatest;
+
+  /// Lần gần nhất đi hỏi nguồn xem truyện dài thêm chưa — `null` là chưa hỏi.
+  final DateTime? checkedAt;
+
   const HistoryEntry({
     required this.mangaId,
     required this.mangaTitle,
@@ -26,7 +40,34 @@ class HistoryEntry {
     required this.chapterIndex,
     required this.pageIndex,
     required this.lastRead,
+    this.totalChapters = 0,
+    this.seenLatest = 0,
+    this.checkedAt,
   });
+
+  /// Số chương vừa ra thêm kể từ lần đọc gần nhất — `0` khi chưa có mốc.
+  int get freshChapters {
+    if (seenLatest <= 0) return 0;
+    return totalChapters <= seenLatest ? 0 : totalChapters - seenLatest;
+  }
+
+  HistoryEntry copyWith({
+    int? totalChapters,
+    int? seenLatest,
+    DateTime? checkedAt,
+  }) => HistoryEntry(
+    mangaId: mangaId,
+    mangaTitle: mangaTitle,
+    coverUrl: coverUrl,
+    chapterId: chapterId,
+    chapterTitle: chapterTitle,
+    chapterIndex: chapterIndex,
+    pageIndex: pageIndex,
+    lastRead: lastRead,
+    totalChapters: totalChapters ?? this.totalChapters,
+    seenLatest: seenLatest ?? this.seenLatest,
+    checkedAt: checkedAt ?? this.checkedAt,
+  );
 
   Map<String, dynamic> toStore() => {
     'mangaId': mangaId,
@@ -37,6 +78,9 @@ class HistoryEntry {
     'chapterIndex': chapterIndex,
     'pageIndex': pageIndex,
     'lastRead': lastRead.toIso8601String(),
+    'totalChapters': totalChapters,
+    'seenLatest': seenLatest,
+    'checkedAt': checkedAt?.toIso8601String(),
   };
 
   factory HistoryEntry.fromStore(Map<String, dynamic> m) => HistoryEntry(
@@ -49,6 +93,9 @@ class HistoryEntry {
     pageIndex: (m['pageIndex'] as num?)?.toInt() ?? 0,
     lastRead:
         DateTime.tryParse(m['lastRead']?.toString() ?? '') ?? DateTime.now(),
+    totalChapters: (m['totalChapters'] as num?)?.toInt() ?? 0,
+    seenLatest: (m['seenLatest'] as num?)?.toInt() ?? 0,
+    checkedAt: DateTime.tryParse(m['checkedAt']?.toString() ?? ''),
   );
 }
 
@@ -62,6 +109,11 @@ class HistoryStore extends ChangeNotifier {
   bool _loaded = false;
 
   bool get loaded => _loaded;
+
+  /// Số truyện đang có chương mới chưa xem — con số trên chấm đỏ tab Thư viện.
+  int get freshCount =>
+      _entries.values.where((e) => e.freshChapters > 0).length;
+
   List<HistoryEntry> get entries {
     final list = _entries.values.toList();
     list.sort((a, b) => b.lastRead.compareTo(a.lastRead));
@@ -103,8 +155,16 @@ class HistoryStore extends ChangeNotifier {
     Manga manga,
     Chapter chapter,
     int chapterIndex,
-    int pageIndex,
-  ) async {
+    int pageIndex, {
+    int totalChapters = 0,
+  }) async {
+    // Đang đọc là đang nhìn thấy danh sách chương -> mốc "đã thấy" nhảy lên
+    // bằng số chương hiện có, huy hiệu chương mới tắt. Không biết tổng số
+    // (0) thì **giữ mốc cũ**: mất mốc là lượt soát sau phải dựng lại từ đầu và
+    // im lặng mất một vòng, chương ra trong lúc đó không ai báo.
+    final old = _entries[manga.id];
+    final total = totalChapters > 0 ? totalChapters : (old?.totalChapters ?? 0);
+    final seen = totalChapters > 0 ? totalChapters : (old?.seenLatest ?? 0);
     _entries[manga.id] = HistoryEntry(
       mangaId: manga.id,
       mangaTitle: manga.title,
@@ -114,7 +174,76 @@ class HistoryStore extends ChangeNotifier {
       chapterIndex: chapterIndex,
       pageIndex: pageIndex,
       lastRead: DateTime.now(),
+      totalChapters: total,
+      seenLatest: seen,
+      checkedAt: old?.checkedAt,
     );
+    await _save();
+    notifyListeners();
+  }
+
+  /// Các mục đáng đi hỏi nguồn xem đã ra chương mới chưa — mới đọc trước, bỏ
+  /// mục vừa hỏi cách đây chưa quá [ttl].
+  ///
+  /// Lịch sử trải trên hàng chục nguồn khác nhau: hỏi hết mỗi lần mở tab là tự
+  /// đánh sập mình. [limit] + [ttl] giữ mỗi lượt soát ở mức vài chục request
+  /// cách nhau nửa tiếng.
+  List<HistoryEntry> dueForCheck({
+    required Duration ttl,
+    int limit = 20,
+    DateTime? now,
+  }) {
+    final at = now ?? DateTime.now();
+    final out = <HistoryEntry>[];
+    for (final e in entries) {
+      if (out.length >= limit) break;
+      if (e.mangaId.isEmpty) continue;
+      final checked = e.checkedAt;
+      if (checked != null && at.difference(checked) < ttl) continue;
+      out.add(e);
+    }
+    return out;
+  }
+
+  /// Ghi kết quả một lượt hỏi nguồn: đóng dấu giờ hỏi + cập nhật tổng số
+  /// chương. Trả `true` khi truyện **vừa có thêm chương** so với mốc đã thấy.
+  ///
+  /// [latest] `<= 0` là hỏi hụt (nguồn lỗi, truyện bị gỡ): vẫn đóng dấu giờ để
+  /// lượt sau lùi lại, nhưng không đụng số liệu — nguồn chết mà cứ hỏi lại mỗi
+  /// lần mở tab thì lượt soát nào cũng phải chờ nó.
+  Future<bool> noteLatest(String mangaId, int latest, {DateTime? now}) async {
+    final old = _entries[mangaId];
+    if (old == null) return false;
+    final at = now ?? DateTime.now();
+    if (latest <= 0) {
+      _entries[mangaId] = old.copyWith(checkedAt: at);
+      await _save();
+      notifyListeners();
+      return false;
+    }
+    // Lần đầu biết tổng số chương thì lấy làm mốc rồi im: không mốc mà báo thì
+    // hoá ra báo cả những chương vốn nằm đó từ trước.
+    final seen = old.seenLatest <= 0 ? latest : old.seenLatest;
+    _entries[mangaId] = old.copyWith(
+      totalChapters: latest,
+      seenLatest: seen,
+      checkedAt: at,
+    );
+    await _save();
+    notifyListeners();
+    return latest > seen;
+  }
+
+  /// Đánh dấu đã xem hết chỗ mới của một truyện — mốc "đã thấy" nhảy lên bằng
+  /// tổng số chương đang biết.
+  ///
+  /// Gọi khi người dùng **mở truyện ra**, không đợi đọc xong chương: đã nhìn
+  /// thấy danh sách chương rồi mà huy hiệu vẫn đỏ thì lần sau không ai tin nó.
+  Future<void> markSeen(String mangaId) async {
+    final old = _entries[mangaId];
+    if (old == null || old.totalChapters <= 0) return;
+    if (old.seenLatest >= old.totalChapters) return;
+    _entries[mangaId] = old.copyWith(seenLatest: old.totalChapters);
     await _save();
     notifyListeners();
   }

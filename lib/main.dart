@@ -136,6 +136,35 @@ class _RootShell extends StatefulWidget {
 class _RootShellState extends State<_RootShell> {
   int _index = 0;
 
+  /// Vị trí tab "Thư viện" — chỗ treo chấm đỏ báo có chương mới.
+  static const int _libraryTab = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    // Lịch sử bị ghi từ nhiều phía (đọc chương, trộn sao lưu, lượt soát chương
+    // mới) — nghe thẳng kho thay vì đoán lúc nào cần vẽ lại chấm đỏ.
+    HistoryStore.instance.addListener(_onHistoryChanged);
+  }
+
+  @override
+  void dispose() {
+    HistoryStore.instance.removeListener(_onHistoryChanged);
+    super.dispose();
+  }
+
+  void _onHistoryChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Bọc icon tab "Thư viện" bằng chấm đỏ đếm số truyện vừa ra chương mới.
+  /// Các tab khác trả về icon trần.
+  Widget _icon(int i, IconData icon) {
+    final count = i == _libraryTab ? HistoryStore.instance.freshCount : 0;
+    if (count <= 0) return Icon(icon);
+    return Badge.count(count: count, child: Icon(icon));
+  }
+
   /// Chỉ dựng tab đã mở. IndexedStack dựng SẴN mọi child, nên trước đây mở app
   /// là 8 màn cùng chạy `initState` — 8 lượt gọi mạng/đọc đĩa cho thứ người
   /// dùng chưa nhìn. Tab đã mở vẫn nằm trong stack nên không mất trạng thái.
@@ -234,11 +263,11 @@ class _RootShellState extends State<_RootShell> {
               child: AppLogo(size: 40, showText: extended),
             ),
             destinations: [
-              for (final d in _destinations)
+              for (var i = 0; i < _destinations.length; i++)
                 NavigationRailDestination(
-                  icon: Icon(d.icon),
-                  selectedIcon: Icon(d.active),
-                  label: Text(d.label),
+                  icon: _icon(i, _destinations[i].icon),
+                  selectedIcon: _icon(i, _destinations[i].active),
+                  label: Text(_destinations[i].label),
                 ),
             ],
           ),
@@ -296,8 +325,8 @@ class _RootShellState extends State<_RootShell> {
         destinations: [
           for (var i = 0; i < _primaryCount; i++)
             NavigationDestination(
-              icon: Icon(_destinations[i].icon),
-              selectedIcon: Icon(_destinations[i].active),
+              icon: _icon(i, _destinations[i].icon),
+              selectedIcon: _icon(i, _destinations[i].active),
               label: _destinations[i].label,
             ),
           NavigationDestination(

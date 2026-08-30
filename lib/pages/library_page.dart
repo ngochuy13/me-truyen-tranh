@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/manga.dart';
 import '../services/manga_api.dart';
+import '../services/new_chapters.dart';
 import '../services/storage/history_store.dart';
 import '../services/storage/library_store.dart';
 import '../services/storage/view_mode.dart';
@@ -40,11 +41,30 @@ class _LibraryPageState extends State<LibraryPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
+  /// Lượt soát chương mới — chạy ngầm sau khi lịch sử đã nạp xong.
+  late final NewChapterChecker _checker = NewChapterChecker(
+    store: HistoryStore.instance,
+    probe: (mangaId) async => (await widget.api.fetchChapters(mangaId)).length,
+  );
+
   @override
   void initState() {
     super.initState();
     // Lưới/danh sách là lựa chọn dùng chung với Truyện mới và Tìm kiếm.
     ViewModeStore.instance.mode.addListener(_onViewModeChanged);
+    _checkNewChapters();
+  }
+
+  /// Đi hỏi các nguồn xem truyện nào ra thêm chương.
+  ///
+  /// Chạy ngầm và nuốt lỗi: không soát được thì màn hình vẫn y nguyên, người
+  /// dùng không mất gì. Kho tự báo listener nên danh sách vẽ lại một mình; bộ
+  /// soát tự siết TTL nên gọi thoải mái mỗi lần mở tab.
+  Future<void> _checkNewChapters() async {
+    final history = HistoryStore.instance;
+    if (!history.loaded) await history.load();
+    if (!mounted) return;
+    await _checker.run();
   }
 
   @override
@@ -321,6 +341,12 @@ class _LibraryPageState extends State<LibraryPage> {
   Future<void> _continue(HistoryEntry e) async {
     try {
       final chapters = await widget.api.fetchChapters(e.mangaId);
+      // Mở ra là đã nhìn thấy chỗ mới — tắt huy hiệu ngay, không đợi đọc xong
+      // chương. Huy hiệu đỏ mãi sau khi đã xem thì lần sau không ai tin nó.
+      if (chapters.isNotEmpty) {
+        await HistoryStore.instance.noteLatest(e.mangaId, chapters.length);
+        await HistoryStore.instance.markSeen(e.mangaId);
+      }
       final manga = Manga(
         id: e.mangaId,
         title: e.mangaTitle,
@@ -428,13 +454,16 @@ class _ContinueTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final fresh = entry.freshChapters;
     final progress = '${entry.chapterTitle} · Trang ${entry.pageIndex + 1}';
     // Gộp tên truyện + tiến độ thành một nút cho trình đọc màn hình: đọc riêng
     // từng dòng thì người dùng nghe "Trang 12" mà không biết của truyện nào.
     return Semantics(
       button: true,
       label: 'Đọc tiếp ${entry.mangaTitle}',
-      value: progress,
+      // Chấm đỏ là thứ vô hình với trình đọc màn hình nếu không nói ra — ô này
+      // đã `excludeSemantics` nên phải gộp vào chính câu mô tả.
+      value: fresh > 0 ? '$fresh chương mới · $progress' : progress,
       excludeSemantics: true,
       child: ListTile(
         onTap: onTap,
@@ -443,10 +472,20 @@ class _ContinueTile extends StatelessWidget {
           height: 60,
           child: MangaCover(url: entry.coverUrl),
         ),
-        title: Text(
-          entry.mangaTitle,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                entry.mangaTitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (fresh > 0) ...[
+              const SizedBox(width: AppSpace.tight),
+              _FreshPill(count: fresh),
+            ],
+          ],
         ),
         subtitle: Text(
           progress,
@@ -455,6 +494,32 @@ class _ContinueTile extends StatelessWidget {
           style: TextStyle(color: p.textFaint),
         ),
         trailing: const Icon(Icons.play_circle_outline),
+      ),
+    );
+  }
+}
+
+/// Viên "N chương mới" — thứ duy nhất trong dòng dùng màu nền đặc, vì nó là lý
+/// do người dùng mở lại tab này.
+class _FreshPill extends StatelessWidget {
+  final int count;
+  const _FreshPill({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '$count mới',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: scheme.onPrimary,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }

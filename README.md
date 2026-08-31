@@ -33,6 +33,9 @@ trên màn rộng và drawer trên màn nhỏ:
 - **Thư viện**: theo dõi (heart) truyện yêu thích + **Tiếp tục đọc** theo lịch
   sử + **ô tìm trong tủ** (khớp cả tên truyện lẫn tên tác giả) khi tủ đã đông.
   Theo dõi / bỏ theo dõi có snackbar xác nhận kèm **Hoàn tác**.
+- **Chấm "N chương mới"**: truyện đang theo dõi tự dò định kỳ, ra chương mới thì
+  hiện số ngay trên thẻ ở Tủ truyện; mở truyện ra là mốc "đã thấy" nhảy lên,
+  không báo lại.
 - **Tải xuống**: tải chương (từng chương / tất cả) về máy, đọc offline, hàng đợi
   kèm tiến độ, giữ lại qua restart.
 
@@ -102,7 +105,7 @@ flutter run -d macos    # hoặc -d chrome / -d <device>
 ```bash
 dart format lib/ test/   # 0 khác biệt
 flutter analyze          # cổng bắt buộc — đang 0 lỗi
-flutter test             # 317 test (đơn vị + widget)
+flutter test             # 338 test (đơn vị + widget)
 flutter test --tags live # test live nguồn (gọi mạng thật)
 flutter build web        # hoặc build khác nền tảng
 ```

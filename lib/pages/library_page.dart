@@ -41,6 +41,9 @@ class _LibraryPageState extends State<LibraryPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
+  /// Có đang mở nhóm "Đã ẩn" ra xem không.
+  bool _showHidden = false;
+
   /// Lượt soát chương mới — chạy ngầm sau khi lịch sử đã nạp xong.
   late final NewChapterChecker _checker = NewChapterChecker(
     store: HistoryStore.instance,
@@ -144,7 +147,10 @@ class _LibraryPageState extends State<LibraryPage> {
                     ),
                   ),
                 ),
-                if (history.entries.isNotEmpty) ...[
+                // Giữ khối này khi danh sách rỗng mà vẫn còn truyện đang ẩn:
+                // ẩn hết rồi mà thanh "Đang ẩn" cũng biến mất thì không còn lối
+                // nào lấy lại đồ đã giấu.
+                if (history.entries.isNotEmpty || history.hiddenCount > 0) ...[
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: _headerPad(gutter),
@@ -155,6 +161,13 @@ class _LibraryPageState extends State<LibraryPage> {
                       ),
                     ),
                   ),
+                  if (history.hiddenCount > 0)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: gutter),
+                        child: _hiddenBar(history.hiddenCount),
+                      ),
+                    ),
                   SliverList.builder(
                     itemCount: history.entries.length,
                     itemBuilder: (context, i) {
@@ -165,7 +178,7 @@ class _LibraryPageState extends State<LibraryPage> {
                         key: ValueKey('history-${e.mangaId}'),
                         direction: DismissDirection.endToStart,
                         background: _dismissBackground(context),
-                        onDismissed: (_) => _forget(e),
+                        onDismissed: (_) => _hide(e),
                         child: _ContinueTile(
                           entry: e,
                           onTap: () => _continue(e),
@@ -173,6 +186,29 @@ class _LibraryPageState extends State<LibraryPage> {
                       );
                     },
                   ),
+                  if (_showHidden) ...[
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: _headerPad(gutter),
+                        child: SectionHeader(
+                          title: 'Đã ẩn',
+                          trailingText: '${history.hiddenCount} truyện',
+                          padding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ),
+                    SliverList.builder(
+                      itemCount: history.hiddenEntries.length,
+                      itemBuilder: (context, i) {
+                        final e = history.hiddenEntries[i];
+                        return _ContinueTile(
+                          entry: e,
+                          onTap: () => _continue(e),
+                          onRestore: () => _restore(e),
+                        );
+                      },
+                    ),
+                  ],
                 ],
                 SliverToBoxAdapter(
                   child: Padding(
@@ -303,32 +339,80 @@ class _LibraryPageState extends State<LibraryPage> {
     );
   }
 
+  /// Nền lộ ra khi vuốt — có **chữ** chứ không mỗi icon: người vuốt nửa chừng
+  /// cần biết chắc mình đang ẩn chứ không phải xoá mất chỗ đọc dở.
   Widget _dismissBackground(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       alignment: Alignment.centerRight,
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.section),
       color: scheme.errorContainer,
-      child: Icon(Icons.delete_outline, color: scheme.onErrorContainer),
-    );
-  }
-
-  /// Bỏ một mục khỏi "Tiếp tục đọc", kèm nút hoàn tác — vuốt nhầm không được
-  /// làm mất tiến độ đọc.
-  Future<void> _forget(HistoryEntry e) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final removed = await HistoryStore.instance.remove(e.mangaId);
-    if (removed == null || !mounted) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text('Đã bỏ "${removed.mangaTitle}" khỏi mục đang đọc.'),
-        action: SnackBarAction(
-          label: 'Hoàn tác',
-          onPressed: () => HistoryStore.instance.restore(removed),
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.visibility_off_outlined, color: scheme.onErrorContainer),
+          const SizedBox(width: AppSpace.tight),
+          Text(
+            'Ẩn',
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              color: scheme.onErrorContainer,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  /// Thanh "Đang ẩn N truyện" — lối vào duy nhất để lấy lại đồ đã giấu, nên nó
+  /// phải nằm ngay trên danh sách chứ không nấp trong menu cài đặt.
+  Widget _hiddenBar(int count) {
+    final p = context.palette;
+    return Row(
+      children: [
+        Icon(Icons.visibility_off_outlined, size: 16, color: p.textFaint),
+        const SizedBox(width: AppSpace.tight + 2),
+        Expanded(
+          child: Text(
+            'Đang ẩn $count truyện',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: p.textFaint),
+          ),
+        ),
+        TextButton(
+          onPressed: () => setState(() => _showHidden = !_showHidden),
+          child: Text(_showHidden ? 'Thu lại' : 'Xem'),
+        ),
+      ],
+    );
+  }
+
+  /// Giấu một truyện khỏi "Tiếp tục đọc", kèm nút hoàn tác.
+  ///
+  /// Giấu chứ không xoá: chỗ đọc dở còn nguyên, đổi ý là đọc tiếp đúng trang
+  /// cũ. Xoá hẳn thì máy kia vẫn giữ bản cũ và dựng truyện đó dậy ở vòng đồng
+  /// bộ sau — dọn mãi không sạch.
+  Future<void> _hide(HistoryEntry e) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await HistoryStore.instance.setHidden(e.mangaId, true)) return;
+    if (!mounted) return;
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Đã ẩn "${e.mangaTitle}" khỏi mục đang đọc.'),
+          action: SnackBarAction(
+            label: 'Hoàn tác',
+            onPressed: () => _restore(e),
+          ),
+        ),
+      );
+  }
+
+  /// Hiện lại một truyện đã giấu.
+  Future<void> _restore(HistoryEntry e) =>
+      HistoryStore.instance.setHidden(e.mangaId, false);
 
   void _openDetail(Manga m) {
     Navigator.of(context).push(
@@ -449,7 +533,16 @@ class _ContinueTileSkeleton extends StatelessWidget {
 class _ContinueTile extends StatelessWidget {
   final HistoryEntry entry;
   final VoidCallback onTap;
-  const _ContinueTile({required this.entry, required this.onTap});
+
+  /// Có thì hàng này thuộc nhóm "Đã ẩn": mờ đi và đổi mũi tên phát thành nút
+  /// hiện lại. Hàng ẩn không vuốt được nữa — vuốt tiếp thì ẩn cái đã ẩn.
+  final VoidCallback? onRestore;
+
+  const _ContinueTile({
+    required this.entry,
+    required this.onTap,
+    this.onRestore,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -465,35 +558,44 @@ class _ContinueTile extends StatelessWidget {
       // đã `excludeSemantics` nên phải gộp vào chính câu mô tả.
       value: fresh > 0 ? '$fresh chương mới · $progress' : progress,
       excludeSemantics: true,
-      child: ListTile(
-        onTap: onTap,
-        leading: SizedBox(
-          width: 44,
-          height: 60,
-          child: MangaCover(url: entry.coverUrl),
-        ),
-        title: Row(
-          children: [
-            Flexible(
-              child: Text(
-                entry.mangaTitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+      child: Opacity(
+        opacity: onRestore == null ? 1 : 0.6,
+        child: ListTile(
+          onTap: onTap,
+          leading: SizedBox(
+            width: 44,
+            height: 60,
+            child: MangaCover(url: entry.coverUrl),
+          ),
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  entry.mangaTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            if (fresh > 0) ...[
-              const SizedBox(width: AppSpace.tight),
-              _FreshPill(count: fresh),
+              if (fresh > 0) ...[
+                const SizedBox(width: AppSpace.tight),
+                _FreshPill(count: fresh),
+              ],
             ],
-          ],
+          ),
+          subtitle: Text(
+            progress,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: p.textFaint),
+          ),
+          trailing: onRestore == null
+              ? const Icon(Icons.play_circle_outline)
+              : IconButton(
+                  tooltip: 'Hiện lại',
+                  icon: const Icon(Icons.visibility_outlined),
+                  onPressed: onRestore,
+                ),
         ),
-        subtitle: Text(
-          progress,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(color: p.textFaint),
-        ),
-        trailing: const Icon(Icons.play_circle_outline),
       ),
     );
   }

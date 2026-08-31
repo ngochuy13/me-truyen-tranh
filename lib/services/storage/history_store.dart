@@ -31,6 +31,18 @@ class HistoryEntry {
   /// Lần gần nhất đi hỏi nguồn xem truyện dài thêm chưa — `null` là chưa hỏi.
   final DateTime? checkedAt;
 
+  /// Truyện đã bị giấu khỏi "Tiếp tục đọc" hay chưa.
+  ///
+  /// Giấu chứ không xoá: chỗ đọc dở vẫn còn nguyên, mở lại là đọc tiếp đúng
+  /// trang cũ. Xoá hẳn thì máy kia còn giữ bản cũ và dựng truyện đó dậy ở vòng
+  /// đồng bộ sau — dọn mãi không sạch.
+  final bool hidden;
+
+  /// Lần cuối trạng thái [hidden] đổi (millis). Là dấu để trộn giữa các máy:
+  /// bên ra tay sau thắng. Ghi cả lượt *hiện lại* chứ không chỉ lượt giấu, nếu
+  /// không máy kia sẽ giấu lại ở vòng đồng bộ sau.
+  final int hiddenAt;
+
   const HistoryEntry({
     required this.mangaId,
     required this.mangaTitle,
@@ -43,6 +55,8 @@ class HistoryEntry {
     this.totalChapters = 0,
     this.seenLatest = 0,
     this.checkedAt,
+    this.hidden = false,
+    this.hiddenAt = 0,
   });
 
   /// Số chương vừa ra thêm kể từ lần đọc gần nhất — `0` khi chưa có mốc.
@@ -55,6 +69,8 @@ class HistoryEntry {
     int? totalChapters,
     int? seenLatest,
     DateTime? checkedAt,
+    bool? hidden,
+    int? hiddenAt,
   }) => HistoryEntry(
     mangaId: mangaId,
     mangaTitle: mangaTitle,
@@ -67,6 +83,8 @@ class HistoryEntry {
     totalChapters: totalChapters ?? this.totalChapters,
     seenLatest: seenLatest ?? this.seenLatest,
     checkedAt: checkedAt ?? this.checkedAt,
+    hidden: hidden ?? this.hidden,
+    hiddenAt: hiddenAt ?? this.hiddenAt,
   );
 
   Map<String, dynamic> toStore() => {
@@ -81,6 +99,8 @@ class HistoryEntry {
     'totalChapters': totalChapters,
     'seenLatest': seenLatest,
     'checkedAt': checkedAt?.toIso8601String(),
+    'hidden': hidden,
+    'hiddenAt': hiddenAt,
   };
 
   factory HistoryEntry.fromStore(Map<String, dynamic> m) => HistoryEntry(
@@ -96,6 +116,8 @@ class HistoryEntry {
     totalChapters: (m['totalChapters'] as num?)?.toInt() ?? 0,
     seenLatest: (m['seenLatest'] as num?)?.toInt() ?? 0,
     checkedAt: DateTime.tryParse(m['checkedAt']?.toString() ?? ''),
+    hidden: m['hidden'] == true,
+    hiddenAt: (m['hiddenAt'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -111,11 +133,34 @@ class HistoryStore extends ChangeNotifier {
   bool get loaded => _loaded;
 
   /// Số truyện đang có chương mới chưa xem — con số trên chấm đỏ tab Thư viện.
+  ///
+  /// Không tính truyện đang giấu: giấu rồi mà chấm đỏ vẫn nhấp nháy vì nó thì
+  /// người dùng mở tab ra chẳng thấy gì, đúng kiểu chấm đỏ nói dối.
   int get freshCount =>
-      _entries.values.where((e) => e.freshChapters > 0).length;
+      _entries.values.where((e) => !e.hidden && e.freshChapters > 0).length;
 
-  List<HistoryEntry> get entries {
-    final list = _entries.values.toList();
+  /// Số truyện đang bị giấu khỏi "Tiếp tục đọc".
+  int get hiddenCount => _entries.values.where((e) => e.hidden).length;
+
+  /// Lịch sử đọc, mới nhất trước — **không gồm** truyện đang giấu.
+  ///
+  /// Lọc ngay ở kho chứ không để từng màn tự lọc: kho này là nguồn sự thật cho
+  /// cả "Tiếp tục đọc", chấm đỏ lẫn lượt soát chương mới — sót một chỗ là chỗ
+  /// đó lộ lại truyện đã giấu.
+  List<HistoryEntry> get entries =>
+      _sorted(_entries.values.where((e) => !e.hidden));
+
+  /// Riêng các truyện đang giấu, mới nhất trước — cho nhóm "Đang ẩn N truyện".
+  List<HistoryEntry> get hiddenEntries =>
+      _sorted(_entries.values.where((e) => e.hidden));
+
+  /// Cả kho kể cả truyện đã giấu — dùng cho file sao lưu: không gói cờ giấu đi
+  /// theo thì máy kia không bao giờ biết mà giấu, và cứ mỗi vòng đồng bộ lại
+  /// đẩy truyện đó về.
+  List<HistoryEntry> get allEntries => _sorted(_entries.values);
+
+  static List<HistoryEntry> _sorted(Iterable<HistoryEntry> src) {
+    final list = src.toList();
     list.sort((a, b) => b.lastRead.compareTo(a.lastRead));
     return list;
   }
@@ -138,9 +183,41 @@ class HistoryStore extends ChangeNotifier {
   /// Mục lịch sử của một truyện — null nếu chưa có.
   HistoryEntry? byId(String mangaId) => _entries[mangaId];
 
-  /// Chèn/ghi đè một mục (dùng khi trộn sao lưu). Không ghi đĩa — caller
-  /// quyết [saveForBackup] sau khi gom đủ để chỉ lưu một lần.
-  void merge(HistoryEntry entry) => _entries[entry.mangaId] = entry;
+  /// Trộn một mục từ file sao lưu / bản kéo về từ đồng bộ. Trả `true` khi có
+  /// gì đó thực sự đổi. Không ghi đĩa — caller quyết [saveForBackup] sau khi
+  /// gom đủ để chỉ lưu một lần.
+  ///
+  /// **Hai trục độc lập:** chỗ đọc dở đi theo `lastRead`/`pageIndex`, cờ giấu
+  /// đi theo `hiddenAt`. Máy A đọc thêm mười chương còn máy B giấu truyện đó
+  /// thì kết quả phải là *cả hai* — gộp chung một dấu thì lượt nào tới sau cũng
+  /// xoá việc của lượt kia. Hoà dấu giấu (file của bản app cũ, chưa có dấu) thì
+  /// *giấu* thắng: bên kia đã cố ý dọn danh sách, máy này chỉ là chưa nghe tin.
+  bool merge(HistoryEntry incoming) {
+    final local = _entries[incoming.mangaId];
+    if (local == null) {
+      _entries[incoming.mangaId] = incoming;
+      return true;
+    }
+    final takeIncoming =
+        incoming.lastRead.isAfter(local.lastRead) ||
+        incoming.pageIndex > local.pageIndex;
+    final hidden = incoming.hiddenAt > local.hiddenAt
+        ? incoming.hidden
+        : incoming.hiddenAt < local.hiddenAt
+        ? local.hidden
+        : local.hidden || incoming.hidden;
+    final hiddenAt = incoming.hiddenAt > local.hiddenAt
+        ? incoming.hiddenAt
+        : local.hiddenAt;
+    if (!takeIncoming && hidden == local.hidden && hiddenAt == local.hiddenAt) {
+      return false;
+    }
+    _entries[incoming.mangaId] = (takeIncoming ? incoming : local).copyWith(
+      hidden: hidden,
+      hiddenAt: hiddenAt,
+    );
+    return true;
+  }
 
   /// Ghi đĩa mà không tự báo listener — cho luồng trộn sao lưu gom nhiều mục
   /// rồi lưu một lần rồi báo qua [notifyDataChanged].
@@ -165,6 +242,12 @@ class HistoryStore extends ChangeNotifier {
     final old = _entries[manga.id];
     final total = totalChapters > 0 ? totalChapters : (old?.totalChapters ?? 0);
     final seen = totalChapters > 0 ? totalChapters : (old?.seenLatest ?? 0);
+    // Đọc lại một truyện đã giấu là tự nó hiện lại: đang đọc mà "Tiếp tục đọc"
+    // không có nó thì lần mở app sau người dùng mất dấu. Dấu vẫn phải tiến,
+    // không thì máy kia giấu lại ở vòng đồng bộ sau.
+    final hiddenAt = old == null
+        ? 0
+        : (old.hidden ? _nextStamp(old.hiddenAt) : old.hiddenAt);
     _entries[manga.id] = HistoryEntry(
       mangaId: manga.id,
       mangaTitle: manga.title,
@@ -177,6 +260,7 @@ class HistoryStore extends ChangeNotifier {
       totalChapters: total,
       seenLatest: seen,
       checkedAt: old?.checkedAt,
+      hiddenAt: hiddenAt,
     );
     await _save();
     notifyListeners();
@@ -248,22 +332,35 @@ class HistoryStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Xoá một mục khỏi "Tiếp tục đọc" — trả về mục vừa xoá để caller còn thứ
-  /// mà hoàn tác. Vuốt nhầm trên điện thoại là chuyện thường; không giữ lại
-  /// bản sao thì tiến độ đọc mất luôn.
-  Future<HistoryEntry?> remove(String mangaId) async {
-    final removed = _entries.remove(mangaId);
-    if (removed == null) return null;
+  /// Giấu / hiện lại một truyện trong "Tiếp tục đọc".
+  ///
+  /// Thay cho xoá hẳn: xoá chỉ dọn được kho của **máy này**, còn máy kia vẫn
+  /// giữ bản cũ và dựng truyện đó dậy ở vòng đồng bộ sau. Giấu thì mang theo
+  /// dấu thời gian nên nó nằm yên trên mọi máy — mà chỗ đọc dở cũng còn nguyên,
+  /// đổi ý là đọc tiếp đúng trang cũ.
+  ///
+  /// Trả về `false` khi không có gì đổi (truyện không có trong kho, hoặc đã ở
+  /// đúng trạng thái đó).
+  Future<bool> setHidden(String mangaId, bool hidden) async {
+    final old = _entries[mangaId];
+    if (old == null || old.hidden == hidden) return false;
+    _entries[mangaId] = old.copyWith(
+      hidden: hidden,
+      hiddenAt: _nextStamp(old.hiddenAt),
+    );
     await _save();
     notifyListeners();
-    return removed;
+    return true;
   }
 
-  /// Đặt lại một mục đã xoá (nút "Hoàn tác").
-  Future<void> restore(HistoryEntry entry) async {
-    _entries[entry.mangaId] = entry;
-    await _save();
-    notifyListeners();
+  /// Dấu mới cho một lượt đổi trạng thái giấu — **luôn tiến**.
+  ///
+  /// Bấm ẩn rồi bấm hiện lại trong cùng một mili-giây (hoặc đồng hồ máy chạy
+  /// lùi) mà hai dấu bằng nhau thì luật hoà "giấu thắng" sẽ nuốt mất lượt hiện
+  /// lại.
+  static int _nextStamp(int previous) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return now > previous ? now : previous + 1;
   }
 
   Future<void> _save() async {

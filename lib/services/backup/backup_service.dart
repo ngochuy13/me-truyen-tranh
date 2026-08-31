@@ -58,7 +58,7 @@ class BackupService {
       'app': appTag,
       'version': formatVersion,
       'exportedAt': DateTime.now().toIso8601String(),
-      'readings': history.entries.map((e) => e.toStore()).toList(),
+      'readings': history.allEntries.map((e) => e.toStore()).toList(),
       'library': library.items.map((m) => m.toStore()).toList(),
       'settings': await _exportSettings(),
     };
@@ -149,8 +149,9 @@ class BackupService {
 
   // ---------------- merge dữ liệu ----------------
 
-  /// Trộn lịch sử đọc: mỗi truyện giữ bản đọc **xa nhất** theo `lastRead`.
-  /// Trả số mục được thêm mới hoặc đẩy tiến độ lên.
+  /// Trộn lịch sử đọc: mỗi truyện giữ bản đọc **xa nhất** theo `lastRead`, còn
+  /// cờ giấu đi theo dấu riêng của nó (xem [HistoryStore.merge]).
+  /// Trả số mục được thêm mới, đẩy tiến độ lên hoặc đổi trạng thái giấu.
   Future<int> _mergeReadings(List<dynamic> raw) async {
     final store = HistoryStore.instance;
     var changed = 0;
@@ -159,13 +160,7 @@ class BackupService {
       final m = e.map((k, v) => MapEntry('$k', v));
       final entry = HistoryEntry.fromStore(m);
       if (entry.mangaId.isEmpty) continue;
-      final existing = store.byId(entry.mangaId);
-      if (existing == null ||
-          entry.lastRead.isAfter(existing.lastRead) ||
-          entry.pageIndex > existing.pageIndex) {
-        store.merge(entry);
-        changed++;
-      }
+      if (store.merge(entry)) changed++;
     }
     if (changed > 0) {
       await store.saveForBackup();

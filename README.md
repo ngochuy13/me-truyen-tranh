@@ -33,6 +33,11 @@ trên màn rộng và drawer trên màn nhỏ:
 - **Thư viện**: theo dõi (heart) truyện yêu thích + **Tiếp tục đọc** theo lịch
   sử + **ô tìm trong tủ** (khớp cả tên truyện lẫn tên tác giả) khi tủ đã đông.
   Theo dõi / bỏ theo dõi có snackbar xác nhận kèm **Hoàn tác**.
+- **Ẩn truyện khỏi "Tiếp tục đọc"**: lỡ mở thử một chương rồi bỏ thì vuốt
+  trái cho nó rời danh sách — **ẩn chứ không xoá**, chỗ đọc dở còn nguyên,
+  đọc lại là tự hiện ra. Thanh "Đang ẩn N truyện" + **Xem** luôn còn đó để
+  lấy lại, snackbar có **Hoàn tác**, truyện đã ẩn không tính vào chấm đỏ
+  "chương mới" và cũng không tốn lượt dò. Trạng thái ẩn **đồng bộ giữa các máy** theo dấu thời gian riêng của nó, tách khỏi dấu tiến độ: máy A đọc thêm còn máy B giấu thì giữ **cả hai** việc, và bỏ ẩn ở máy này không bị gói cũ của máy kia ẩn lại.
 - **Chấm "N chương mới"**: truyện đang theo dõi tự dò định kỳ, ra chương mới thì
   hiện số ngay trên thẻ ở Tủ truyện; mở truyện ra là mốc "đã thấy" nhảy lên,
   không báo lại.
@@ -105,7 +110,7 @@ flutter run -d macos    # hoặc -d chrome / -d <device>
 ```bash
 dart format lib/ test/   # 0 khác biệt
 flutter analyze          # cổng bắt buộc — đang 0 lỗi
-flutter test             # 338 test (đơn vị + widget)
+flutter test             # 347 test (đơn vị + widget)
 flutter test --tags live # test live nguồn (gọi mạng thật)
 flutter build web        # hoặc build khác nền tảng
 ```

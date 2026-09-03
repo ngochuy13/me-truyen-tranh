@@ -16,6 +16,7 @@ import 'reader/reader_chapter_cache.dart';
 import 'reader/reader_chapter_end.dart';
 import 'reader/reader_chapter_sheet.dart';
 import 'reader/reader_display_sheet.dart';
+import 'reader/reader_paged_view.dart';
 import 'reader/reader_progress_recorder.dart';
 import 'reader/reader_strip.dart';
 
@@ -311,28 +312,48 @@ class _ReaderPageState extends State<ReaderPage> {
         ),
       );
     }
-    // gap/fit lấy trực tiếp từ store tuỳ chọn hiển thị (dải được build lại qua
-    // ValueListenableBuilder ở trên).
+    // gap/fit/mode lấy trực tiếp từ store tuỳ chọn hiển thị (dải được build lại
+    // qua ValueListenableBuilder ở trên). Đổi chương = view mới hoàn toàn: khoá
+    // theo id chương để state cuộn/lật dựng lại sạch.
+    final display = ReaderDisplayStore.instance.display.value;
+    final key = ValueKey(_chapter!.id);
+    final footer = ReaderChapterEnd(
+      chapterLabel: _chapterLabel,
+      onNext: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
+    );
+    final onPrevChapter = _chapterIndex > 0
+        ? () => _goToChapter(_chapterIndex - 1)
+        : null;
+    final onNextChapter =
+        hasNext ? () => _goToChapter(_chapterIndex + 1) : null;
+
+    if (display.mode == ReaderMode.paged) {
+      return ReaderPagedView(
+        key: key,
+        pages: _pages,
+        offline: _offline,
+        initialPage: _startPage,
+        fit: display.fit,
+        onPageChanged: _onPageChanged,
+        onTap: () => setState(() => _controlsVisible = !_controlsVisible),
+        onPrevChapter: onPrevChapter,
+        onNextChapter: onNextChapter,
+        footer: footer,
+      );
+    }
     return ReaderStrip(
-      // Đổi chương = dải mới hoàn toàn: khoá theo id chương để state cuộn dựng
-      // lại sạch, thay vì gỡ rối vị trí cũ trong `didUpdateWidget`.
-      key: ValueKey(_chapter!.id),
+      key: key,
       pages: _pages,
       offline: _offline,
       initialPage: _startPage,
-      gap: ReaderDisplayStore.instance.display.value.gap,
-      fit: ReaderDisplayStore.instance.display.value.fit,
+      gap: display.gap,
+      fit: display.fit,
       onPageChanged: _onPageChanged,
       onTap: () => setState(() => _controlsVisible = !_controlsVisible),
       onScrollForward: _hideControls,
-      onPrevChapter: _chapterIndex > 0
-          ? () => _goToChapter(_chapterIndex - 1)
-          : null,
-      onNextChapter: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
-      footer: ReaderChapterEnd(
-        chapterLabel: _chapterLabel,
-        onNext: hasNext ? () => _goToChapter(_chapterIndex + 1) : null,
-      ),
+      onPrevChapter: onPrevChapter,
+      onNextChapter: onNextChapter,
+      footer: footer,
     );
   }
 }

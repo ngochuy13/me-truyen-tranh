@@ -26,8 +26,12 @@ class SyncCode {
   static const length = 20;
   static const _groupSize = 4;
 
-  static const _docDomain = 'metruyen.sync.doc.v1';
-  static const _keyDomain = 'metruyen.sync.key.v1';
+  // Tiền tố mang tên app: project Firestore dùng chung với `me-truyen-chu`,
+  // nên nếu hai app băm cùng một chuỗi thì gõ nhầm mã của app kia sẽ trỏ đúng
+  // vào document của nó — đọc ra rác rồi ghi đè mất dữ liệu. Đổi tiền tố là
+  // hai không gian tên tách hẳn, cùng một mã cũng ra hai docId khác nhau.
+  static const _docDomain = 'metruyentranh.sync.doc.v1';
+  static const _keyDomain = 'metruyentranh.sync.key.v1';
 
   /// Sinh mã mới bằng [Random.secure] — **không** dùng `Random()` thường:
   /// mã đoán được là dữ liệu đọc của người ta lộ.

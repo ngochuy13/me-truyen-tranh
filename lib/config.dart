@@ -13,13 +13,24 @@ abstract final class AppConfig {
   /// Cách tạo: Firebase Console → Project settings → General → Web API Key.
   static const String firebaseApiKey = '';
 
-  /// Project ID của Firebase dùng cho **đồng bộ nhiều máy** ([SyncService]).
-  ///
-  /// Đây là project Firestore chứa các document đồng bộ; toàn bộ nội dung đã
-  /// mã hoá bằng mã đồng bộ (không có key thì Firestore chỉ thấy base64 vô
-  /// nghĩa), nên dùng chung project với auth cũng được — chỉ cần **bật** tính
-  /// năng điều này trên Console (Authentication → Anonymous + Firestore Rules).
-  ///
-  /// Để trống là đồng bộ báo "chưa cấu hình" — đổ vào rồi chạy.
-  static const String syncProjectId = '';
+  // ----- Đồng bộ nhiều máy -----
+  //
+  // KHÔNG dùng chung [firebaseApiKey] ở trên: đó là chỗ cho tài khoản của
+  // nguồn, còn đây là project riêng chỉ chứa duy nhất collection `sync` với
+  // các blob đã mã hoá. Tách hai khoá ra thì bật/tắt cái này không đụng cái
+  // kia — y như `me-truyen-chu`.
+  //
+  // Dùng chung project với `me-truyen-chu`: cùng một người dùng, cùng một
+  // Firestore Rules đã publish, và hai app **không thể** đụng dữ liệu của nhau
+  // vì docId dẫn ra từ tiền tố riêng của từng app (xem `SyncCode._docDomain`).
+  //
+  // Web API key của Firebase là public theo thiết kế (nằm sẵn trong mọi bản
+  // build). Cái giữ an toàn là Firestore Rules + độ dài mã đồng bộ, không phải
+  // việc giấu key.
+
+  /// Web API key của project đồng bộ (Identity Toolkit + Firestore REST).
+  static const String syncApiKey = 'AIzaSyDMhdI4N-Bl7ZqjukfqmVu0YcbzgD2bBPA';
+
+  /// Project id — nằm trong URL Firestore REST.
+  static const String syncProjectId = 'me-truyen-chu';
 }

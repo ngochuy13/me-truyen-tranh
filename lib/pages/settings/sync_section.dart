@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../services/sync/sync_code.dart';
 import '../../services/sync/sync_service.dart';
 import '../../theme/tokens.dart';
-import 'setting_tile.dart';
+import 'sync_dialogs.dart';
 
-/// Mục Đồng bộ trong Cài đặt: bật mã đồng bộ nhiều máy, hiện trạng thái, tắt.
+/// Khối "Đồng bộ nhiều máy" trong Cài đặt: bật bằng một mã, mọi máy gõ cùng mã
+/// là chung tủ truyện. Không có backend riêng — dữ liệu nằm mã hoá trên
+/// Firestore (xem [SyncService]).
 ///
-/// Luồng: máy đầu tiên "Tạo mã mới" rồi chép mã sang máy kia; máy sau dán mã
-/// vào. Không có đăng ký tài khoản — mã chính là danh tính (xem `SyncCode`).
+/// Dựng cùng một khuôn với [BackupSection] ngay phía trên: hàng tiêu đề có
+/// icon, rồi control, rồi một đoạn giải thích nhạt màu.
 class SyncSection extends StatefulWidget {
   const SyncSection({super.key});
 
@@ -17,68 +20,43 @@ class SyncSection extends StatefulWidget {
 }
 
 class _SyncSectionState extends State<SyncSection> {
+  bool _busy = false;
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = context.palette;
+    final sync = SyncService.instance;
     return ValueListenableBuilder<SyncStatus>(
-      valueListenable: SyncService.instance.status,
+      valueListenable: sync.status,
       builder: (context, status, _) {
-        final enabled = SyncService.instance.enabled;
-        if (!enabled) {
-          return Column(
-            children: [
-              SettingTile(
-                icon: Icons.sync_outlined,
-                title: 'Đồng bộ nhiều máy',
-                subtitle: 'Tắt — đang đọc giữ trên máy này',
-              ),
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpace.normal),
-                // Wrap thay vì Row: hai nút xuống hàng khi màn hẹp thay vì
-                // tràn ngang (Row overflow đã bắt được ở smoke test).
-                child: Wrap(
-                  spacing: AppSpace.tight,
-                  runSpacing: AppSpace.tight,
-                  children: [
-                    FilledButton.tonalIcon(
-                      onPressed: _createCode,
-                      icon: const Icon(Icons.add),
-                      label: const Text('Tạo mã mới'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: _enterCode,
-                      icon: const Icon(Icons.input),
-                      label: const Text('Nhập mã'),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          );
-        }
+        final code = sync.code;
+        final running = _busy || status.busy;
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SettingTile(
-              icon: Icons.sync,
-              title: 'Đồng bộ nhiều máy',
-              subtitle: _subtitle(status),
+            Row(
+              children: [
+                Icon(Icons.sync, color: p.accentOnSurface),
+                const SizedBox(width: AppSpace.loose),
+                Text('Đồng bộ nhiều máy', style: theme.textTheme.titleSmall),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpace.normal),
-              child: Wrap(
-                spacing: AppSpace.tight,
-                runSpacing: AppSpace.tight,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  FilledButton.tonalIcon(
-                    onPressed: status.busy ? null : _syncNow,
-                    icon: Icon(status.busy ? Icons.sync : Icons.sync_outlined),
-                    label: Text(
-                      status.busy ? 'Đang đồng bộ...' : 'Đồng bộ ngay',
-                    ),
-                  ),
-                  TextButton(onPressed: _disable, child: const Text('Tắt')),
-                ],
-              ),
+            const SizedBox(height: AppSpace.tight),
+            if (code == null)
+              _off(running)
+            else
+              _on(code, status, running),
+            const SizedBox(height: AppSpace.tight),
+            Text(
+              code == null
+                  ? 'Bật ở máy này để lấy một mã đồng bộ, rồi gõ đúng mã đó ở '
+                        'máy khác. Tủ truyện và chỗ đọc dở tự khớp giữa các '
+                        'máy. Dữ liệu được mã hoá bằng chính mã đó — không có '
+                        'mã thì không ai đọc được, kể cả chỗ lưu.'
+                  : 'Giữ mã này cẩn thận: mất mã là mất đường vào dữ liệu đã '
+                        'đồng bộ, và ai có mã cũng đọc được tủ truyện của bạn.',
+              style: theme.textTheme.bodySmall?.copyWith(color: p.textFaint),
             ),
           ],
         );
@@ -86,97 +64,108 @@ class _SyncSectionState extends State<SyncSection> {
     );
   }
 
-  String _subtitle(SyncStatus s) {
-    if (s.message.isNotEmpty) return s.message;
-    return 'Bật — mã ${SyncService.instance.code?.pretty}';
-  }
-
-  Future<void> _createCode() async {
-    final code = SyncCode.generate();
-    await _confirmEnable(code, isNew: true);
-  }
-
-  Future<void> _enterCode() async {
-    final controller = TextEditingController();
-    final input = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Nhập mã đồng bộ'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(
-            hintText: 'XXXX-XXXX-XXXX-XXXX-XXXX',
-          ),
-          onSubmitted: (v) => Navigator.of(ctx).pop(v),
+  Widget _off(bool running) => Row(
+    children: [
+      Expanded(
+        child: FilledButton.tonalIcon(
+          onPressed: running ? null : _enable,
+          icon: const Icon(Icons.cloud_sync_outlined, size: 18),
+          label: const Text('Bật đồng bộ'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Huỷ'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(controller.text),
-            child: const Text('Bật đồng bộ'),
-          ),
-        ],
       ),
-    );
-    if (input == null || input.trim().isEmpty || !mounted) return;
-    try {
-      final code = SyncCode.parse(input);
-      await _confirmEnable(code, isNew: false);
-    } on SyncCodeException catch (e) {
-      _snack(e.message);
-    }
-  }
-
-  Future<void> _confirmEnable(SyncCode code, {required bool isNew}) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isNew ? 'Mã đồng bộ mới' : 'Bật đồng bộ?'),
-        content: Text(
-          isNew
-              ? 'Chép mã này sang máy kia (Cài đặt → Đồng bộ → Nhập mã). '
-                    'Kẻ chép được mã thì đọc được tủ truyện của bạn:\n\n'
-                    '${code.pretty}'
-              : 'Nhập mã này thì máy này trộn chung tủ truyện & tiến độ với '
-                    'những máy cùng mã.',
+      const SizedBox(width: AppSpace.normal),
+      Expanded(
+        child: OutlinedButton.icon(
+          onPressed: running ? null : _join,
+          icon: const Icon(Icons.login_outlined, size: 18),
+          label: const Text('Nhập mã có sẵn'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Huỷ'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Đồng ý'),
-          ),
-        ],
       ),
+    ],
+  );
+
+  Widget _on(SyncCode code, SyncStatus status, bool running) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _CodeBox(code: code, onCopied: _snack),
+        const SizedBox(height: AppSpace.tight),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.tonalIcon(
+                onPressed: running ? null : _syncNow,
+                icon: running
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.sync, size: 18),
+                label: Text(running ? 'Đang đồng bộ...' : 'Đồng bộ ngay'),
+              ),
+            ),
+            const SizedBox(width: AppSpace.normal),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: running ? null : _disable,
+                icon: const Icon(Icons.link_off, size: 18),
+                label: const Text('Tắt'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpace.xs),
+        Text(
+          _statusLine(status),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: status.phase == SyncPhase.error
+                ? theme.colorScheme.error
+                : context.palette.textFaint,
+          ),
+        ),
+      ],
     );
-    if (confirm != true) return;
-    try {
-      await SyncService.instance.enableWith(code);
-      _snack('Đã bật đồng bộ.');
-    } catch (e) {
-      _snack(SyncService.describe(e));
-    }
   }
 
-  Future<void> _syncNow() async {
-    try {
-      final r = await SyncService.instance.syncNow();
-      _snack(r.summary);
-    } catch (e) {
-      _snack(SyncService.describe(e));
-    }
+  /// Máy đầu tiên: sinh mã rồi bật luôn. Không hỏi lại — mã hiện ngay trong ô
+  /// chép được ở trên, đọc ở đó tiện hơn đọc trong một hộp thoại đã tắt.
+  Future<void> _enable() => _runEnable(SyncCode.generate());
+
+  Future<void> _join() async {
+    final code = await askSyncCode(context);
+    if (code == null) return;
+    await _runEnable(code);
   }
+
+  Future<void> _runEnable(SyncCode code) => _guard(() async {
+    final result = await SyncService.instance.enableWith(code);
+    _snack('Đã bật đồng bộ. ${result.summary}');
+  });
+
+  Future<void> _syncNow() => _guard(() async {
+    final result = await SyncService.instance.syncNow();
+    _snack(result.summary);
+  });
 
   Future<void> _disable() async {
+    if (await askDisableSync(context) != true) return;
     await SyncService.instance.disable();
     _snack('Đã tắt đồng bộ trên máy này.');
+  }
+
+  /// Mọi thao tác chạm mạng đều đi qua đây: khoá nút, đổi lỗi thành câu tiếng
+  /// Việt, và luôn mở khoá lại kể cả khi ném.
+  Future<void> _guard(Future<void> Function() action) async {
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      _snack(SyncService.describe(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   void _snack(String message) {
@@ -184,5 +173,67 @@ class _SyncSectionState extends State<SyncSection> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  static String _statusLine(SyncStatus status) {
+    if (status.phase == SyncPhase.error) return status.message;
+    final at = status.lastSyncAt;
+    if (at == null) return 'Chưa đồng bộ lần nào.';
+    return 'Đồng bộ lần cuối: ${_when(at)}.';
+  }
+
+  static String _when(DateTime at) {
+    final gap = DateTime.now().difference(at);
+    if (gap.inMinutes < 1) return 'vừa xong';
+    if (gap.inHours < 1) return '${gap.inMinutes} phút trước';
+    if (gap.inDays < 1) return '${gap.inHours} giờ trước';
+    String two(int v) => v.toString().padLeft(2, '0');
+    return '${two(at.day)}/${two(at.month)} ${two(at.hour)}:${two(at.minute)}';
+  }
+}
+
+/// Mã hiện to, bấm là chép — máy sau cần gõ lại đúng chuỗi này.
+class _CodeBox extends StatelessWidget {
+  const _CodeBox({required this.code, required this.onCopied});
+
+  final SyncCode code;
+  final void Function(String message) onCopied;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = context.palette;
+    return InkWell(
+      onTap: () async {
+        await Clipboard.setData(ClipboardData(text: code.pretty));
+        onCopied('Đã chép mã đồng bộ.');
+      },
+      borderRadius: BorderRadius.circular(AppControl.radius),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.normal,
+          vertical: AppSpace.tight,
+        ),
+        decoration: BoxDecoration(
+          color: p.cardBg,
+          borderRadius: BorderRadius.circular(AppControl.radius),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                code.pretty,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFamily: 'monospace',
+                  letterSpacing: 1.2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Icon(Icons.copy_outlined, size: 18, color: p.textFaint),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -159,19 +159,23 @@ void main() {
   });
 
   group('SyncService', () {
-    test('chưa cấu hình project thì enableWith báo lỗi tiếng Việt', () async {
-      await SyncStore.instance.load();
-      SyncService.instance.configure();
-      await expectLater(
-        SyncService.instance.enableWith(SyncCode.generate()),
-        throwsA(
-          predicate(
-            (e) =>
-                e is SyncNetworkException &&
-                e.message.toLowerCase().contains('cấu hình'),
-          ),
-        ),
+    // Chốt chặn cho `config.dart`: khoá đồng bộ là const lúc biên dịch nên
+    // không tiêm được ở test — cách duy nhất bắt được việc ai đó xoá trắng nó
+    // là kiểm ngay cờ này. Trượt cái này thì mọi lượt đồng bộ hỏng lúc chạy
+    // thật, mà test mạng lại vẫn xanh vì dùng client giả.
+    test('config.dart đã đổ khoá đồng bộ', () {
+      expect(
+        SyncService.instance.isConfigured,
+        isTrue,
+        reason: 'syncProjectId + syncApiKey trong config.dart đang trống',
       );
+    });
+
+    test('chưa configure() thì syncNow không đụng mạng', () async {
+      await SyncStore.instance.load();
+      final result = await SyncService.instance.syncNow();
+      expect(result.pushed, isFalse);
+      expect(result.pulled.isEmpty, isTrue);
     });
   });
 }

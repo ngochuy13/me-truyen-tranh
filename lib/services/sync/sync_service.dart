@@ -7,6 +7,8 @@ import 'package:flutter/foundation.dart';
 import '../../config.dart';
 import '../account/firebase_auth_rest.dart';
 import '../backup/backup_service.dart';
+import '../storage/history_store.dart';
+import '../storage/library_store.dart';
 import 'firestore_doc.dart';
 import 'sync_code.dart';
 import 'sync_crypto.dart';
@@ -89,6 +91,7 @@ class SyncService {
   FirebaseAuthRest? _auth;
   FirestoreDoc? _firestore;
   bool _configured = false;
+  bool _listening = false;
 
   Timer? _timer;
   Future<SyncResult>? _inFlight;
@@ -103,17 +106,36 @@ class SyncService {
   /// Nối service vào app. Gọi một lần lúc khởi động; [auth]/[firestore] chỉ để
   /// test tiêm bản giả.
   void configure({FirebaseAuthRest? auth, FirestoreDoc? firestore}) {
-    _auth = auth ?? FirebaseAuthRest();
+    // Khoá của project đồng bộ, KHÔNG phải [AppConfig.firebaseApiKey] (đó là
+    // project tài khoản của nguồn — app không có quyền ghi Firestore ở đó).
+    _auth = auth ?? FirebaseAuthRest(apiKey: AppConfig.syncApiKey);
     _firestore = firestore ?? FirestoreDoc();
     _configured = true;
+    _listen();
     _emitIdle();
+  }
+
+  /// Tự hẹn một lượt mỗi khi tủ truyện hoặc lịch sử đọc đổi.
+  ///
+  /// Nghe ở đây thay vì rắc [schedule] vào từng chỗ gọi trong UI: hiện có bảy
+  /// chỗ sửa hai store này, thêm chỗ thứ tám là quên ngay — mà quên thì đồng bộ
+  /// im lặng đứng yên chứ không báo lỗi gì. [schedule] là no-op khi chưa bật
+  /// đồng bộ nên nối vô điều kiện.
+  ///
+  /// Gọi sau khi hai store `load()` xong (xem `main.dart`) nên lượt notify của
+  /// chính `load()` không kích hoạt đồng bộ lúc mở app.
+  void _listen() {
+    if (_listening) return;
+    HistoryStore.instance.addListener(schedule);
+    LibraryStore.instance.addListener(schedule);
+    _listening = true;
   }
 
   SyncStore get _store => SyncStore.instance;
 
-  /// Chưa có projectId (hoặc API key) — [enable] sẽ báo "chưa cấu hình".
+  /// Chưa có projectId (hoặc API key) — [enableWith] sẽ báo "chưa cấu hình".
   bool get isConfigured =>
-      AppConfig.syncProjectId.isNotEmpty && AppConfig.firebaseApiKey.isNotEmpty;
+      AppConfig.syncProjectId.isNotEmpty && AppConfig.syncApiKey.isNotEmpty;
 
   /// Mã đang dùng; `null` là chưa bật.
   SyncCode? get code => _store.code;
@@ -130,7 +152,7 @@ class SyncService {
     assert(_configured, 'SyncService chưa được configure()');
     if (!isConfigured) {
       throw const SyncNetworkException(
-        'Chưa cấu hình đồng bộ — đổ syncProjectId + firebaseApiKey trong '
+        'Chưa cấu hình đồng bộ — đổ syncProjectId + syncApiKey trong '
         'config.dart rồi khởi động lại.',
       );
     }
@@ -329,6 +351,11 @@ class SyncService {
     _idToken = null;
     _tokenAt = null;
     _configured = false;
+    if (_listening) {
+      HistoryStore.instance.removeListener(schedule);
+      LibraryStore.instance.removeListener(schedule);
+      _listening = false;
+    }
     _auth = null;
     _firestore = null;
     status.value = const SyncStatus(phase: SyncPhase.off);

@@ -8,6 +8,7 @@ import '../services/storage/persist.dart';
 import '../services/storage/storage_settings.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
+import '../widgets/section_header.dart';
 import 'settings/account_section.dart';
 import 'settings/backup_section.dart';
 import 'settings/sync_section.dart';
@@ -143,28 +144,43 @@ class _SettingsPageState extends State<SettingsPage> {
     return '$bytes B';
   }
 
+  /// Lề ngang: desktop thoáng, điện thoại sát mép hơn.
+  double _gutter(BuildContext context) =>
+      Breakpoints.isWide(context) ? AppSpace.page : AppSpace.loose;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final gutter = _gutter(context);
     return SafeArea(
+      // Cài đặt là một cột dòng chữ: trên màn rộng để nó trải hết bề ngang thì
+      // nhãn ở trái mà giá trị tít bên phải, mắt phải quét cả gang tay.
       child: ContentWidth(
         maxWidth: 760,
         child: ListView(
-          padding: const EdgeInsets.all(AppSpace.page),
+          padding: EdgeInsets.fromLTRB(
+            gutter,
+            AppSpace.loose,
+            gutter,
+            AppSpace.page,
+          ),
           children: [
             Text('Cài đặt', style: theme.textTheme.headlineSmall),
-            const SizedBox(height: AppSpace.loose),
+            const SizedBox(height: AppSpace.section),
 
+            // Trước đây cả màn là một dãy dòng ngăn nhau bằng Divider, không
+            // nhóm: tìm mục sao lưu phải đọc hết từ đầu. Chia mục có tên.
+            const SectionHeader(title: 'Giao diện'),
             const ThemeModeField(),
-            const Divider(height: 1),
+            const SizedBox(height: AppSpace.section),
 
+            const SectionHeader(title: 'Tài khoản'),
             const AccountSection(),
             const Divider(height: 1),
-
             const CollectionCounters(),
-            const Divider(height: 1),
+            const SizedBox(height: AppSpace.section),
 
-            const SizedBox(height: AppSpace.normal),
+            const SectionHeader(title: 'Lưu trữ'),
             ValueListenableBuilder<String>(
               valueListenable: StorageSettings.instance.root,
               builder: (context, _, _) => StorageFolderField(
@@ -178,38 +194,49 @@ class _SettingsPageState extends State<SettingsPage> {
               ),
             ),
             const SizedBox(height: AppSpace.normal),
-            const Divider(height: 1),
-
-            const DownloadSettingsSection(),
-            const Divider(height: 1),
-
-            const BackupSection(),
-            const SizedBox(height: AppSpace.section),
-
-            const Divider(height: 1),
-
-            const SyncSection(),
-            const Divider(height: 1),
-
             SettingTile(
               icon: Icons.storage_outlined,
               title: 'Dung lượng đã dùng',
               subtitle: _measuring
                   ? 'Đang tính…'
-                  : (_sizeError == null ? _size : 'Không đọc được'),
+                  : (_sizeError == null
+                        ? _size
+                        : 'Không đọc được: $_sizeError'),
+              subtitleColor: _sizeError == null ? null : context.palette.warn,
+              // Đo lại được ngay tại chỗ: dung lượng đổi mỗi lần tải hay dọn,
+              // mà trước đây chỉ đo một lần lúc mở màn.
+              trailing: _measuring
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : IconButton(
+                      tooltip: 'Đo lại',
+                      icon: const Icon(Icons.refresh_rounded),
+                      onPressed: _measure,
+                    ),
             ),
-            const Divider(height: 1),
-
             const SizedBox(height: AppSpace.normal),
             CleanupSection(onFinished: _measure),
-
             const SizedBox(height: AppSpace.section),
+
+            const SectionHeader(title: 'Tải xuống'),
+            const DownloadSettingsSection(),
+            const SizedBox(height: AppSpace.section),
+
+            const SectionHeader(title: 'Sao lưu & đồng bộ'),
+            const BackupSection(),
+            const SizedBox(height: AppSpace.loose),
+            const SyncSection(),
+            const SizedBox(height: AppSpace.section),
+
             const Divider(),
             Text(
-              'Bản dựng lại bằng Flutter — mô phỏng cấu trúc app Mê Truyện Tranh '
-              '(Electron) gốc. '
-              'Phần crawler 60+ nguồn & đóng gói CBZ/PDF bằng native (Node) không '
-              'port sang Flutter được.',
+              'Bản dựng lại bằng Flutter — mô phỏng cấu trúc app Mê Truyện '
+              'Tranh (Electron) gốc. '
+              'Phần crawler 60+ nguồn & đóng gói CBZ/PDF bằng native (Node) '
+              'không port sang Flutter được.',
               style: theme.textTheme.bodySmall,
             ),
           ],

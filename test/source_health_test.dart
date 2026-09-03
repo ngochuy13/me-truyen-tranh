@@ -83,9 +83,8 @@ void main() {
     (s) => s.id != fallback.id,
   );
 
-  MangaApi apiWith(Function() make) => MangaApi(
-    backends: {fallback.id: make()},
-  );
+  MangaApi apiWith(Function() make) =>
+      MangaApi(backends: {fallback.id: make()});
 
   group('sourceHealthy', () {
     test('request lỗi kết nối (không phải HTTP) → healthy=false', () async {
@@ -102,11 +101,7 @@ void main() {
     });
 
     test('lỗi HTTP có statusCode → host còn sống, healthy=true', () async {
-      final api = MangaApi(
-        backends: {
-          fallback.id: _HttpErrorBackend(),
-        },
-      );
+      final api = MangaApi(backends: {fallback.id: _HttpErrorBackend()});
       await expectLater(api.fetchManga(const MangaFilter()), throwsException);
       expect(api.sourceHealthy.value, isTrue);
     });
@@ -131,9 +126,7 @@ void main() {
     testWidgets('bấm badge lỗi là thử lại load', (t) async {
       var calls = 0;
       final api = MangaApi(
-        backends: {
-          fallback.id: _CountingDownBackend(() => calls++),
-        },
+        backends: {fallback.id: _CountingDownBackend(() => calls++)},
       );
       await t.pumpWidget(_home(api));
       await t.pumpAndSettle();

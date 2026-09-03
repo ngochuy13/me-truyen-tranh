@@ -9,7 +9,9 @@ import '../services/storage/library_store.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/detail_read_bar.dart';
+import '../widgets/pill_choice.dart';
 import '../widgets/related_stories.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import 'detail/detail_chapter_tile.dart';
 import 'detail/detail_description.dart';
@@ -33,10 +35,42 @@ class _DetailPageState extends State<DetailPage> {
 
   List<Chapter> _chapters = [];
 
+  /// Chương mới nhất lên đầu. Truyện dài vài trăm chương thì người đang theo
+  /// dõi cần chương mới; người mới bắt đầu cần chương 1 — không thứ tự nào
+  /// đúng cho cả hai, nên để đổi được.
+  bool _newestFirst = false;
+
+  /// Lọc chương theo số/tên. Danh sách 500 chương mà chỉ có cuộn thì tìm
+  /// "chương 213" là vuốt cả phút.
+  final TextEditingController _chapterFilter = TextEditingController();
+  String _filter = '';
+
+  /// Đã cuộn qua khỏi header hay chưa. Tên truyện chỉ lên thanh trên **sau
+  /// khi** tiêu đề thật trôi khỏi màn — hiện cả hai cùng lúc là bắt người đọc
+  /// đọc tên truyện hai lần trên một khung hình.
+  final ScrollController _scroll = ScrollController();
+  bool _titleInBar = false;
+
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.removeListener(_onScroll);
+    _scroll.dispose();
+    _chapterFilter.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    // 120 ≈ chiều cao bìa header; chỉ đổi state khi vượt ngưỡng để không
+    // setState theo từng pixel cuộn.
+    final show = _scroll.hasClients && _scroll.offset > 120;
+    if (show != _titleInBar) setState(() => _titleInBar = show);
   }
 
   Future<void> _load() async {
@@ -89,22 +123,76 @@ class _DetailPageState extends State<DetailPage> {
     final add = _chapters
         .where((c) => !DownloadManager.instance.isDownloaded(manga.id, c.id))
         .toList();
-    final done = _chapters.length - add.length;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Bắt đầu tải ${add.length} chương ($done đã có).'),
+    if (add.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mọi chương đã có sẵn ngoại tuyến.')),
+      );
+      return;
+    }
+    // Hàng chục chương là hàng trăm MB và nhiều phút mạng — hỏi trước, đừng để
+    // một cú chạm nhầm ngốn hết dung lượng máy.
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tải tất cả chương?'),
+        content: Text(
+          'Sẽ tải ${add.length} chương chưa có '
+          '(${_chapters.length - add.length} chương đã tải).',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Huỷ'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Tải'),
+          ),
+        ],
       ),
+    );
+    if (ok != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Bắt đầu tải ${add.length} chương.')),
     );
     for (final c in add) {
       await _downloadChapter(c);
     }
   }
 
+  /// Chương theo đúng thứ tự đang hiển thị, kèm **vị trí gốc** trong
+  /// `_chapters` — nhãn "Chương N" và việc mở reader đều tính theo vị trí gốc,
+  /// đảo chiều hiển thị không được làm lệch hai thứ đó.
+  List<(int, Chapter)> get _visibleChapters {
+    final q = _filter.trim().toLowerCase();
+    var items = <(int, Chapter)>[
+      for (var i = 0; i < _chapters.length; i++) (i, _chapters[i]),
+    ];
+    if (q.isNotEmpty) {
+      items = items
+          .where((e) => e.$2.label(e.$1).toLowerCase().contains(q))
+          .toList();
+    }
+    if (_newestFirst) items = items.reversed.toList();
+    return items;
+  }
+
+  double get _gutter =>
+      Breakpoints.isWide(context) ? AppSpace.page : AppSpace.loose;
+
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Scaffold(body: LoadingView());
+    // Cả lúc tải lẫn lúc lỗi đều phải có AppBar: không có nó thì trên điện
+    // thoại người dùng kẹt lại màn trắng, không còn nút quay lại nào.
+    if (_loading) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Đang tải…')),
+        body: const DetailSkeleton(),
+      );
+    }
     if (_error != null || _manga == null) {
       return Scaffold(
+        appBar: AppBar(title: const Text('Chi tiết')),
         body: ErrorView(
           message: _error ?? 'Không tải được truyện.',
           onRetry: _load,
@@ -114,20 +202,7 @@ class _DetailPageState extends State<DetailPage> {
     final m = _manga!;
     final wide = MediaQuery.sizeOf(context).width >= Breakpoints.expanded;
     final actions = <Widget>[
-      IconButton(
-        tooltip: LibraryStore.instance.isFollowed(m.id)
-            ? 'Bỏ theo dõi'
-            : 'Theo dõi',
-        icon: Icon(
-          LibraryStore.instance.isFollowed(m.id)
-              ? Icons.favorite
-              : Icons.favorite_border,
-          color: LibraryStore.instance.isFollowed(m.id)
-              ? Colors.redAccent
-              : null,
-        ),
-        onPressed: () => LibraryStore.instance.toggle(m),
-      ),
+      _FollowButton(manga: m, onToggle: () => _toggleFollow(m)),
       IconButton(
         tooltip: 'Tải tất cả chương',
         icon: const Icon(Icons.download_outlined),
@@ -202,7 +277,10 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
+  /// Cột phải (desktop): cùng bộ công cụ chương như màn hẹp — đảo thứ tự và ô
+  /// lọc, để danh sách vài trăm chương trên desktop cũng tra được.
   Widget _rightPane(Manga m) {
+    final visible = _visibleChapters;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -213,16 +291,26 @@ class _DetailPageState extends State<DetailPage> {
             AppSpace.loose,
             AppSpace.tight,
           ),
-          child: Text(
-            'Chương (${_chapters.length})',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          child: _chapterTools(visible.length),
         ),
         Expanded(
           child: _chapters.isEmpty
               ? const EmptyView(
                   icon: Icons.menu_book_outlined,
                   message: 'Chưa có chương nào cho ngôn ngữ này.',
+                )
+              : visible.isEmpty
+              ? EmptyView(
+                  icon: Icons.search_off_rounded,
+                  message: 'Không có chương nào khớp \u201C$_filter\u201D.',
+                  action: TextButton.icon(
+                    onPressed: () {
+                      _chapterFilter.clear();
+                      setState(() => _filter = '');
+                    },
+                    icon: const Icon(Icons.close_rounded),
+                    label: const Text('Xoá lọc'),
+                  ),
                 )
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(
@@ -231,26 +319,30 @@ class _DetailPageState extends State<DetailPage> {
                     AppSpace.loose,
                     AppSpace.loose,
                   ),
-                  itemCount: _chapters.length,
-                  itemBuilder: (context, i) => DetailChapterTile(
-                    label: _chapters[i].label(i),
-                    chapter: _chapters[i],
-                    downloaded: DownloadManager.instance.isDownloaded(
-                      m.id,
-                      _chapters[i].id,
-                    ),
-                    onTap: () => _openReader(_chapters[i]),
-                    onDownload: () => _downloadChapter(_chapters[i]),
-                    onRemove: () =>
-                        DownloadManager.instance.remove(m.id, _chapters[i].id),
-                  ),
+                  itemCount: visible.length,
+                  itemBuilder: (context, i) {
+                    final (orig, chapter) = visible[i];
+                    return DetailChapterTile(
+                      label: chapter.label(orig),
+                      chapter: chapter,
+                      downloaded: DownloadManager.instance.isDownloaded(
+                        m.id,
+                        chapter.id,
+                      ),
+                      onTap: () => _openReader(chapter),
+                      onDownload: () => _downloadChapter(chapter),
+                      onRemove: () =>
+                          DownloadManager.instance.remove(m.id, chapter.id),
+                    );
+                  },
                 ),
         ),
       ],
     );
   }
 
-  /// Điện thoại: một cột cuộn dọc, canh giữa trong [ContentWidth].
+  /// Điện thoại: một cột cuộn dọc — tiêu đề trôi lên AppBar khi cuộn qua đầu
+  /// trang, để lúc đã lướt sâu vẫn biết mình đang ở truyện nào.
   Widget _buildNarrow(Manga m, List<Widget> actions) {
     return Scaffold(
       bottomNavigationBar: DetailReadBar(
@@ -260,75 +352,181 @@ class _DetailPageState extends State<DetailPage> {
         onContinue: (entry) => _openFromHistory(entry),
         onReadFromStart: _chapters.isEmpty ? null : _readFromStart,
       ),
-      appBar: AppBar(title: const Text('Chi tiết'), actions: actions),
-      body: ContentWidth(
-        maxWidth: 920,
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.all(AppSpace.page),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  DetailHeader(manga: m, api: widget.api),
-                  const SizedBox(height: AppSpace.loose),
-                  DetailDescription(
-                    text: m.description,
-                    expanded: _expanded,
-                    onToggle: () => setState(() => _expanded = !_expanded),
-                  ),
-                  const SizedBox(height: AppSpace.section),
-                  Text(
-                    'Chương (${_chapters.length})',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: AppSpace.tight),
-                ]),
-              ),
+      appBar: AppBar(
+        title: AnimatedSwitcher(
+          duration: AppMotion.swap,
+          child: _titleInBar
+              ? Text(
+                  m.title,
+                  key: const ValueKey('detail-title-scrolled'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                )
+              : const Text('Chi tiết', key: ValueKey('detail-title')),
+        ),
+        actions: actions,
+      ),
+      body: _buildBody(m),
+    );
+  }
+
+  Widget _buildBody(Manga m) {
+    final gutter = _gutter;
+    final visible = _visibleChapters;
+    return ContentWidth(
+      maxWidth: 1000,
+      child: CustomScrollView(
+        controller: _scroll,
+        slivers: [
+          SliverPadding(
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              AppSpace.loose,
+              gutter,
+              AppSpace.tight,
             ),
-            if (_chapters.isEmpty)
-              const SliverFillRemaining(
-                hasScrollBody: false,
-                child: EmptyView(
-                  icon: Icons.menu_book_outlined,
-                  message: 'Chưa có chương nào cho ngôn ngữ này.',
+            sliver: SliverList(
+              delegate: SliverChildListDelegate([
+                DetailHeader(manga: m, api: widget.api),
+                const SizedBox(height: AppSpace.loose),
+                DetailDescription(
+                  text: m.description,
+                  expanded: _expanded,
+                  onToggle: () => setState(() => _expanded = !_expanded),
                 ),
-              )
-            else
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpace.page,
-                  0,
-                  AppSpace.page,
-                  AppSpace.loose,
+                const SizedBox(height: AppSpace.section),
+                _chapterTools(visible.length),
+              ]),
+            ),
+          ),
+          if (_chapters.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyView(
+                icon: Icons.menu_book_outlined,
+                message: 'Chưa có chương nào cho ngôn ngữ này.',
+                hint:
+                    'Nguồn có thể chưa đăng bản dịch. Thử đổi ngôn ngữ ở màn '
+                    'Truyện mới, hoặc tải lại.',
+                action: OutlinedButton.icon(
+                  onPressed: _load,
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Tải lại'),
                 ),
-                sliver: SliverList.builder(
-                  itemCount: _chapters.length,
-                  itemBuilder: (context, i) => DetailChapterTile(
-                    label: _chapters[i].label(i),
-                    chapter: _chapters[i],
+              ),
+            )
+          else if (visible.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyView(
+                icon: Icons.search_off_rounded,
+                message: 'Không có chương nào khớp “$_filter”.',
+                action: TextButton.icon(
+                  onPressed: () {
+                    _chapterFilter.clear();
+                    setState(() => _filter = '');
+                  },
+                  icon: const Icon(Icons.close_rounded),
+                  label: const Text('Xoá lọc'),
+                ),
+              ),
+            )
+          else
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(gutter, 0, gutter, AppSpace.loose),
+              sliver: SliverList.builder(
+                itemCount: visible.length,
+                itemBuilder: (context, i) {
+                  final (orig, chapter) = visible[i];
+                  return DetailChapterTile(
+                    label: chapter.label(orig),
+                    chapter: chapter,
                     downloaded: DownloadManager.instance.isDownloaded(
                       m.id,
-                      _chapters[i].id,
+                      chapter.id,
                     ),
-                    onTap: () => _openReader(_chapters[i]),
-                    onDownload: () => _downloadChapter(_chapters[i]),
+                    onTap: () => _openReader(chapter),
+                    onDownload: () => _downloadChapter(chapter),
                     onRemove: () =>
-                        DownloadManager.instance.remove(m.id, _chapters[i].id),
-                  ),
-                ),
+                        DownloadManager.instance.remove(m.id, chapter.id),
+                  );
+                },
               ),
-            if (m.authorId != null)
-              SliverToBoxAdapter(
-                child: RelatedStories(
-                  title: 'Cùng tác giả',
-                  load: () => widget.api.fetchMangaByAuthor(m.authorId!),
-                  excludeId: m.id,
-                  onTap: (related) => _openDetail(related),
-                ),
+            ),
+          // Dòng "Cùng tác giả" — chỉ khi biết authorId (nguồn REST) và nạp
+          // được; ngược lại tự ẩn nên không để lại khoảng trống.
+          if (m.authorId != null)
+            SliverToBoxAdapter(
+              child: RelatedStories(
+                title: 'Cùng tác giả',
+                load: () => widget.api.fetchMangaByAuthor(m.authorId!),
+                excludeId: m.id,
+                onTap: (related) => _openDetail(related),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Đầu mục chương: số lượng + đảo thứ tự + ô lọc (chỉ khi danh sách đủ dài
+  /// để lọc có ý nghĩa).
+  Widget _chapterTools(int visibleCount) {
+    final theme = Theme.of(context);
+    final showFilter = _chapters.length > 20;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _filter.isEmpty
+                    ? 'Chương (${_chapters.length})'
+                    : 'Chương ($visibleCount/${_chapters.length})',
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            if (_chapters.length > 1)
+              PillChoice(
+                label: _newestFirst ? 'Mới nhất' : 'Cũ nhất',
+                icon: _newestFirst
+                    ? Icons.arrow_downward_rounded
+                    : Icons.arrow_upward_rounded,
+                selected: _newestFirst,
+                onTap: () => setState(() => _newestFirst = !_newestFirst),
               ),
           ],
         ),
-      ),
+        if (showFilter) ...[
+          const SizedBox(height: AppSpace.normal),
+          SizedBox(
+            height: AppControl.fieldHeight,
+            child: TextField(
+              controller: _chapterFilter,
+              onChanged: (v) => setState(() => _filter = v),
+              decoration: InputDecoration(
+                isDense: true,
+                hintText: 'Nhảy tới chương…',
+                prefixIcon: const Icon(Icons.search, size: AppControl.iconSize),
+                prefixIconConstraints: const BoxConstraints(minWidth: 36),
+                suffixIcon: _filter.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Xoá lọc',
+                        iconSize: AppControl.iconSize,
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () {
+                          _chapterFilter.clear();
+                          setState(() => _filter = '');
+                        },
+                      ),
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: AppSpace.tight),
+      ],
     );
   }
 
@@ -336,6 +534,29 @@ class _DetailPageState extends State<DetailPage> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => DetailPage(api: widget.api, mangaId: related.id),
+      ),
+    );
+  }
+
+  /// Theo dõi / bỏ theo dõi, kèm một câu xác nhận **và nút hoàn tác**.
+  ///
+  /// Trước đây bấm xong chỉ có trái tim đổi màu ở góc trên — bấm nhầm lúc đang
+  /// cuộn giữa trang thì không thấy gì, mà tủ truyện thì đã đổi.
+  Future<void> _toggleFollow(Manga m) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final wasFollowed = LibraryStore.instance.isFollowed(m.id);
+    await LibraryStore.instance.toggle(m);
+    if (!mounted) return;
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          wasFollowed ? 'Đã bỏ theo dõi truyện.' : 'Đã thêm vào tủ truyện.',
+        ),
+        action: SnackBarAction(
+          label: 'Hoàn tác',
+          onPressed: () => LibraryStore.instance.toggle(m),
+        ),
       ),
     );
   }
@@ -381,6 +602,30 @@ class _DetailPageState extends State<DetailPage> {
           initialIndex: _chapters.indexOf(chapter),
         ),
       ),
+    );
+  }
+}
+
+/// Nút theo dõi trên thanh tiêu đề trang chi tiết.
+///
+/// Màu lấy từ `colorScheme.error` chứ không phải `Colors.redAccent`: trái tim
+/// phải là **cùng một sắc đỏ** với mọi thứ khác trong app ở cả hai theme — đỏ
+/// cứng của Material trên nền sáng chói hơn hẳn phần còn lại.
+class _FollowButton extends StatelessWidget {
+  final Manga manga;
+  final VoidCallback onToggle;
+  const _FollowButton({required this.manga, required this.onToggle});
+
+  @override
+  Widget build(BuildContext context) {
+    final followed = LibraryStore.instance.isFollowed(manga.id);
+    return IconButton(
+      tooltip: followed ? 'Bỏ theo dõi' : 'Theo dõi',
+      icon: Icon(
+        followed ? Icons.favorite : Icons.favorite_border,
+        color: followed ? Theme.of(context).colorScheme.error : null,
+      ),
+      onPressed: onToggle,
     );
   }
 }

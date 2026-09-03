@@ -40,5 +40,11 @@ class _Entry<V> {
   const _Entry(this.value, this.expiresAt);
   final V value;
   final DateTime expiresAt;
-  bool get isExpired => DateTime.now().isAfter(expiresAt);
+
+  /// Chạm đúng mốc hết hạn là đã hết hạn.
+  ///
+  /// `isAfter` bỏ sót trường hợp bằng nhau — mà đồng hồ Windows chỉ nhích theo
+  /// nấc ~15ms, nên hai lần đọc liền nhau thường có cùng một mốc thời gian:
+  /// mục TTL ngắn sống thêm được một nhịp và trả về dữ liệu cũ.
+  bool get isExpired => !DateTime.now().isBefore(expiresAt);
 }

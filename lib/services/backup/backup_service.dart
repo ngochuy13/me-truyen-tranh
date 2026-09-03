@@ -27,7 +27,9 @@ import '../theme_store.dart';
 /// - `readings` — lịch sử đọc (tủ "Đang đọc" + chỗ đọc dở từng truyện,
 ///   kèm bìa/tên → khỏi gọi mạng lại) — chính là `HistoryStore`.
 /// - `library`  — tủ truyện đã follow (LibraryStore).
-/// - `settings` — theme, lịch sử tìm kiếm, nguồn đang chọn.
+/// - `settings` — theme, lịch sử tìm kiếm, nguồn đang chọn, danh sách nguồn đã
+///   giấu (phần duy nhất trong `settings` được **trộn** kể cả khi không phục hồi
+///   cài đặt — xem [import]).
 ///
 /// Cố ý **bỏ ra ngoài**: file ảnh chương đã tải (nặng, tải lại được).
 class BackupService {
@@ -56,7 +58,7 @@ class BackupService {
       'app': appTag,
       'version': formatVersion,
       'exportedAt': DateTime.now().toIso8601String(),
-      'readings': history.entries.map((e) => e.toStore()).toList(),
+      'readings': history.allEntries.map((e) => e.toStore()).toList(),
       'library': library.items.map((m) => m.toStore()).toList(),
       'settings': await _exportSettings(),
     };
@@ -120,25 +122,36 @@ class BackupService {
     }
 
     var settingsRestored = false;
+    var hiddenSources = 0;
     final rawSettings = data['settings'];
     if (restoreSettings && rawSettings is Map) {
       await _restoreSettings(
         _stringKeyed(rawSettings.cast<dynamic, dynamic>()),
       );
       settingsRestored = true;
+    } else if (rawSettings is Map) {
+      // Nguồn đã giấu đi cả đường đồng bộ, không chờ ai bấm "phục hồi cài đặt":
+      // site chết là chết ở mọi máy, còn theme hay nguồn đang dùng thì mỗi máy
+      // một khác. Trộn theo dấu thời gian từng nguồn nên bỏ giấu ở máy này
+      // không bị máy kia giấu lại ở vòng sau.
+      hiddenSources = await HiddenSourceStore.merge(
+        _stringKeyed(rawSettings.cast<dynamic, dynamic>()),
+      );
     }
 
     return BackupReport(
       readings: readings,
       library: library,
       settingsRestored: settingsRestored,
+      hiddenSources: hiddenSources,
     );
   }
 
   // ---------------- merge dữ liệu ----------------
 
-  /// Trộn lịch sử đọc: mỗi truyện giữ bản đọc **xa nhất** theo `lastRead`.
-  /// Trả số mục được thêm mới hoặc đẩy tiến độ lên.
+  /// Trộn lịch sử đọc: mỗi truyện giữ bản đọc **xa nhất** theo `lastRead`, còn
+  /// cờ giấu đi theo dấu riêng của nó (xem [HistoryStore.merge]).
+  /// Trả số mục được thêm mới, đẩy tiến độ lên hoặc đổi trạng thái giấu.
   Future<int> _mergeReadings(List<dynamic> raw) async {
     final store = HistoryStore.instance;
     var changed = 0;
@@ -147,13 +160,7 @@ class BackupService {
       final m = e.map((k, v) => MapEntry('$k', v));
       final entry = HistoryEntry.fromStore(m);
       if (entry.mangaId.isEmpty) continue;
-      final existing = store.byId(entry.mangaId);
-      if (existing == null ||
-          entry.lastRead.isAfter(existing.lastRead) ||
-          entry.pageIndex > existing.pageIndex) {
-        store.merge(entry);
-        changed++;
-      }
+      if (store.merge(entry)) changed++;
     }
     if (changed > 0) {
       await store.saveForBackup();
@@ -188,6 +195,8 @@ class BackupService {
       'theme': prefs.getString('theme_mode'),
       'searchHistory': await SearchHistoryStore.instance.history,
       'source': await SourceStore.read(),
+      'hiddenSources': (await HiddenSourceStore.read()).toList()..sort(),
+      'hiddenSourcesAt': await HiddenSourceStore.readStamps(),
     };
   }
 
@@ -206,6 +215,24 @@ class BackupService {
       );
     }
 
+    // Đây là nhánh **đè**: lấy nguyên danh sách giấu trong file, kèm dấu thời
+    // gian của file để vòng đồng bộ sau không lôi lại thứ vừa bị đè.
+    final rawHidden = data['hiddenSources'];
+    if (rawHidden is List) {
+      final ids = rawHidden
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toSet();
+      final rawAt = data['hiddenSourcesAt'];
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final stamps = await HiddenSourceStore.readStamps();
+      await HiddenSourceStore.write(ids);
+      await HiddenSourceStore.writeStamps({
+        for (final id in {...ids, ...stamps.keys})
+          id: rawAt is Map && _stamp(rawAt[id]) > 0 ? _stamp(rawAt[id]) : now,
+      });
+    }
+
     // Nguồn để cuối: đổi nguồn là thứ nặng đô nhất.
     final sourceId = _text(data['source']);
     if (sourceId.isNotEmpty && SourceRegistry.byId(sourceId).id == sourceId) {
@@ -214,6 +241,13 @@ class BackupService {
   }
 
   static String _text(Object? v) => v?.toString() ?? '';
+
+  static int _stamp(Object? v) => switch (v) {
+    final int v => v,
+    final num v => v.toInt(),
+    final String v => int.tryParse(v) ?? 0,
+    _ => 0,
+  };
 
   static ThemeMode _themeFromName(String name) => switch (name) {
     'light' => ThemeMode.light,
@@ -239,13 +273,18 @@ class BackupReport {
 
   final bool settingsRestored;
 
+  /// Số nguồn được giấu / hiện lại theo bản của máy kia.
+  final int hiddenSources;
+
   const BackupReport({
     required this.readings,
     required this.library,
     required this.settingsRestored,
+    this.hiddenSources = 0,
   });
 
-  bool get isEmpty => readings == 0 && library == 0 && !settingsRestored;
+  bool get isEmpty =>
+      readings == 0 && library == 0 && hiddenSources == 0 && !settingsRestored;
 
   /// Câu tóm tắt hiện lên snackbar sau khi nhập.
   String get summary {
@@ -255,6 +294,7 @@ class BackupReport {
     final parts = <String>[
       if (readings > 0) '$readings truyện đã đọc',
       if (library > 0) '$library truyện thêm vào tủ',
+      if (hiddenSources > 0) '$hiddenSources nguồn đã ẩn',
       if (settingsRestored) 'cài đặt',
     ];
     return 'Đã nhập ${parts.join(', ')}.';

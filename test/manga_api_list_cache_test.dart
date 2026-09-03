@@ -57,11 +57,10 @@ void main() {
       await api.fetchManga(filter);
       await api.fetchManga(otherFilter);
 
-      expect(
-        backend.mangaCalls,
-        {'latestUpdated:all:vi:1': 1, 'rating:ongoing:vi:1': 1},
-        reason: 'đổi lọc trên Home phải nạp lại, không dùng cache lọc cũ',
-      );
+      expect(backend.mangaCalls, {
+        'latestUpdated:all:vi:1': 1,
+        'rating:ongoing:vi:1': 1,
+      }, reason: 'đổi lọc trên Home phải nạp lại, không dùng cache lọc cũ');
     },
   );
 
@@ -86,11 +85,11 @@ void main() {
     await api.searchManga('naruto', page: 2);
     await api.searchManga('one-piece');
 
-    expect(
-      backend.searchCalls,
-      {'naruto:1': 1, 'naruto:2': 1, 'one-piece:1': 1},
-      reason: 'cache tìm kiếm phải phân biệt cả từ khoá lẫn trang',
-    );
+    expect(backend.searchCalls, {
+      'naruto:1': 1,
+      'naruto:2': 1,
+      'one-piece:1': 1,
+    }, reason: 'cache tìm kiếm phải phân biệt cả từ khoá lẫn trang');
   });
 
   test(

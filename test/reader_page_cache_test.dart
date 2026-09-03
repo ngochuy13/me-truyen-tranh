@@ -62,7 +62,15 @@ void main() {
   });
 
   tearDown(() async {
-    if (await tmp.exists()) await tmp.delete(recursive: true);
+    // `flutter_cache_manager` giữ mở file sqlite trong thư mục này, mà Windows
+    // không cho xoá file đang mở — dọn dẹp hỏng sẽ đánh trượt một bài test đã
+    // chạy đúng. Thư mục nằm trong temp của hệ điều hành nên có sót cũng không
+    // đọng lại.
+    try {
+      if (await tmp.exists()) await tmp.delete(recursive: true);
+    } on FileSystemException {
+      // Bỏ qua: dọn rác không phải điều đang được kiểm tra.
+    }
   });
 
   Future<void> pumpReader(WidgetTester tester, MangaApi api) async {

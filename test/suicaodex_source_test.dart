@@ -71,11 +71,11 @@ void main() {
         reason: 'nguồn một-ngôn-ngữ, luôn lọc vi',
       );
       expect(calls.single.queryParameters['order'], 'desc');
-      expect(
-        chs.map((c) => c.number),
-        ['1', '2', '3'],
-        reason: 'API trả desc (mới trước) phải đảo về cũ → mới',
-      );
+      expect(chs.map((c) => c.number), [
+        '1',
+        '2',
+        '3',
+      ], reason: 'API trả desc (mới trước) phải đảo về cũ → mới');
       expect(chs.first.id, 'chap-1');
     });
 

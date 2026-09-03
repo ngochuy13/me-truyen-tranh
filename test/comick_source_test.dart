@@ -66,11 +66,11 @@ void main() {
       final chs = await bk.fetchChapters('00-solo-leveling');
 
       expect(calls.last.queryParameters['lang'], 'vi');
-      expect(
-        chs.map((c) => c.number),
-        ['1', '2', '3'],
-        reason: 'API trả mới-trước (id giảm) phải đảo về cũ → mới',
-      );
+      expect(chs.map((c) => c.number), [
+        '1',
+        '2',
+        '3',
+      ], reason: 'API trả mới-trước (id giảm) phải đảo về cũ → mới');
       expect(chs.first.number, '1');
       expect(chs.first.id, '/api/comics/00-solo-leveling/aaa111-chapter-1-vi');
     });

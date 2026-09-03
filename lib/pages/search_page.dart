@@ -1,19 +1,25 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/api_types.dart';
 import '../models/manga.dart';
 import '../services/manga_api.dart';
 import '../services/storage/search_history_store.dart';
+import '../services/storage/view_mode.dart';
 import '../theme/tokens.dart';
+import '../utils/cover_prefetch.dart';
 import '../utils/responsive.dart';
 import '../widgets/load_more_footer.dart';
 import '../widgets/manga_card.dart';
 import '../widgets/manga_tile.dart';
 import '../widgets/search/history_chip.dart';
 import '../widgets/search/hot_manga_card.dart';
+import '../widgets/section_header.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
+import '../widgets/view_mode_button.dart';
 import 'detail_page.dart';
 
 /// Màn Tìm kiếm — search-as-you-type, lịch sử + "Đọc nhiều" khi query rỗng.
@@ -34,6 +40,16 @@ class _SearchPageState extends State<SearchPage> {
 
   String _query = '';
 
+  /// Số thứ tự lượt tìm — chỉ lượt mới nhất được phép ghi vào state.
+  ///
+  /// So `_query` không đủ: gõ "one" → xoá → gõ lại "one" là hai request cùng
+  /// từ khoá, request cũ về sau sẽ nối kết quả trùng vào danh sách mới.
+  int _generation = 0;
+
+  /// Ô tìm có chữ hay không — chỉ để bật/tắt nút xoá, cập nhật ngay theo phím
+  /// chứ không đợi hết debounce (nút xoá hiện trễ 350ms trông như treo).
+  bool _hasText = false;
+
   final List<Manga> _results = [];
   int _page = 0;
   bool _loading = false;
@@ -53,6 +69,7 @@ class _SearchPageState extends State<SearchPage> {
     _scroll.addListener(_onScroll);
     // Đổi nguồn ở bất kỳ đâu → nạp lại "Đọc nhiều" của nguồn mới.
     widget.api.sourceListenable.addListener(_onSourceChanged);
+    ViewModeStore.instance.mode.addListener(_onViewModeChanged);
     _loadHot();
   }
 
@@ -60,9 +77,14 @@ class _SearchPageState extends State<SearchPage> {
   void dispose() {
     _debounce?.cancel();
     widget.api.sourceListenable.removeListener(_onSourceChanged);
+    ViewModeStore.instance.mode.removeListener(_onViewModeChanged);
     _controller.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  void _onViewModeChanged() {
+    if (mounted) setState(() {});
   }
 
   void _onSourceChanged() {
@@ -78,32 +100,26 @@ class _SearchPageState extends State<SearchPage> {
 
   /// Debounce 350ms rồi mới gõ chữ lên mạng — gõ nhanh không spam request.
   void _onChanged(String value) {
+    final has = value.isNotEmpty;
+    // Chỉ rebuild khi *đổi* trạng thái rỗng/có chữ, không phải mỗi phím.
+    if (has != _hasText) setState(() => _hasText = has);
+
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
       final q = value.trim();
-      setState(() {
-        _query = q;
-      });
+      if (q == _query) return;
+      setState(() => _query = q);
       if (q.isEmpty) {
-        setState(() {
-          _page = 0;
-          _results.clear();
-          _hasMore = true;
-          _error = false;
-          _loading = false;
-        });
+        _resetResults();
       } else {
         _search(reset: true);
       }
     });
   }
 
-  /// Từ khoá rỗng → reset về trạng thái "gợi ý" (lịch sử + đọc nhiều).
-  void _submitEmpty() {
-    _debounce?.cancel();
+  void _resetResults() {
     setState(() {
-      _query = '';
       _page = 0;
       _results.clear();
       _hasMore = true;
@@ -112,8 +128,21 @@ class _SearchPageState extends State<SearchPage> {
     });
   }
 
+  /// Về trạng thái "gợi ý" (lịch sử + đọc nhiều) và trả con trỏ về ô nhập.
+  void _clearQuery() {
+    _debounce?.cancel();
+    _controller.clear();
+    _generation++; // vứt kết quả của lượt đang bay
+    setState(() {
+      _query = '';
+      _hasText = false;
+    });
+    _resetResults();
+  }
+
   Future<void> _search({bool reset = false}) async {
     final q = _query;
+    final gen = ++_generation;
     setState(() {
       _loading = reset;
       _loadingMore = !reset;
@@ -122,7 +151,7 @@ class _SearchPageState extends State<SearchPage> {
     try {
       final next = _page + 1;
       final list = await widget.api.searchManga(q, page: next);
-      if (!mounted || _query != q) return;
+      if (!mounted || gen != _generation) return; // kết quả đã cũ
       setState(() {
         _page = next;
         _results.addAll(list);
@@ -130,10 +159,11 @@ class _SearchPageState extends State<SearchPage> {
         _loading = false;
         _loadingMore = false;
       });
+      prefetchCovers(list, count: 6);
       // Trang 1 trả về mới lưu lịch sử — chỉ ghi khi thật sự có kết quả.
       if (reset && list.isNotEmpty) await _history.add(q);
-    } catch (e) {
-      if (!mounted || _query != q) return;
+    } catch (_) {
+      if (!mounted || gen != _generation) return;
       setState(() {
         _loading = false;
         _loadingMore = false;
@@ -151,7 +181,7 @@ class _SearchPageState extends State<SearchPage> {
     if (!widget.api.sourceSupportsSorting) return;
     setState(() => _hotLoading = true);
     try {
-      final filter = MangaFilter(sort: MangaSort.followedCount);
+      const filter = MangaFilter(sort: MangaSort.followedCount);
       final list = await widget.api.fetchManga(filter, page: 1);
       if (!mounted) return;
       setState(() {
@@ -160,7 +190,8 @@ class _SearchPageState extends State<SearchPage> {
           ..addAll(list.take(12));
         _hotLoading = false;
       });
-    } catch (e) {
+      prefetchCovers(_hot, count: 6);
+    } catch (_) {
       if (!mounted) return;
       setState(() => _hotLoading = false);
     }
@@ -169,6 +200,25 @@ class _SearchPageState extends State<SearchPage> {
   Future<void> _openKeyword(String q) async {
     _controller.text = q;
     _controller.selection = TextSelection.collapsed(offset: q.length);
+    _debounce?.cancel();
+    setState(() {
+      _query = q;
+      _hasText = true;
+      _page = 0;
+      _results.clear();
+      _hasMore = true;
+      _error = false;
+    });
+    await _search(reset: true);
+  }
+
+  void _submit(String v) {
+    _debounce?.cancel();
+    final q = v.trim();
+    if (q.isEmpty) {
+      _clearQuery();
+      return;
+    }
     setState(() {
       _query = q;
       _page = 0;
@@ -176,7 +226,7 @@ class _SearchPageState extends State<SearchPage> {
       _hasMore = true;
       _error = false;
     });
-    await _search(reset: true);
+    _search(reset: true);
   }
 
   void _openDetail(Manga m) {
@@ -187,41 +237,56 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
+  /// Lề ngang: desktop thoáng, điện thoại sát mép hơn.
+  double get _gutter =>
+      Breakpoints.isWide(context) ? AppSpace.page : AppSpace.loose;
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: Padding(
-          padding: const EdgeInsets.only(right: AppSpace.loose),
-          child: TextField(
-            controller: _controller,
-            autofocus: true,
-            textInputAction: TextInputAction.search,
-            onChanged: _onChanged,
-            onSubmitted: (v) {
-              _debounce?.cancel();
-              final q = v.trim();
-              if (q.isEmpty) {
-                _submitEmpty();
-                return;
-              }
-              setState(() {
-                _query = q;
-              });
-              _results.clear();
-              _page = 0;
-              _hasMore = true;
-              _search(reset: true);
-            },
-            decoration: const InputDecoration(
-              hintText: 'Tìm truyện…',
-              border: InputBorder.none,
+    return CallbackShortcuts(
+      // Esc xoá từ khoá trước, chỉ khi ô đã rỗng mới đóng màn — bàn phím rời
+      // (iPad/desktop) là đường dùng chính của tìm kiếm.
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.escape): () {
+          if (_controller.text.isEmpty) {
+            Navigator.of(context).maybePop();
+          } else {
+            _clearQuery();
+          }
+        },
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: 0,
+          title: Padding(
+            padding: const EdgeInsets.only(right: AppSpace.tight),
+            child: TextField(
+              controller: _controller,
+              autofocus: true,
+              textInputAction: TextInputAction.search,
+              onChanged: _onChanged,
+              onSubmitted: _submit,
+              decoration: InputDecoration(
+                hintText: 'Tìm truyện…',
+                border: InputBorder.none,
+                suffixIcon: _hasText
+                    ? IconButton(
+                        tooltip: 'Xoá từ khoá',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _clearQuery,
+                      )
+                    : null,
+              ),
             ),
           ),
+          actions: [
+            // Chỉ có nghĩa khi đang có kết quả — lúc còn màn gợi ý thì nút này
+            // không đổi được gì trên màn, để đó chỉ gây bấm hụt.
+            if (_query.isNotEmpty) const ViewModeButton(),
+          ],
         ),
+        body: _buildBody(),
       ),
-      body: _buildBody(),
     );
   }
 
@@ -238,75 +303,85 @@ class _SearchPageState extends State<SearchPage> {
           return const EmptyView(
             icon: Icons.search,
             message: 'Gõ từ khoá để tìm truyện.',
+            hint: 'Tên truyện, tên tác giả — nguồn nào cũng tìm được.',
           );
         }
         return SingleChildScrollView(
           controller: _scroll,
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.page,
+          padding: EdgeInsets.fromLTRB(
+            _gutter,
             AppSpace.loose,
-            AppSpace.page,
+            _gutter,
             AppSpace.loose,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (history.isNotEmpty) ...[
-                _sectionHeader(
-                  'Lịch sử tìm',
-                  trailing: TextButton(
-                    onPressed: () async {
+          child: ContentWidth(
+            maxWidth: 1000,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (history.isNotEmpty) ...[
+                  SectionHeader(
+                    title: 'Lịch sử tìm',
+                    seeAllLabel: 'Xoá hết',
+                    onSeeAll: () async {
                       await _history.clear();
                       if (mounted) setState(() {});
                     },
-                    child: const Text('Xoá hết'),
                   ),
-                ),
-                const SizedBox(height: AppSpace.normal),
-                Wrap(
-                  spacing: AppSpace.tight,
-                  runSpacing: AppSpace.tight,
-                  children: [
-                    for (var i = 0; i < history.length; i++)
-                      HistoryChip(
-                        keyword: history[i],
-                        onTap: () => _openKeyword(history[i]),
-                        onDelete: () async {
-                          await _history.removeAt(i);
-                          if (mounted) setState(() {});
-                        },
-                      ),
-                  ],
-                ),
-                const SizedBox(height: AppSpace.section),
+                  Wrap(
+                    spacing: AppSpace.tight,
+                    runSpacing: AppSpace.tight,
+                    children: [
+                      for (var i = 0; i < history.length; i++)
+                        HistoryChip(
+                          keyword: history[i],
+                          onTap: () => _openKeyword(history[i]),
+                          onDelete: () async {
+                            await _history.removeAt(i);
+                            if (mounted) setState(() {});
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.section),
+                ],
+                if (showHot) ...[
+                  const SectionHeader(title: 'Truyện đọc nhiều'),
+                  _buildHot(),
+                ],
               ],
-              if (showHot) ...[
-                _sectionHeader('Truyện đọc nhiều'),
-                const SizedBox(height: AppSpace.normal),
-                _buildHot(),
-              ],
-            ],
+            ),
           ),
         );
       },
     );
   }
 
-  Widget _sectionHeader(String title, {Widget? trailing}) {
-    return Row(
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const Spacer(),
-        ?trailing,
-      ],
-    );
-  }
-
   Widget _buildHot() {
     if (_hotLoading && _hot.isEmpty) {
-      return const SizedBox(
-        height: 190,
-        child: Center(child: CircularProgressIndicator()),
+      // Skeleton đúng dáng dải card ngang — vòng quay giữa ô 190px không nói
+      // được sắp có gì ở đó.
+      return SizedBox(
+        height: 240,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 4,
+          separatorBuilder: (_, _) => const SizedBox(width: AppSpace.loose),
+          itemBuilder: (_, _) => const SizedBox(
+            width: 118,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CoverSkeleton(width: 118, height: 157),
+                SizedBox(height: AppSpace.tight),
+                SkeletonBox(height: 13),
+                SizedBox(height: 6),
+                SkeletonBox(width: 70, height: 11),
+              ],
+            ),
+          ),
+        ),
       );
     }
     if (_hot.isEmpty) return const SizedBox.shrink();
@@ -325,7 +400,19 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Widget _buildResults() {
-    if (_loading && _results.isEmpty) return const LoadingView();
+    // Bề rộng **nội dung**, không phải bề rộng màn: lưới bị ContentWidth kẹp
+    // lại nên đo theo màn là chia thừa một cột vào chỗ không đủ.
+    final width = MediaQuery.sizeOf(context).width.clamp(0.0, 1500.0);
+    final listMode = ViewModeStore.instance.mode.value == MangaViewMode.list;
+    final columns = listMode ? 1 : Breakpoints.coverColumns(width);
+    if (_loading && _results.isEmpty) {
+      return columns <= 1
+          ? const ListSkeleton()
+          : GridSkeleton(
+              columns: columns,
+              aspectRatio: Breakpoints.coverAspectRatio(columns),
+            );
+    }
     if (_error && _results.isEmpty) {
       return ErrorView(
         message: 'Không tải được kết quả tìm kiếm.',
@@ -333,12 +420,17 @@ class _SearchPageState extends State<SearchPage> {
       );
     }
     if (_results.isEmpty) {
-      return const EmptyView(
-        icon: Icons.search_off,
-        message: 'Không tìm thấy truyện nào.',
+      return EmptyView(
+        icon: Icons.search_off_rounded,
+        message: 'Không tìm thấy truyện nào cho “$_query”.',
+        hint: 'Thử từ khoá ngắn hơn, hoặc đổi nguồn ở màn Truyện mới.',
+        action: TextButton.icon(
+          onPressed: _clearQuery,
+          icon: const Icon(Icons.close_rounded),
+          label: const Text('Xoá từ khoá'),
+        ),
       );
     }
-    final columns = Breakpoints.storyColumns(MediaQuery.sizeOf(context).width);
     return CustomScrollView(
       controller: _scroll,
       slivers: [
@@ -358,7 +450,7 @@ class _SearchPageState extends State<SearchPage> {
             sliver: SliverGrid(
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: columns,
-                childAspectRatio: 0.58,
+                childAspectRatio: Breakpoints.coverAspectRatio(columns),
                 mainAxisSpacing: AppSpace.loose,
                 crossAxisSpacing: AppSpace.loose,
               ),

@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import '../../models/app_user.dart';
 import '../../services/account/account_controller.dart';
 import '../../theme/tokens.dart';
+import '../../widgets/glass_card.dart';
+import 'premium_badge.dart';
+import 'stat_row.dart';
 
-/// Khối hồ sơ khi đã đăng nhập: avatar + tên/email + hàng thông tin + đăng xuất.
+/// Khối hồ sơ khi đã đăng nhập: avatar + tên/email + badge Premium + card thống
+/// kê (cấp độ/hạng/trạng thái) + đăng xuất.
 class AccountProfile extends StatelessWidget {
   final AppUser user;
   const AccountProfile({super.key, required this.user});
@@ -45,6 +49,38 @@ class AccountProfile extends StatelessWidget {
             ),
           ),
         ],
+        if (user.isPremium) ...[
+          const SizedBox(height: AppSpace.normal),
+          const Center(child: PremiumBadge()),
+        ],
+        const SizedBox(height: AppSpace.section),
+        // Card thống kê tài khoản — cùng ngôn ngữ `StatRow` của chu: cấp độ,
+        // hạng, trạng thái. Hồ sơ serverless chỉ điền mặc định hiền (level 0,
+        // rank rỗng), nhưng badge Premium vẫn sáng nếu phiên báo quyền.
+        GlassCard(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              StatRow(
+                icon: Icons.military_tech_outlined,
+                label: 'Cấp độ',
+                value: 'Lv.${user.level}',
+              ),
+              if (user.rank.isNotEmpty)
+                StatRow(
+                  icon: Icons.workspace_premium_outlined,
+                  label: 'Hạng',
+                  value: user.rank,
+                ),
+              StatRow(
+                icon: Icons.star_outline,
+                label: 'Trạng thái',
+                value: user.isPremium ? 'Premium' : 'Thường',
+                last: true,
+              ),
+            ],
+          ),
+        ),
         const SizedBox(height: AppSpace.section),
         Text(
           'Đã sẵn sàng cho đồng bộ nhiều máy (sắp có) — phiên đăng nhập được '

@@ -16,6 +16,7 @@ import '../widgets/status_views.dart';
 import 'detail/detail_chapter_tile.dart';
 import 'detail/detail_description.dart';
 import 'detail/detail_header.dart';
+import 'genre_page.dart';
 import 'reader_page.dart';
 
 class DetailPage extends StatefulWidget {
@@ -190,7 +191,7 @@ class _DetailPageState extends State<DetailPage> {
         body: const DetailSkeleton(),
       );
     }
-    if (_error != null || _manga == null) {
+    if (_manga == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Chi tiết')),
         body: ErrorView(
@@ -256,7 +257,12 @@ class _DetailPageState extends State<DetailPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          DetailHeader(manga: m, api: widget.api),
+          // Băng "tải lại hỏng" — trang vẫn dùng được, chỉ là dữ liệu có thể cũ.
+          if (_error != null) ...[
+            _StaleBanner(error: _error!, onRetry: _load),
+            const SizedBox(height: AppSpace.loose),
+          ],
+          DetailHeader(manga: m, api: widget.api, onGenreTap: _openGenre),
           const SizedBox(height: AppSpace.loose),
           DetailDescription(
             text: m.description,
@@ -387,7 +393,14 @@ class _DetailPageState extends State<DetailPage> {
             ),
             sliver: SliverList(
               delegate: SliverChildListDelegate([
-                DetailHeader(manga: m, api: widget.api),
+                // Lượt tải lại hỏng nhưng vẫn còn dữ liệu cũ: nói ra ngay trên
+                // đầu trang, đừng để người dùng tưởng truyện không còn chương
+                // mới hoặc danh sách vừa dừng.
+                if (_error != null) ...[
+                  _StaleBanner(error: _error!, onRetry: _load),
+                  const SizedBox(height: AppSpace.normal),
+                ],
+                DetailHeader(manga: m, api: widget.api, onGenreTap: _openGenre),
                 const SizedBox(height: AppSpace.loose),
                 DetailDescription(
                   text: m.description,
@@ -538,6 +551,15 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
+  /// Chạm vào thể loại trong header — mở danh sách truyện cùng thể loại.
+  void _openGenre(String genre) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => GenrePage(api: widget.api, genre: genre),
+      ),
+    );
+  }
+
   /// Theo dõi / bỏ theo dõi, kèm một câu xác nhận **và nút hoàn tác**.
   ///
   /// Trước đây bấm xong chỉ có trái tim đổi màu ở góc trên — bấm nhầm lúc đang
@@ -601,6 +623,39 @@ class _DetailPageState extends State<DetailPage> {
           chapters: _chapters,
           initialIndex: _chapters.indexOf(chapter),
         ),
+      ),
+    );
+  }
+}
+
+/// Băng "làm mới hỏng nhưng vẫn còn dữ liệu cũ" — nhẹ hơn [ErrorView] vì trang
+/// vẫn dùng được, chỉ là số liệu có thể cũ.
+class _StaleBanner extends StatelessWidget {
+  final Object error;
+  final VoidCallback onRetry;
+  const _StaleBanner({required this.error, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.normal + 4),
+      decoration: BoxDecoration(
+        color: p.warn.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(AppControl.radius),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 18, color: p.warn),
+          const SizedBox(width: AppSpace.normal),
+          Expanded(
+            child: Text(
+              'Tải lại không thành công — vẫn đang hiện dữ liệu cũ.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+          TextButton(onPressed: onRetry, child: const Text('Thử lại')),
+        ],
       ),
     );
   }

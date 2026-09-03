@@ -9,7 +9,17 @@ import '../../widgets/manga_cover.dart';
 class DetailHeader extends StatefulWidget {
   final Manga manga;
   final MangaApi api;
-  const DetailHeader({super.key, required this.manga, required this.api});
+
+  /// Chạm vào một thể loại — mở danh sách truyện cùng thể loại (xem
+  /// [DetailPage]). `null` thì thể loại hiển thị dạng chữ trơn, không bấm.
+  final ValueChanged<String>? onGenreTap;
+
+  const DetailHeader({
+    super.key,
+    required this.manga,
+    required this.api,
+    this.onGenreTap,
+  });
 
   @override
   State<DetailHeader> createState() => _DetailHeaderState();
@@ -40,7 +50,6 @@ class _DetailHeaderState extends State<DetailHeader> {
   @override
   Widget build(BuildContext context) {
     final m = widget.manga;
-    final p = context.palette;
     final theme = Theme.of(context);
     final (follows, rating) = _stats ?? (0, 0.0);
 
@@ -84,11 +93,16 @@ class _DetailHeaderState extends State<DetailHeader> {
               ),
               if (m.genres.isNotEmpty) ...[
                 const SizedBox(height: AppSpace.normal),
-                Text(
-                  m.genres.join(' • '),
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: p.textFaint,
-                  ),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final g in m.genres.take(6))
+                      _GenreChip(
+                        label: g,
+                        onTap: widget.onGenreTap == null ? null : () => widget.onGenreTap!(g),
+                      ),
+                  ],
                 ),
               ],
             ],
@@ -109,6 +123,44 @@ class _DetailHeaderState extends State<DetailHeader> {
       default:
         return s.isNotEmpty ? s : 'Truyện';
     }
+  }
+}
+
+/// Một nhãn thể loại bấm được — cùng ngôn ngữ chip lọc ở Home. `onTap == null`
+/// thì thành chip trơn chỉ để đọc, không bấm được.
+class _GenreChip extends StatelessWidget {
+  final String label;
+  final VoidCallback? onTap;
+  const _GenreChip({required this.label, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final enabled = onTap != null;
+    return Semantics(
+      button: enabled,
+      enabled: enabled,
+      label: enabled ? '$label — xem truyện cùng thể loại' : label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppControl.pillRadius),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: p.accentWash,
+            borderRadius: BorderRadius.circular(AppControl.pillRadius),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: enabled ? p.accentOnSurface : p.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 

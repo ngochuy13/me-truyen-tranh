@@ -52,6 +52,10 @@ class _ReaderDisplaySheet extends StatelessWidget {
                 const SizedBox(height: 4),
                 _FitToggle(fit: display.fit),
                 const SizedBox(height: 18),
+                const _SectionLabel('Chế độ đọc'),
+                const SizedBox(height: 4),
+                _ModeToggle(mode: display.mode),
+                const SizedBox(height: 18),
                 const _SectionLabel('Khoảng cách trang'),
                 const SizedBox(height: 4),
                 _GapSlider(gap: display.gap),
@@ -146,6 +150,93 @@ class _FitToggle extends StatelessWidget {
           selected: fit == ReaderFit.screen,
         ),
       ],
+    );
+  }
+}
+
+/// Chọn cách trình bày trang: dải dọc liên tục hay lật trang RTL kiểu sách.
+class _ModeToggle extends StatelessWidget {
+  final ReaderMode mode;
+  const _ModeToggle({required this.mode});
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: AppSpace.tight,
+      runSpacing: AppSpace.tight,
+      children: [
+        _ModeChoice(
+          label: 'Dải dọc',
+          detail: 'Cuộn một mạch hết chương',
+          icon: Icons.view_day_rounded,
+          selected: mode == ReaderMode.vertical,
+        ),
+        _ModeChoice(
+          label: 'Lật trang',
+          detail: 'Đọc phải → trái từng trang',
+          icon: Icons.menu_book_rounded,
+          selected: mode == ReaderMode.paged,
+        ),
+      ],
+    );
+  }
+}
+
+class _ModeChoice extends StatelessWidget {
+  final String label;
+  final String detail;
+  final IconData icon;
+  final bool selected;
+
+  const _ModeChoice({
+    required this.label,
+    required this.detail,
+    required this.icon,
+    required this.selected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return InkWell(
+      borderRadius: BorderRadius.circular(AppControl.radius),
+      onTap: () => ReaderDisplayStore.instance.set(
+        ReaderDisplayStore.instance.display.value.copyWith(
+          mode: selected ? ReaderMode.vertical : ReaderMode.paged,
+        ),
+      ),
+      child: Container(
+        width: 170,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.normal,
+          vertical: AppSpace.normal,
+        ),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppControl.radius),
+          border: Border.all(
+            color: selected ? p.accentOnSurface : Colors.grey,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(icon, color: selected ? p.accentOnSurface : null),
+            const SizedBox(width: AppSpace.tight),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Text(detail, style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

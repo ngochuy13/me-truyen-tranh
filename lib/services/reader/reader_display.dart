@@ -11,6 +11,17 @@ enum ReaderFit {
   screen,
 }
 
+/// Cách trình bày trang khi đọc.
+enum ReaderMode {
+  /// Dải dọc liên tục: mọi trang xếp chồng, cuộn một mạch (mặc định).
+  vertical,
+
+  /// Lật trang kiểu sách, đọc phải → trái (RTL) như truyện tranh Nhật Bản:
+  /// mỗi lần lật một trang trọn màn hình, trang một nằm bên phải, vuốt phải →
+  /// trái để sang trang sau.
+  paged,
+}
+
 /// Một tông nền canvas cho trình đọc. Giữ theo [id] chứ không theo chỉ số:
 /// chèn thêm tông màu vào bảng sẽ làm lệch các lựa chọn đã lưu.
 @immutable
@@ -46,11 +57,13 @@ class ReaderDisplay {
   final String backgroundId;
   final ReaderFit fit;
   final double gap;
+  final ReaderMode mode;
 
   const ReaderDisplay({
     required this.backgroundId,
     required this.fit,
     required this.gap,
+    this.mode = ReaderMode.vertical,
   });
 
   static const defaultGap = 0.0;
@@ -58,22 +71,28 @@ class ReaderDisplay {
 
   Color get background => readerBackgroundById(backgroundId).color;
 
-  ReaderDisplay copyWith({String? backgroundId, ReaderFit? fit, double? gap}) =>
-      ReaderDisplay(
-        backgroundId: backgroundId ?? this.backgroundId,
-        fit: fit ?? this.fit,
-        gap: gap ?? this.gap,
-      );
+  ReaderDisplay copyWith({
+    String? backgroundId,
+    ReaderFit? fit,
+    double? gap,
+    ReaderMode? mode,
+  }) => ReaderDisplay(
+    backgroundId: backgroundId ?? this.backgroundId,
+    fit: fit ?? this.fit,
+    gap: gap ?? this.gap,
+    mode: mode ?? this.mode,
+  );
 
   @override
   bool operator ==(Object other) =>
       other is ReaderDisplay &&
       other.backgroundId == backgroundId &&
       other.fit == fit &&
-      other.gap == gap;
+      other.gap == gap &&
+      other.mode == mode;
 
   @override
-  int get hashCode => Object.hash(backgroundId, fit, gap);
+  int get hashCode => Object.hash(backgroundId, fit, gap, mode);
 }
 
 /// Nơi giữ tuỳ chọn hiển thị trình đọc, có nhớ lựa chọn (như `ThemeStore`).
@@ -96,8 +115,10 @@ class ReaderDisplayStore {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_key);
     if (raw == null) return;
+    // Bản ghi cũ chỉ có 3 phần (trước khi có chế độ lật trang) -> mặc định dải
+    // dọc, không bắt người dùng phải chọn lại. Nhận cả bản 4 phần mới.
     final parts = raw.split('|');
-    if (parts.length != 3) return;
+    if (parts.length < 3) return;
     final fit = switch (parts[1]) {
       'screen' => ReaderFit.screen,
       _ => ReaderFit.width,
@@ -107,10 +128,14 @@ class ReaderDisplayStore {
     final backgroundId = kReaderBackgrounds.any((bg) => bg.id == parts[0])
         ? parts[0]
         : 'black';
+    final mode = parts.length > 3 && parts[3] == 'paged'
+        ? ReaderMode.paged
+        : ReaderMode.vertical;
     display.value = ReaderDisplay(
       backgroundId: backgroundId,
       fit: fit,
       gap: gap,
+      mode: mode,
     );
   }
 
@@ -122,7 +147,7 @@ class ReaderDisplayStore {
     prefs.then(
       (p) => p.setString(
         _key,
-        '${value.backgroundId}|${value.fit.name}|${value.gap}',
+        '${value.backgroundId}|${value.fit.name}|${value.gap}|${value.mode.name}',
       ),
     );
   }

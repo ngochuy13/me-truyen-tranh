@@ -240,29 +240,36 @@ class _PluginsPageState extends State<PluginsPage> {
                       ),
               )
             else
+              // Lồng hai nguồn sống: `sourceListenable` để đổi nguồn đang bật,
+              // `sourceHealthy` để cờ "Có thể lỗi" chuyển ngay khi request mạng
+              // hỏng/sống lại — không nghe thì huy hiệu đứng nguyên màu xanh.
               ValueListenableBuilder<MangaSource>(
                 valueListenable: api.sourceListenable,
-                builder: (context, current, _) => Column(
-                  children: [
-                    for (final s in shown)
-                      _SourceTile(
-                        source: s,
-                        active: s == current,
-                        hidden: _isHidden(s),
-                        isHealthy: s == current
-                            ? api.sourceHealthy.value
-                            : true,
-                        onTap: s == current || _isHidden(s) || !s.hasBackend
-                            ? null
-                            : () => _switch(s),
-                        // Nguồn đang dùng không có nút ẩn: ẩn nó xong là hết
-                        // đường quay lại đổi nguồn khác.
-                        onToggleHidden: s == current
-                            ? null
-                            : () => _setHidden(s, !_isHidden(s)),
+                builder: (context, current, _) =>
+                    ValueListenableBuilder<bool>(
+                      valueListenable: api.sourceHealthy,
+                      builder: (context, healthy, _) => Column(
+                        children: [
+                          for (final s in shown)
+                            _SourceTile(
+                              source: s,
+                              active: s == current,
+                              hidden: _isHidden(s),
+                              isHealthy: s == current ? healthy : true,
+                              onTap: s == current ||
+                                      _isHidden(s) ||
+                                      !s.hasBackend
+                                  ? null
+                                  : () => _switch(s),
+                              // Nguồn đang dùng không có nút ẩn: ẩn nó xong là
+                              // hết đường quay lại đổi nguồn khác.
+                              onToggleHidden: s == current
+                                  ? null
+                                  : () => _setHidden(s, !_isHidden(s)),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
+                    ),
               ),
             const SizedBox(height: AppSpace.section),
             Text(

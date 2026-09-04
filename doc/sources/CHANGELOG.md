@@ -14,3 +14,9 @@
 - healthy (200): mangadex (api), foxtruyen, mangaball, comick, yurineko, truyenqq(truyenqqko), nettruyengg, nettruyenar, suicaodex, vivicomic → **10 healthy, đạt mục tiêu**.
 - **truyenqqvn** — ĐÍNH CHÍNH: domain thật là truyenqq.com.vn (403 Cloudflare bot-check = còn sống), trước đó test nhầm domain rác. đã sửa healthy.
 - **toptruyenzone2** — degraded (domain flaky: 200↔000, title lạ).
+
+## 2026-09-04 (lượt 5)
+- **toptruyenzone2** — 200 (TopTruyen) trên retry → healthy. Trước flaky tạm thời.
+
+## 2026-09-04 (lượt 5, xác nhận)
+- **sakamotodays** — xác nhận KHÔNG có `hasBackend: true` (chỉ là entry catalog, host sakamotodaystruyen.com). Không đếm vào nguồn thật — đúng theo thiết kế, không phải bug.

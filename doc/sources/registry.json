@@ -90,10 +90,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "degraded",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Domain toptruyenzone10.com lúc 200 lúc 000, title lạ — flaky, cần xác minh."
+    "notes": "Domain toptruyenzone10.com 200 (TopTruyen) trên retry — trước chỉ flaky tạm thời. Đã lên healthy."
   },
   {
     "id": "suicaodex",

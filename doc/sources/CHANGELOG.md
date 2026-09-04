@@ -9,3 +9,8 @@
 - **yurineko**, **vivicomic** healthy (200).
 - **truyenqqvn** — CẢNH BÁO: domain parking/for-sale → degraded, nghi backend chết/đổi domain. Kiểm tra in-app.
 - Còn 10 nguồn tranh chưa verify.
+
+## 2026-09-04 (lượt 4, tiếp)
+- healthy (200): mangadex (api), foxtruyen, mangaball, comick, yurineko, truyenqq(truyenqqko), nettruyengg, nettruyenar, suicaodex, vivicomic → **10 healthy, đạt mục tiêu**.
+- **truyenqqvn** — ĐÍNH CHÍNH: domain thật là truyenqq.com.vn (403 Cloudflare bot-check = còn sống), trước đó test nhầm domain rác. đã sửa healthy.
+- **toptruyenzone2** — degraded (domain flaky: 200↔000, title lạ).

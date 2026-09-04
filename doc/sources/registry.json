@@ -6,10 +6,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "truyenqq",
@@ -18,10 +18,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "foxtruyen",
@@ -30,10 +30,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "nettruyenar",
@@ -42,10 +42,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "comick",
@@ -54,10 +54,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "truyenqqvn",
@@ -66,10 +66,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "degraded",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "WARN: domain trả về parking/for-sale (HugeDomains) — nghi backend chết/đổi domain."
+    "notes": "Domain thật truyenqq.com.vn (403 Just a moment = Cloudflare bot-check, site còn sống, backend app có header riêng). Lượt trước WARN nhầm do test sai domain."
   },
   {
     "id": "mangaball",
@@ -78,10 +78,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "toptruyenzone2",
@@ -90,10 +90,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "degraded",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "Domain toptruyenzone10.com lúc 200 lúc 000, title lạ — flaky, cần xác minh."
   },
   {
     "id": "suicaodex",
@@ -102,10 +102,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "vivicomic",
@@ -117,7 +117,7 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "200 healthy (curl)."
+    "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "nettruyengg",
@@ -126,10 +126,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "yurineko",
@@ -141,6 +141,6 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "200 healthy (curl)."
+    "notes": "200 healthy (curl/DNS)."
   }
 ]

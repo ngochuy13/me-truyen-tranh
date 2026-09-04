@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../services/reader/reader_display.dart';
+import '../../theme/tokens.dart';
 import 'reader_page_image.dart';
 
 /// Chế độ lật trang kiểu sách (RTL): mỗi lần một trang trọn màn hình, mở đầu ở
@@ -144,8 +145,8 @@ class _ReaderPagedViewState extends State<ReaderPagedView> {
     }
     _controller.animateToPage(
       next.clamp(0, widget.pages.length),
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOutCubic,
+      duration: AppMotion.sheet,
+      curve: AppMotion.enter,
     );
   }
 }

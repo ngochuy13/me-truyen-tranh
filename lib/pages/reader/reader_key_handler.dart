@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../theme/tokens.dart';
+
 /// Xử lý phím tắt cho trình đọc — dành cho máy bàn / máy tính bảng có bàn
 /// phím gắn ngoài, nơi người đọc không bấm bằng ngón được.
 ///
@@ -72,8 +74,8 @@ class ReaderKeyHandler {
         .clamp(0.0, position.maxScrollExtent);
     position.animateTo(
       target,
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOutCubic,
+      duration: AppMotion.sheet,
+      curve: AppMotion.enter,
     );
   }
 }

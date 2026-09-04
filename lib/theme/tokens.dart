@@ -224,7 +224,28 @@ abstract final class AppMotion {
 
   /// Đổi nội dung tại chỗ (skeleton -> dữ liệu, đổi tab).
   static const Duration swap = Duration(milliseconds: 160);
+
+  /// Sheet, expand/collapse, `AnimatedSwitcher` đổi nội dung.
+  static const Duration sheet = Duration(milliseconds: 220);
+
+  /// Chuyển trang / reset danh sách.
+  static const Duration page = Duration(milliseconds: 300);
+
+  /// Ảnh/hero fade-in.
+  static const Duration fade = Duration(milliseconds: 200);
+
+  /// Nhấp nháy tuần hoàn (skeleton / shimmer) — ngoại lệ `Curves.linear`; cấm
+  /// dùng cho UI chức năng.
+  static const Duration pulse = Duration(milliseconds: 1100);
+
   static const Curve curve = Curves.easeOut;
+
+  /// Vào cảnh: decelerate (đi vào nhanh, chậm lại lúc dừng) — chuẩn cho
+  /// sheet/detail/page mở ra.
+  static const Curve enter = Curves.easeOutCubic;
+
+  /// Ra cảnh: accelerate uyển chuyển cho UI bị thu hồi (đóng sheet, ẩn panel).
+  static const Curve exit = Curves.easeIn;
 }
 
 /// Không gian (khoảng cách) thống nhất.

@@ -31,7 +31,7 @@ class _SkeletonBoxState extends State<SkeletonBox>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: AppMotion.pulse,
     lowerBound: 0.35,
     upperBound: 0.75,
   )..repeat(reverse: true);

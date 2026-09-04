@@ -93,7 +93,7 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "Domain toptruyenzone10.com 200 (TopTruyen) trên retry — trước chỉ flaky tạm thời. Đã lên healthy."
+    "notes": "ĐÚC KẾT: domain toptruyenzone10.com không ổn định (200↔000 qua retry, nhưng có nội dung thật khi 200). Intermittent, không dead — theo dõi tiếp."
   },
   {
     "id": "suicaodex",

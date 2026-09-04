@@ -20,3 +20,6 @@
 
 ## 2026-09-04 (lượt 5, xác nhận)
 - **sakamotodays** — xác nhận KHÔNG có `hasBackend: true` (chỉ là entry catalog, host sakamotodaystruyen.com). Không đếm vào nguồn thật — đúng theo thiết kế, không phải bug.
+
+## 2026-09-04 (lượt 6)
+- Log lại: truyenhot, metruyenchu ổn định 200. toptruyenzone2 intermittent (200↔000) — có nội dung khi 200, không dead, theo dõi.

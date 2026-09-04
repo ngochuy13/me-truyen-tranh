@@ -66,10 +66,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "degraded",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "WARN: domain trả về parking/for-sale (HugeDomains) — nghi backend chết/đổi domain."
   },
   {
     "id": "mangaball",
@@ -114,10 +114,10 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "200 healthy (curl)."
   },
   {
     "id": "nettruyengg",
@@ -138,9 +138,9 @@
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
-    "notes": "hasBackend:true trong source_catalog*.dart + defaultBackends() trong manga_api.dart. Chưa health-check."
+    "notes": "200 healthy (curl)."
   }
 ]

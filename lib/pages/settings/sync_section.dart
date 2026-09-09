@@ -43,10 +43,7 @@ class _SyncSectionState extends State<SyncSection> {
               ],
             ),
             const SizedBox(height: AppSpace.tight),
-            if (code == null)
-              _off(running)
-            else
-              _on(code, status, running),
+            if (code == null) _off(running) else _on(code, status, running),
             const SizedBox(height: AppSpace.tight),
             Text(
               code == null

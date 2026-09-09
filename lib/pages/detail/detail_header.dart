@@ -100,7 +100,9 @@ class _DetailHeaderState extends State<DetailHeader> {
                     for (final g in m.genres.take(6))
                       _GenreChip(
                         label: g,
-                        onTap: widget.onGenreTap == null ? null : () => widget.onGenreTap!(g),
+                        onTap: widget.onGenreTap == null
+                            ? null
+                            : () => widget.onGenreTap!(g),
                       ),
                   ],
                 ),

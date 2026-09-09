@@ -324,8 +324,9 @@ class _ReaderPageState extends State<ReaderPage> {
     final onPrevChapter = _chapterIndex > 0
         ? () => _goToChapter(_chapterIndex - 1)
         : null;
-    final onNextChapter =
-        hasNext ? () => _goToChapter(_chapterIndex + 1) : null;
+    final onNextChapter = hasNext
+        ? () => _goToChapter(_chapterIndex + 1)
+        : null;
 
     if (display.mode == ReaderMode.paged) {
       return ReaderPagedView(

@@ -57,9 +57,12 @@ class _GenrePageState extends State<GenrePage> {
           page: page,
         );
         if (batch.isEmpty) break;
-        all.addAll(batch.where((m) =>
-            m.id != '' &&
-            m.genres.any((g) => g.toLowerCase().contains(q))));
+        all.addAll(
+          batch.where(
+            (m) =>
+                m.id != '' && m.genres.any((g) => g.toLowerCase().contains(q)),
+          ),
+        );
         page += 1;
       }
       if (!mounted) return;
@@ -127,14 +130,11 @@ class _GenrePageState extends State<GenrePage> {
                 mainAxisSpacing: AppSpace.loose,
                 crossAxisSpacing: AppSpace.loose,
               ),
-              delegate: SliverChildBuilderDelegate(
-                (context, i) {
-                  final m = show[i];
-                  if (m == null) return const _CellSkeleton();
-                  return MangaPosterCard(manga: m, onTap: () => _openDetail(m));
-                },
-                childCount: min(show.length, columns * 4),
-              ),
+              delegate: SliverChildBuilderDelegate((context, i) {
+                final m = show[i];
+                if (m == null) return const _CellSkeleton();
+                return MangaPosterCard(manga: m, onTap: () => _openDetail(m));
+              }, childCount: min(show.length, columns * 4)),
             ),
           ),
           SliverToBoxAdapter(

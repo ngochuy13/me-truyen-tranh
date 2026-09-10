@@ -1,10 +1,11 @@
-import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter/material.dart';
 
+import '../services/aggregate/active_sources.dart';
 import '../services/manga_api.dart';
 import '../services/source/manga_source.dart';
 import '../services/sync/sync_service.dart';
 import '../theme/tokens.dart';
+import '../utils/vietnamese.dart';
 import '../utils/responsive.dart';
 import '../widgets/glass_card.dart';
 import '../widgets/section_header.dart';
@@ -12,7 +13,15 @@ import '../widgets/status_views.dart';
 
 /// Màn Plugin — quản lý nguồn truyện (mirror `source_page.dart` của chu): liệt
 /// kê **toàn bộ** nguồn đã đăng ký (không chỉ nguồn có backend chạy thật), tìm
-/// nhanh theo tên/host/mô tả, ẩn/hiện lại nguồn, bấm để chuyển sang nguồn đó.
+/// nhanh theo tên/host/mô tả, tắt/bật nguồn, bấm để chọn nguồn ưu tiên.
+///
+/// Màn này làm **hai việc tách bạch**:
+///
+/// * **Chọn nguồn** (bấm vào dòng): nguồn ưu tiên khi một truyện có mặt ở nhiều
+///   nguồn — bản của nó đứng làm đại diện cho thẻ gộp. Trang chủ **không** còn
+///   phụ thuộc lựa chọn này.
+/// * **Tắt / bật nguồn** (công tắc): nguồn tắt thì không góp truyện vào trang
+///   chủ lẫn tìm kiếm nữa. Đây mới là thứ đổi nội dung người dùng thấy.
 class PluginsPage extends StatefulWidget {
   final MangaApi api;
   const PluginsPage({super.key, required this.api});
@@ -25,11 +34,12 @@ class _PluginsPageState extends State<PluginsPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
-  /// Bản trong bộ nhớ của danh sách nguồn đã giấu. Đọc một lần lúc mở màn —
-  /// store nằm trên shared_preferences (async), không đọc lại mỗi lần build.
-  Set<String> _hidden = const {};
+  /// Nguồn đang tắt — đọc từ [ActiveSources], nơi giữ bản trong bộ nhớ dùng
+  /// chung với trang chủ. Trước đây màn này tự đọc kho async và giữ bản riêng,
+  /// nên tắt nguồn xong trang chủ không hề biết.
+  Set<String> get _hidden => ActiveSources.instance.hidden;
 
-  /// Đang xem cả nguồn đã giấu (để hiện lại) hay không.
+  /// Đang xem cả nguồn đã tắt (để bật lại) hay không.
   bool _showHidden = false;
 
   MangaApi get api => widget.api;
@@ -37,8 +47,11 @@ class _PluginsPageState extends State<PluginsPage> {
   @override
   void initState() {
     super.initState();
-    _reloadHidden();
-    // Một lượt đồng bộ chạy nền có thể giấu/hiện nguồn ngay lúc màn đang mở —
+    ActiveSources.instance.addListener(_onSourcesChanged);
+    // Đọc lại kho trên đĩa: màn này mở được mà không đi qua splash (deep link,
+    // test), và một máy khác có thể vừa đồng bộ về trạng thái mới.
+    ActiveSources.instance.load();
+    // Một lượt đồng bộ chạy nền có thể tắt/bật nguồn ngay lúc màn đang mở —
     // không nghe thì danh sách đứng im cho tới lần vào lại.
     SyncService.instance.status.addListener(_reloadHidden);
   }
@@ -46,14 +59,20 @@ class _PluginsPageState extends State<PluginsPage> {
   @override
   void dispose() {
     SyncService.instance.status.removeListener(_reloadHidden);
+    ActiveSources.instance.removeListener(_onSourcesChanged);
     _search.dispose();
     super.dispose();
   }
 
+  void _onSourcesChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Sau một vòng đồng bộ: kho trên đĩa có thể đã đổi, kéo lại vào bản chung.
   void _reloadHidden() {
     HiddenSourceStore.read().then((ids) {
-      if (!mounted || setEquals(ids, _hidden)) return;
-      setState(() => _hidden = ids);
+      if (!mounted) return;
+      ActiveSources.instance.adopt(ids);
     });
   }
 
@@ -61,43 +80,46 @@ class _PluginsPageState extends State<PluginsPage> {
   double _gutter(BuildContext context) =>
       Breakpoints.isWide(context) ? AppSpace.page : AppSpace.loose;
 
-  /// Nguồn **đang dùng** không bao giờ tính là đã giấu — giấu nốt nó là tự nhốt
+  /// Nguồn **đang chọn** không bao giờ tính là đã tắt — tắt nốt nó là tự nhốt
   /// mình: dòng đang chọn biến mất và hết đường đổi sang nguồn khác.
   bool _isHidden(MangaSource s) =>
       s.id != api.source.id && _hidden.contains(s.id);
 
-  /// Số nguồn đang bị giấu (chỉ đếm nguồn thật có trong danh sách).
+  /// Số nguồn đang tắt (chỉ đếm nguồn thật có trong danh sách).
   int get _hiddenCount => SourceRegistry.all.where(_isHidden).length;
 
   /// Lọc theo tên, host hoặc mô tả — người dùng nhớ nguồn qua cái nào cũng có.
-  /// Nguồn đã giấu chỉ lọt vào khi người dùng bấm "Xem".
+  /// So khớp **không dấu**: gõ "truyen qq" vẫn ra "TruyenQQ". Nguồn đã tắt chỉ
+  /// lọt vào khi người dùng bấm "Xem".
   List<MangaSource> _filtered() {
-    final q = _query.trim().toLowerCase();
+    final q = foldForMatch(_query);
     return SourceRegistry.all
         .where((s) => _showHidden || !_isHidden(s))
         .where(
           (s) =>
               q.isEmpty ||
-              s.label.toLowerCase().contains(q) ||
-              s.host.toLowerCase().contains(q) ||
-              s.description.toLowerCase().contains(q),
+              foldForMatch(s.label).contains(q) ||
+              foldForMatch(s.host).contains(q) ||
+              foldForMatch(s.description).contains(q),
         )
         .toList();
   }
 
-  /// Giấu / hiện lại một nguồn, kèm snackbar **Hoàn tác** — bấm nhầm nút mắt
-  /// thì lấy lại được ngay, không phải đi tìm trong danh sách đã giấu.
+  /// Tắt / bật lại một nguồn, kèm snackbar **Hoàn tác** — bấm nhầm công tắc
+  /// thì lấy lại được ngay, không phải đi tìm trong danh sách đã tắt.
   Future<void> _setHidden(MangaSource s, bool hide) async {
     if (hide && s.id == api.source.id) return;
-    if (hide == _hidden.contains(s.id)) return;
-    final next = await HiddenSourceStore.setHidden(s.id, hide);
+    if (!await ActiveSources.instance.setHidden(s.id, hide)) return;
     if (!mounted) return;
-    setState(() => _hidden = next);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(hide ? 'Đã ẩn ${s.label}.' : 'Đã hiện lại ${s.label}.'),
+          content: Text(
+            hide
+                ? 'Đã tắt ${s.label} — trang chủ không lấy truyện ở đây nữa.'
+                : 'Đã bật lại ${s.label}.',
+          ),
           action: SnackBarAction(
             label: 'Hoàn tác',
             onPressed: () => _setHidden(s, !hide),
@@ -204,7 +226,7 @@ class _PluginsPageState extends State<PluginsPage> {
                     const SizedBox(width: AppSpace.tight + 2),
                     Expanded(
                       child: Text(
-                        'Đang ẩn $hiddenCount nguồn',
+                        'Đang tắt $hiddenCount nguồn',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: p.textSecondary,
                         ),
@@ -225,13 +247,13 @@ class _PluginsPageState extends State<PluginsPage> {
                     ? 'Không còn nguồn nào hiện ra.'
                     : 'Không có nguồn nào khớp "$_query".',
                 hint: hiddenCount > 0 && !_showHidden
-                    ? 'Còn $hiddenCount nguồn đang ẩn — xem cả nhóm đó để tìm tiếp.'
+                    ? 'Còn $hiddenCount nguồn đang tắt — xem cả nhóm đó để tìm tiếp.'
                     : null,
                 action: hiddenCount > 0 && !_showHidden
                     ? FilledButton.tonalIcon(
                         onPressed: () => setState(() => _showHidden = true),
                         icon: const Icon(Icons.visibility_outlined),
-                        label: const Text('Xem nguồn đã ẩn'),
+                        label: const Text('Xem nguồn đã tắt'),
                       )
                     : FilledButton.tonalIcon(
                         onPressed: _clearQuery,
@@ -258,7 +280,7 @@ class _PluginsPageState extends State<PluginsPage> {
                           onTap: s == current || _isHidden(s) || !s.hasBackend
                               ? null
                               : () => _switch(s),
-                          // Nguồn đang dùng không có nút ẩn: ẩn nó xong là
+                          // Nguồn đang chọn không có công tắc: tắt nó xong là
                           // hết đường quay lại đổi nguồn khác.
                           onToggleHidden: s == current
                               ? null
@@ -392,7 +414,7 @@ class _SourceTile extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            hidden ? 'Đã ẩn · ${source.host}' : source.host,
+                            hidden ? 'Đã tắt · ${source.host}' : source.host,
                             style: theme.textTheme.bodySmall,
                           ),
                           if (unavailable) ...[
@@ -433,8 +455,8 @@ class _SourceTile extends StatelessWidget {
               const SizedBox(width: AppSpace.tight),
               IconButton(
                 tooltip: hidden
-                    ? 'Hiện lại nguồn này'
-                    : 'Ẩn nguồn này khỏi danh sách',
+                    ? 'Bật lại — lấy truyện từ nguồn này'
+                    : 'Tắt — bỏ nguồn này khỏi trang chủ và tìm kiếm',
                 icon: Icon(
                   hidden
                       ? Icons.visibility_outlined

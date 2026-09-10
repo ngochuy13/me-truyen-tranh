@@ -4,7 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../models/api_types.dart';
 import '../models/manga.dart';
+import '../services/aggregate/active_sources.dart';
+import '../services/aggregate/aggregated_manga.dart';
+import '../services/aggregate/multi_source_feed.dart';
+import '../services/feed_cache.dart';
 import '../services/manga_api.dart';
+import '../services/source/manga_source.dart';
 import '../services/storage/view_mode.dart';
 import '../theme/tokens.dart';
 import '../utils/cover_prefetch.dart';
@@ -32,6 +37,25 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   final ScrollController _scroll = ScrollController();
 
+  /// Các nguồn tham gia lượt gom. Không phải `final`: khung app giữ trang chủ
+  /// sống trong `IndexedStack`, nên bật/tắt nguồn ở tab Nguồn **không** dựng
+  /// lại màn này — phải tự nghe [ActiveSources] mà dựng lại lượt gom.
+  late List<MangaSource> _sources = ActiveSources.instance.list;
+  late AggregatedManga _aggregated = _buildAggregated();
+  late MultiSourceFeed _feed = _aggregated.listing(_filter);
+
+  AggregatedManga _buildAggregated() => AggregatedManga(
+    api: widget.api,
+    sources: _sources,
+    // Nguồn đang chọn giờ chỉ còn một việc: làm bản đại diện khi một truyện có
+    // mặt ở nhiều nguồn.
+    preferred: widget.api.source,
+  );
+
+  /// Khoá cache phụ thuộc tập nguồn đang bật — tắt một nguồn là trang chủ khác
+  /// hẳn, không được lấy lại bản chụp của tập nguồn cũ.
+  String get _scope => FeedCache.scopeKey([for (final s in _sources) s.id]);
+
   MangaFilter _filter = const MangaFilter();
   final List<Manga> _manga = [];
   int _page = 0;
@@ -46,7 +70,11 @@ class _HomePageState extends State<HomePage> {
     _scroll.addListener(_onScroll);
     // Nguồn đổi ở BẤT KỲ đâu (menu ở đây, hay màn Plugin) đều phải nạp lại —
     // nghe ở một chỗ thay vì bắt từng call site nhớ gọi `_reload`.
-    widget.api.sourceListenable.addListener(_reload);
+    // Nguồn ĐANG CHỌN đổi -> chỉ đổi bản đại diện của thẻ gộp, nhưng vẫn phải
+    // dựng lại lượt gom cho thẻ hiện đúng nguồn ưu tiên mới.
+    widget.api.sourceListenable.addListener(_onSourcesChanged);
+    // Bật/tắt nguồn -> đổi hẳn phạm vi gom.
+    ActiveSources.instance.addListener(_onSourcesChanged);
     // Đổi lưới/danh sách ở màn Tìm kiếm cũng phải áp vào đây — một lựa chọn
     // dùng chung, không phải mỗi màn một kiểu.
     ViewModeStore.instance.mode.addListener(_onViewModeChanged);
@@ -60,7 +88,8 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
-    widget.api.sourceListenable.removeListener(_reload);
+    widget.api.sourceListenable.removeListener(_onSourcesChanged);
+    ActiveSources.instance.removeListener(_onSourcesChanged);
     ViewModeStore.instance.mode.removeListener(_onViewModeChanged);
     _scroll.dispose();
     super.dispose();
@@ -68,6 +97,17 @@ class _HomePageState extends State<HomePage> {
 
   void _onViewModeChanged() {
     if (mounted) setState(() {});
+  }
+
+  /// Tập nguồn (hoặc nguồn ưu tiên) vừa đổi: dựng lại lượt gom rồi tải từ đầu.
+  void _onSourcesChanged() {
+    if (!mounted) return;
+    setState(() {
+      _sources = ActiveSources.instance.list;
+      _aggregated = _buildAggregated();
+      _feed = _aggregated.listing(_filter);
+    });
+    _reload();
   }
 
   void _onScroll() {
@@ -95,7 +135,7 @@ class _HomePageState extends State<HomePage> {
   /// (không resolve qua `pump` trong widget test) — chạy nền để không chặn
   /// hiển thị cũng như không phụ thuộc nó để có feed.
   Future<void> _primeFromCache() async {
-    final cached = await widget.api.fetchMangaFromCache(_filter);
+    final cached = await widget.api.fetchMangaFromCache(_filter, scope: _scope);
     if (!mounted || cached == null || !cached.canRender) return;
     // Mạng đã có dữ liệu rồi — cache không đáng xen (tránh flash lưới).
     if (_manga.isNotEmpty) return;
@@ -105,6 +145,9 @@ class _HomePageState extends State<HomePage> {
       _hasMore = true;
       _error = null;
     });
+    // Bộ gom chưa hề phát những truyện này (chúng đến từ cache đĩa) — báo cho
+    // nó biết, không thì cuộn xuống là gặp lại đúng danh sách đang hiện.
+    _feed.skip(cached.stories);
     prefetchCovers(cached.stories, count: 6);
     if (cached.shouldRefresh(DateTime.now())) _fetchSilent();
   }
@@ -113,17 +156,18 @@ class _HomePageState extends State<HomePage> {
   /// tới khi dữ liệu mới về, thay hẳn bằng dữ liệu mới để tránh giật.
   Future<void> _fetchSilent() async {
     try {
-      final list = await widget.api.fetchManga(_filter, page: 1);
+      _feed.reset();
+      final list = await _feed.nextBatch();
       if (!mounted) return;
       setState(() {
         _page = 1;
         _manga
           ..clear()
           ..addAll(list);
-        _hasMore = list.length >= _pageSize;
+        _hasMore = list.isNotEmpty;
         _error = null;
       });
-      widget.api.writeFeedCache(_filter, list);
+      widget.api.writeFeedCache(_filter, list, scope: _scope);
       prefetchCovers(list, count: 6);
     } catch (_) {
       // Giữ cache đang hiển thị — refresh nền không được đánh sập feed.
@@ -138,17 +182,18 @@ class _HomePageState extends State<HomePage> {
     if (_manga.isEmpty) return _reload();
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final list = await widget.api.fetchManga(_filter, page: 1);
+      _feed.reset();
+      final list = await _feed.nextBatch();
       if (!mounted) return;
       setState(() {
         _page = 1;
         _manga
           ..clear()
           ..addAll(list);
-        _hasMore = list.length >= _pageSize;
+        _hasMore = list.isNotEmpty;
         _error = null;
       });
-      widget.api.writeFeedCache(_filter, list);
+      widget.api.writeFeedCache(_filter, list, scope: _scope);
       prefetchCovers(list, count: 6);
     } catch (e) {
       if (!mounted) return;
@@ -174,12 +219,17 @@ class _HomePageState extends State<HomePage> {
     });
     try {
       final next = _page + 1;
-      final list = await widget.api.fetchManga(_filter, page: next);
+      // Bộ gom giữ con trỏ trang riêng cho từng nguồn; `reset` là tín hiệu
+      // "bắt đầu lại", còn lại chỉ việc xin lượt kế tiếp.
+      if (reset) _feed.reset();
+      final list = await _feed.nextBatch();
       if (!mounted) return;
       setState(() {
         _page = next;
         _manga.addAll(list);
-        _hasMore = list.length >= _pageSize;
+        // Bộ gom chỉ trả rỗng khi đã vét sạch mọi nguồn, nên không cần đoán
+        // theo độ dài trang như hồi một nguồn.
+        _hasMore = list.isNotEmpty;
         _loading = false;
         _loadingMore = false;
       });
@@ -187,7 +237,7 @@ class _HomePageState extends State<HomePage> {
       // nháy placeholder khi cuộn nhanh. Trang 1 cũng là bản snapshot cho cache
       // bền (mở lại app lần sau render ngay).
       prefetchCovers(list, count: 6);
-      if (next == 1) widget.api.writeFeedCache(_filter, list);
+      if (next == 1) widget.api.writeFeedCache(_filter, list, scope: _scope);
     } catch (e) {
       if (!mounted) return;
       // Lỗi lúc tải thêm cũng phải dừng vòng cuộn: để `_hasMore` bật thì
@@ -199,9 +249,6 @@ class _HomePageState extends State<HomePage> {
       });
     }
   }
-
-  /// Trang đầy = còn trang sau. Khớp `limit` của backend (MangaDex 20/trang).
-  static const int _pageSize = 20;
 
   /// Mở màn Tìm kiếm riêng — ô nhập ở Home chỉ là cửa vào, search-as-you-type
   /// nằm ở `SearchPage`.
@@ -215,7 +262,13 @@ class _HomePageState extends State<HomePage> {
     // Ngôn ngữ lọc phải xuống tới backend, nếu không màn chi tiết vẫn kéo
     // chương theo ngôn ngữ cũ và hiện "chưa có chương nào".
     if (f.lang != _filter.lang) widget.api.setLang(f.lang);
-    setState(() => _filter = f);
+    setState(() {
+      _filter = f;
+      // Bộ lọc mới = lượt gom mới: con trỏ trang của từng nguồn, đệm và bộ nhớ
+      // "đã phát truyện nào" đều thuộc về bộ lọc cũ. Nguồn không hiểu bộ lọc
+      // mới cũng phải được tính lại từ đầu.
+      _feed = _aggregated.listing(f);
+    });
     _reload();
   }
 
@@ -407,7 +460,16 @@ class _HomePageState extends State<HomePage> {
   void _openDetail(Manga m) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => DetailPage(api: widget.api, mangaId: m.id),
+        builder: (_) => DetailPage(
+          api: widget.api,
+          mangaId: m.id,
+          // Mở đúng nguồn truyện đến từ (trang chủ gom nhiều nguồn), kèm các
+          // bản trùng để dải chọn nguồn hiện ngay.
+          source: m.sourceId.isEmpty
+              ? null
+              : SourceRegistry.byId(m.sourceId),
+          mirrors: m.mirrors,
+        ),
       ),
     );
   }

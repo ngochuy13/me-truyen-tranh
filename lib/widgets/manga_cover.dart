@@ -7,6 +7,11 @@ import '../theme/tokens.dart';
 /// Bìa truyện với placeholder + loading + error.
 class MangaCover extends StatelessWidget {
   final String? url;
+
+  /// Nguồn mà ảnh này thuộc về (`Manga.sourceId`). Rỗng/`null` = nguồn đang
+  /// chọn. Trang chủ gom đa nguồn nên bìa cạnh nhau có thể cần referer khác
+  /// nhau — xem [ImageHeaders].
+  final String? sourceId;
   final double? width;
   final double? height;
   final double radius;
@@ -14,16 +19,15 @@ class MangaCover extends StatelessWidget {
   const MangaCover({
     super.key,
     this.url,
+    this.sourceId,
     this.width,
     this.height,
     this.radius = 8,
   });
 
-  /// Referer theo nguồn đang chọn (một số CDN chặn hotlink).
-  Map<String, String>? get _headers {
-    final r = ImageHeaders.instance.referer.value;
-    return r == null ? null : {'Referer': r};
-  }
+  /// Referer theo **nguồn của chính ảnh này** (một số CDN chặn hotlink).
+  Map<String, String>? get _headers =>
+      ImageHeaders.instance.headersFor(sourceId);
 
   /// Trần decode ảnh vào RAM theo cỡ hiển thị × devicePixelRatio.
   /// Bìa cỡ lớn (1000px+) thường phóng to gấp nhiều lần so với ô hiển thị;

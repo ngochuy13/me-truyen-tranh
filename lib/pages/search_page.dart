@@ -5,6 +5,10 @@ import 'package:flutter/services.dart';
 
 import '../models/api_types.dart';
 import '../models/manga.dart';
+import '../services/aggregate/active_sources.dart';
+import '../services/aggregate/aggregated_manga.dart';
+import '../services/aggregate/multi_source_feed.dart';
+import '../services/source/manga_source.dart';
 import '../services/manga_api.dart';
 import '../services/storage/search_history_store.dart';
 import '../services/storage/view_mode.dart';
@@ -51,6 +55,17 @@ class _SearchPageState extends State<SearchPage> {
   bool _hasText = false;
 
   final List<Manga> _results = [];
+  late final List<MangaSource> _sources = ActiveSources.instance.list;
+  late final AggregatedManga _aggregated = AggregatedManga(
+    api: widget.api,
+    sources: _sources,
+    preferred: widget.api.source,
+  );
+
+  /// Lượt gom của từ khoá hiện tại. Đổi từ khoá là dựng bộ mới: con trỏ trang
+  /// của từng nguồn và bộ nhớ "đã phát truyện nào" đều thuộc về từ khoá cũ.
+  MultiSourceFeed? _feed;
+
   int _page = 0;
   bool _loading = false;
   bool _loadingMore = false;
@@ -61,7 +76,6 @@ class _SearchPageState extends State<SearchPage> {
   final List<Manga> _hot = [];
   bool _hotLoading = false;
 
-  static const int _pageSize = 20;
 
   @override
   void initState() {
@@ -109,7 +123,10 @@ class _SearchPageState extends State<SearchPage> {
       if (!mounted) return;
       final q = value.trim();
       if (q == _query) return;
-      setState(() => _query = q);
+      setState(() {
+        _query = q;
+        _feed = q.isEmpty ? null : _aggregated.search(q);
+      });
       if (q.isEmpty) {
         _resetResults();
       } else {
@@ -150,12 +167,17 @@ class _SearchPageState extends State<SearchPage> {
     });
     try {
       final next = _page + 1;
-      final list = await widget.api.searchManga(q, page: next);
+      final feed = _feed;
+      if (feed == null) return;
+      if (reset) feed.reset();
+      final list = await feed.nextBatch();
       if (!mounted || gen != _generation) return; // kết quả đã cũ
       setState(() {
         _page = next;
         _results.addAll(list);
-        _hasMore = list.length >= _pageSize;
+        // Bộ gom chỉ trả rỗng khi đã vét sạch mọi nguồn, không cần đoán theo
+        // độ dài trang như hồi một nguồn.
+        _hasMore = list.isNotEmpty;
         _loading = false;
         _loadingMore = false;
       });
@@ -178,11 +200,13 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Future<void> _loadHot() async {
-    if (!widget.api.sourceSupportsSorting) return;
+    // Chỉ cần MỘT nguồn đang bật sắp xếp được theo lượt theo dõi là dải này có
+    // dữ liệu — bộ gom tự loại các nguồn không hiểu bộ lọc.
+    const filter = MangaFilter(sort: MangaSort.followedCount);
+    if (!_aggregated.anyServes(filter)) return;
     setState(() => _hotLoading = true);
     try {
-      const filter = MangaFilter(sort: MangaSort.followedCount);
-      final list = await widget.api.fetchManga(filter, page: 1);
+      final list = await _aggregated.listing(filter).nextBatch();
       if (!mounted) return;
       setState(() {
         _hot
@@ -232,7 +256,16 @@ class _SearchPageState extends State<SearchPage> {
   void _openDetail(Manga m) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => DetailPage(api: widget.api, mangaId: m.id),
+        builder: (_) => DetailPage(
+          api: widget.api,
+          mangaId: m.id,
+          // Mở đúng nguồn truyện đến từ (trang chủ gom nhiều nguồn), kèm các
+          // bản trùng để dải chọn nguồn hiện ngay.
+          source: m.sourceId.isEmpty
+              ? null
+              : SourceRegistry.byId(m.sourceId),
+          mirrors: m.mirrors,
+        ),
       ),
     );
   }

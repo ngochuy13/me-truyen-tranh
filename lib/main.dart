@@ -7,6 +7,7 @@ import 'pages/library_page.dart';
 import 'pages/package_page.dart';
 import 'pages/plugins_page.dart';
 import 'pages/settings_page.dart';
+import 'services/aggregate/active_sources.dart';
 import 'services/account/account_controller.dart';
 import 'services/download/download_manager.dart';
 import 'services/manga_api.dart';
@@ -78,6 +79,9 @@ class _RootState extends State<_Root> {
       ThemeStore.instance.load(),
       ReaderDisplayStore.instance.load(),
       ViewModeStore.instance.load(),
+      // Tập nguồn đang bật — trang chủ cần biết NGAY lúc dựng (kho trên đĩa
+      // đọc bất đồng bộ), nên nạp trước khi rời màn splash.
+      ActiveSources.instance.load(),
     ]);
     // Nối đồng bộ vào app (Firebase REST cho user ẩn danh + Firestore).
     SyncService.instance.configure();

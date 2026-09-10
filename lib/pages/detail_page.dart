@@ -4,6 +4,7 @@ import '../models/chapter.dart';
 import '../models/manga.dart';
 import '../services/download/download_manager.dart';
 import '../services/manga_api.dart';
+import '../services/source/manga_source.dart';
 import '../services/storage/history_store.dart';
 import '../services/storage/library_store.dart';
 import '../theme/tokens.dart';
@@ -12,6 +13,7 @@ import '../widgets/detail_read_bar.dart';
 import '../widgets/pill_choice.dart';
 import '../widgets/related_stories.dart';
 import '../widgets/skeleton.dart';
+import '../widgets/mirror_source_bar.dart';
 import '../widgets/status_views.dart';
 import 'detail/detail_chapter_tile.dart';
 import 'detail/detail_description.dart';
@@ -22,7 +24,23 @@ import 'reader_page.dart';
 class DetailPage extends StatefulWidget {
   final MangaApi api;
   final String mangaId;
-  const DetailPage({super.key, required this.api, required this.mangaId});
+
+  /// Nguồn mà truyện này thuộc về — **không nhất thiết là nguồn đang chọn**,
+  /// vì trang chủ gom mọi nguồn đang bật. `null` = nguồn đang chọn (đường
+  /// một-nguồn cũ: tủ truyện, lịch sử đọc).
+  final MangaSource? source;
+
+  /// Các bản cùng truyện ở nguồn khác (`Manga.mirrors`), để dải chọn nguồn
+  /// hiện ngay chứ không phải đợi tải chi tiết xong.
+  final List<Manga> mirrors;
+
+  const DetailPage({
+    super.key,
+    required this.api,
+    required this.mangaId,
+    this.source,
+    this.mirrors = const [],
+  });
 
   @override
   State<DetailPage> createState() => _DetailPageState();
@@ -81,8 +99,8 @@ class _DetailPageState extends State<DetailPage> {
     });
     try {
       final (manga, chapters) = await (
-        widget.api.fetchMangaDetail(widget.mangaId),
-        widget.api.fetchChapters(widget.mangaId),
+        widget.api.fetchMangaDetail(widget.mangaId, from: widget.source),
+        widget.api.fetchChapters(widget.mangaId, from: widget.source),
       ).wait;
       if (!mounted) return;
       setState(() {
@@ -105,7 +123,7 @@ class _DetailPageState extends State<DetailPage> {
     final dm = DownloadManager.instance;
     if (dm.isDownloaded(manga.id, c.id)) return;
     try {
-      final pages = await widget.api.fetchChapterPages(c.id);
+      final pages = await widget.api.fetchChapterPages(c.id, from: widget.source);
       await dm.enqueue(manga: manga, chapter: c, pages: pages);
     } catch (e) {
       if (mounted) {
@@ -222,6 +240,40 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
+  /// Id nguồn của trang này.
+  String get _sourceId => widget.source?.id ?? widget.api.source.id;
+
+  /// Dải chọn nguồn khi truyện có mặt ở nhiều nguồn. Danh sách bản trùng đến
+  /// từ thẻ gộp ở trang chủ (`Manga.mirrors`), không phải từ backend — nên gắn
+  /// lại vào bản đang xem trước khi đưa cho dải.
+  Widget _sourceBar(Manga m) => MirrorSourceBar(
+    manga: m.withOrigin(_sourceId, mirrors: widget.mirrors),
+    onPick: _openMirror,
+  );
+
+  /// Đọc đúng truyện này nhưng ở **nguồn khác**.
+  ///
+  /// `pushReplacement` chứ không `push`: đổi qua lại vài nguồn rồi bấm quay lại
+  /// mà phải bấm năm lần mới thoát được trang truyện là hỏng điều hướng.
+  void _openMirror(Manga picked) {
+    final current = _manga;
+    final siblings = <Manga>[
+      if (current != null) current.withOrigin(_sourceId),
+      for (final other in widget.mirrors)
+        if (other.sourceId != picked.sourceId) other,
+    ];
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => DetailPage(
+          api: widget.api,
+          mangaId: picked.id,
+          source: SourceRegistry.byId(picked.sourceId),
+          mirrors: siblings,
+        ),
+      ),
+    );
+  }
+
   /// Desktop: bố cục 2 cột — thông tin trái | danh sách chương phải (mirror
   /// `detail_view.dart` của chu).
   Widget _buildWide(Manga m, List<Widget> actions) {
@@ -263,6 +315,7 @@ class _DetailPageState extends State<DetailPage> {
             const SizedBox(height: AppSpace.loose),
           ],
           DetailHeader(manga: m, api: widget.api, onGenreTap: _openGenre),
+          _sourceBar(m),
           const SizedBox(height: AppSpace.loose),
           DetailDescription(
             text: m.description,
@@ -273,7 +326,8 @@ class _DetailPageState extends State<DetailPage> {
             const SizedBox(height: AppSpace.section),
             RelatedStories(
               title: 'Cùng tác giả',
-              load: () => widget.api.fetchMangaByAuthor(m.authorId!),
+              load: () =>
+                  widget.api.fetchMangaByAuthor(m.authorId!, from: widget.source),
               excludeId: m.id,
               onTap: (related) => _openDetail(related),
             ),
@@ -401,6 +455,7 @@ class _DetailPageState extends State<DetailPage> {
                   const SizedBox(height: AppSpace.normal),
                 ],
                 DetailHeader(manga: m, api: widget.api, onGenreTap: _openGenre),
+                _sourceBar(m),
                 const SizedBox(height: AppSpace.loose),
                 DetailDescription(
                   text: m.description,

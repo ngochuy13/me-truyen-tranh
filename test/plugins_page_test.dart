@@ -73,8 +73,8 @@ void main() {
   // Catalog có 13 nguồn, nhiều site đã chết hẳn. Người dùng giấu chúng đi cho
   // gọn — nên hai điều phải đúng: giấu được thứ chết, và không bao giờ tự nhốt
   // mình (mất nguồn đang dùng, hoặc không còn đường hiện lại).
-  const hideTip = 'Ẩn nguồn này khỏi danh sách';
-  const showTip = 'Hiện lại nguồn này';
+  const hideTip = 'Tắt — bỏ nguồn này khỏi trang chủ và tìm kiếm';
+  const showTip = 'Bật lại — lấy truyện từ nguồn này';
 
   /// Gõ vào ô lọc để chỉ còn đúng một nguồn trên màn — 13 thẻ thì thẻ cần tìm
   /// nằm ngoài viewport, không tap được.
@@ -121,7 +121,7 @@ void main() {
     await t.tap(hideBtn);
     await t.pumpAndSettle();
 
-    expect(find.text('Đang ẩn 1 nguồn'), findsOneWidget);
+    expect(find.text('Đang tắt 1 nguồn'), findsOneWidget);
     await t.tap(find.text('Xem'));
     await t.pumpAndSettle();
 
@@ -129,7 +129,7 @@ void main() {
     await t.tap(showBtn);
     await t.pumpAndSettle();
     expect(await HiddenSourceStore.read(), isEmpty);
-    expect(find.text('Đang ẩn 1 nguồn'), findsNothing);
+    expect(find.text('Đang tắt 1 nguồn'), findsNothing);
   });
 
   testWidgets('nguồn đã ẩn từ lần mở trước không hiện lại ở lần mở sau', (
@@ -140,7 +140,7 @@ void main() {
     await t.pumpAndSettle();
     await filter(t, secondSource.host);
     expect(find.text(secondSource.label), findsNothing);
-    expect(find.text('Xem nguồn đã ẩn'), findsOneWidget);
+    expect(find.text('Xem nguồn đã tắt'), findsOneWidget);
   });
 
   testWidgets('nguồn đang dùng vẫn hiện dù nằm trong danh sách đã ẩn', (

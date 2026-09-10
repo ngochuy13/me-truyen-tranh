@@ -4,6 +4,7 @@ import '../models/manga.dart';
 import '../theme/tokens.dart';
 import 'glass_card.dart';
 import 'manga_cover.dart';
+import 'source_count_badge.dart';
 
 /// Thẻ truyện dạng dọc (bìa trên, thông tin dưới) — dùng cho lưới desktop,
 /// mirror `StoryPosterCard` của me-truyen-chu.
@@ -37,6 +38,7 @@ class MangaPosterCard extends StatelessWidget {
                 children: [
                   MangaCover(
                     url: manga.coverUrl,
+                    sourceId: manga.sourceId,
                     width: double.infinity,
                     height: double.infinity,
                     radius: 0,
@@ -46,6 +48,15 @@ class MangaPosterCard extends StatelessWidget {
                       left: AppSpace.tight,
                       top: AppSpace.tight,
                       child: _StatusPill(text: _statusLabel),
+                    ),
+                  if (manga.sourceCount > 1)
+                    Positioned(
+                      right: AppSpace.tight,
+                      top: AppSpace.tight,
+                      child: SourceCountBadge(
+                        count: manga.sourceCount,
+                        onCover: true,
+                      ),
                     ),
                 ],
               ),

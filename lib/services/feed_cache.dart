@@ -99,6 +99,24 @@ class FeedCache {
     } catch (_) {}
   }
 
+  /// Khoá cache cho lượt gom **đa nguồn**, thay cho id một nguồn.
+  ///
+  /// Phụ thuộc đúng tập nguồn đang bật: bật/tắt một nguồn là đổi hẳn nội dung
+  /// trang chủ, mà cache cũ vẫn còn hạn thì tắt nguồn xong vẫn thấy truyện của
+  /// nó thêm mười phút nữa.
+  ///
+  /// Băm bằng FNV-1a viết tay chứ không dùng `Object.hashAll`: khoá này thành
+  /// **tên file trên đĩa**, phải cho ra cùng một giá trị ở mọi phiên bản Dart,
+  /// không thì mỗi lần nâng SDK là toàn bộ cache thành rác không ai dọn.
+  static String scopeKey(Iterable<String> sourceIds) {
+    final ids = sourceIds.toList()..sort();
+    var hash = 0x811c9dc5;
+    for (final unit in ids.join(',').codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xFFFFFFFF;
+    }
+    return 'all-${ids.length}-${hash.toRadixString(36)}';
+  }
+
   static Future<File> _fileFor(String sourceId, MangaFilter f) async {
     final dir = await _cacheDir();
     return File(
@@ -124,26 +142,38 @@ class FeedCache {
     'rating': m.rating,
     'followCount': m.followCount,
     'year': m.year,
+    // Nguồn gốc phải sống sót qua cache: mở lại app mà mất nó thì thẻ nào cũng
+    // mở nhầm sang nguồn đang chọn, và huy hiệu "N nguồn" biến mất.
+    'source': m.sourceId,
+    // Đệ quy đúng một tầng — `Manga.mirrors` của các bản phụ luôn rỗng.
+    'mirrors': [for (final x in m.mirrors) _encode(x)],
   };
 
   static List<Manga> _decodeStories(dynamic raw) {
     if (raw is! List) return const [];
-    return raw.whereType<Map>().map<Manga>((e) {
-      final m = e.cast<String, dynamic>();
-      return Manga(
-        id: m['id']?.toString() ?? '',
-        title: m['title']?.toString() ?? '',
-        description: m['description']?.toString() ?? '',
-        authors: _strList(m['authors']),
-        genres: _strList(m['genres']),
-        status: m['status']?.toString() ?? '',
-        coverUrl: m['cover']?.toString(),
-        latestChapter: m['latestChapter']?.toString(),
-        rating: (m['rating'] as num?)?.toDouble() ?? 0,
-        followCount: (m['followCount'] as num?)?.toInt() ?? 0,
-        year: (m['year'] as num?)?.toInt(),
-      );
-    }).toList();
+    return raw.whereType<Map>().map<Manga>(_decodeManga).toList();
+  }
+
+  static Manga _decodeManga(Map e) {
+    final m = e.cast<String, dynamic>();
+    return Manga(
+      id: m['id']?.toString() ?? '',
+      title: m['title']?.toString() ?? '',
+      description: m['description']?.toString() ?? '',
+      authors: _strList(m['authors']),
+      genres: _strList(m['genres']),
+      status: m['status']?.toString() ?? '',
+      coverUrl: m['cover']?.toString(),
+      latestChapter: m['latestChapter']?.toString(),
+      rating: (m['rating'] as num?)?.toDouble() ?? 0,
+      followCount: (m['followCount'] as num?)?.toInt() ?? 0,
+      year: (m['year'] as num?)?.toInt(),
+      sourceId: m['source']?.toString() ?? '',
+      mirrors: [
+        for (final x in (m['mirrors'] as List? ?? const []).whereType<Map>())
+          _decodeManga(x),
+      ],
+    );
   }
 
   static List<String> _strList(dynamic v) {

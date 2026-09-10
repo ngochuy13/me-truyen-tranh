@@ -20,6 +20,21 @@ class Manga {
   /// bổ sung riêng mới làm vỡ định dạng file đang lưu.
   final String? authorId;
 
+  /// Nguồn mà **bản truyện này** đến từ. Rỗng = bản của nguồn đang chọn (đường
+  /// một-nguồn cũ: màn hình đã biết nguồn nên không cần ghi lại).
+  ///
+  /// Do lớp gom đa nguồn gắn vào sau khi backend trả về, không phải mapper —
+  /// nhờ vậy các mapper không phải biết gì về chuyện gom nguồn.
+  final String sourceId;
+
+  /// Các bản **cùng một truyện** ở nguồn khác (site clone dùng chung kho).
+  /// Mỗi phần tử đã gắn [sourceId] của nó và có [mirrors] rỗng — chỉ một tầng,
+  /// không đệ quy.
+  final List<Manga> mirrors;
+
+  /// Số nguồn đang có truyện này (kể cả bản đại diện) — con số trên huy hiệu.
+  int get sourceCount => mirrors.length + 1;
+
   const Manga({
     required this.id,
     required this.title,
@@ -33,7 +48,55 @@ class Manga {
     this.followCount = 0,
     this.year,
     this.authorId,
+    this.sourceId = '',
+    this.mirrors = const [],
   });
+
+  /// Bản sao đã gắn nguồn gốc [sourceId] và danh sách [mirrors].
+  ///
+  /// Chỉ hai trường này đổi được — mọi trường khác là dữ liệu của backend, sửa
+  /// ở tầng gom là đang bịa.
+  Manga withOrigin(String sourceId, {List<Manga> mirrors = const []}) => Manga(
+    id: id,
+    title: title,
+    description: description,
+    authors: authors,
+    genres: genres,
+    status: status,
+    coverUrl: coverUrl,
+    latestChapter: latestChapter,
+    rating: rating,
+    followCount: followCount,
+    year: year,
+    authorId: authorId,
+    sourceId: sourceId,
+    mirrors: mirrors,
+  );
+
+  /// Vá những trường [other] có mà bản này thiếu.
+  ///
+  /// Dùng khi gộp nhiều nguồn (nguồn A thiếu bìa mà nguồn B có) và khi màn chi
+  /// tiết vá dữ liệu đầy đủ lên bản tóm tắt đang hiển thị. Nguồn gốc cũng chỉ
+  /// **vá chỗ trống**: dữ liệu chi tiết từ backend không mang nguồn gốc, giữ
+  /// nguyên vế trái thì trang vừa tải xong là mất dải chọn nguồn.
+  Manga fillGapsFrom(Manga other) => Manga(
+    id: id,
+    title: title.isEmpty ? other.title : title,
+    description: description.isEmpty ? other.description : description,
+    authors: authors.isEmpty ? other.authors : authors,
+    genres: genres.isEmpty ? other.genres : genres,
+    status: status.isEmpty ? other.status : status,
+    coverUrl: (coverUrl == null || coverUrl!.isEmpty)
+        ? other.coverUrl
+        : coverUrl,
+    latestChapter: latestChapter ?? other.latestChapter,
+    rating: rating == 0 ? other.rating : rating,
+    followCount: followCount == 0 ? other.followCount : followCount,
+    year: year ?? other.year,
+    authorId: authorId ?? other.authorId,
+    sourceId: sourceId.isEmpty ? other.sourceId : sourceId,
+    mirrors: mirrors.isEmpty ? other.mirrors : mirrors,
+  );
 
   /// Bản gọn để lưu vào thư viện/local (chỉ trường cần render + mở lại).
   Map<String, dynamic> toStore() => {

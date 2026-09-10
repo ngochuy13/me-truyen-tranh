@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/manga.dart';
 import '../theme/tokens.dart';
 import 'manga_cover.dart';
+import 'source_count_badge.dart';
 
 /// Ô truyện trong danh sách: bìa trái + thông tin phải.
 class MangaTile extends StatelessWidget {
@@ -39,7 +40,7 @@ class MangaTile extends StatelessWidget {
               SizedBox(
                 width: AppControl.coverWidth,
                 height: AppControl.coverHeight,
-                child: MangaCover(url: manga.coverUrl),
+                child: MangaCover(url: manga.coverUrl, sourceId: manga.sourceId),
               ),
               const SizedBox(width: AppSpace.loose),
               Expanded(
@@ -52,13 +53,24 @@ class MangaTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall,
                     ),
-                    if (manga.authors.isNotEmpty) ...[
+                    if (manga.authors.isNotEmpty ||
+                        manga.sourceCount > 1) ...[
                       const SizedBox(height: AppSpace.xs),
-                      Text(
-                        manga.authors.join(', '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              manga.authors.join(', '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                          if (manga.sourceCount > 1) ...[
+                            const SizedBox(width: AppSpace.tight),
+                            SourceCountBadge(count: manga.sourceCount),
+                          ],
+                        ],
                       ),
                     ],
                     const SizedBox(height: AppSpace.normal),

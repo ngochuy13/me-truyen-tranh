@@ -23,23 +23,21 @@ int decodeWidth(double logicalWidth, double devicePixelRatio) {
 /// bị GC kéo ImageInfo đi theo.
 void prefetchCovers(List<Manga> covers, {int count = 6}) {
   if (count <= 0 || covers.isEmpty) return;
-  final headers = _refererHeaders();
   final end = count >= covers.length ? covers.length : count;
   for (var i = 0; i < end; i++) {
     final url = covers[i].coverUrl;
     if (url == null || url.isEmpty) continue;
     try {
-      final provider = CachedNetworkImageProvider(url, headers: headers);
+      // Referer tra theo nguồn của **chính truyện đó**: danh sách gom đa nguồn
+      // nên hai bìa cạnh nhau có thể cần hai referer khác nhau.
+      final provider = CachedNetworkImageProvider(
+        url,
+        headers: ImageHeaders.instance.headersFor(covers[i].sourceId),
+      );
       final stream = provider.resolve(const ImageConfiguration());
       stream.addListener(ImageStreamListener((_, _) {}));
     } catch (_) {
       // Bìa hỏng không được làm đổ luồng prefetch.
     }
   }
-}
-
-/// Referer theo nguồn đang chọn — một số CDN chặn hotlink thành 403 nếu thiếu.
-Map<String, String>? _refererHeaders() {
-  final r = ImageHeaders.instance.referer.value;
-  return r == null ? null : {'Referer': r};
 }

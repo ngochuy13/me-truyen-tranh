@@ -23,3 +23,6 @@
 
 ## 2026-09-04 (lượt 6)
 - Log lại: truyenhot, metruyenchu ổn định 200. toptruyenzone2 intermittent (200↔000) — có nội dung khi 200, không dead, theo dõi.
+## 2026-09-10 — health-check tuần hoàn
+Kết quả: không có thay đổi. Cả 4 repo ≥10 nguồn healthy.
+## 2026-09-10 (lượt lặp :07) — health-check: không có thay đổi. ≥10 healthy ở cả 4 repo; truyen-tranh đã re-check mangadex/truyenqq/comick, podcast re-check vnexpress/pinecast/vietnamnet — tất cả 200.

@@ -7,9 +7,10 @@
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl/DNS)."
+    "notes": "200 healthy (curl/DNS).",
+    "latencyMs": 539
   },
   {
     "id": "truyenqq",
@@ -19,9 +20,10 @@
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl/DNS)."
+    "notes": "200 healthy (curl/DNS).",
+    "latencyMs": 508
   },
   {
     "id": "foxtruyen",
@@ -55,9 +57,10 @@
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "200 healthy (curl/DNS)."
+    "notes": "200 healthy (curl/DNS).",
+    "latencyMs": 720
   },
   {
     "id": "truyenqqvn",
@@ -67,9 +70,10 @@
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-10",
     "inApp": true,
-    "notes": "Domain thật truyenqq.com.vn (403 Just a moment = Cloudflare bot-check, site còn sống, backend app có header riêng). Lượt trước WARN nhầm do test sai domain."
+    "notes": "Domain thật truyenqq.com.vn (403 Just a moment = Cloudflare bot-check, site còn sống, backend app có header riêng). Lượt trước WARN nhầm do test sai domain.",
+    "latencyMs": 594
   },
   {
     "id": "mangaball",

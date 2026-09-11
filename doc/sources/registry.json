@@ -2,7 +2,7 @@
   {
     "id": "mangadex",
     "name": "mangadex",
-    "baseUrl": null,
+    "baseUrl": "https://api.mangadex.org",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
@@ -15,7 +15,7 @@
   {
     "id": "truyenqq",
     "name": "truyenqq",
-    "baseUrl": null,
+    "baseUrl": "https://truyenqqko.com",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
@@ -28,31 +28,31 @@
   {
     "id": "foxtruyen",
     "name": "foxtruyen",
-    "baseUrl": null,
+    "baseUrl": "https://foxtruyen2.com",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-11",
     "inApp": true,
     "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "nettruyenar",
     "name": "nettruyenar",
-    "baseUrl": null,
+    "baseUrl": "https://nettruyenar.com",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-11",
     "inApp": true,
     "notes": "200 healthy (curl/DNS)."
   },
   {
     "id": "comick",
     "name": "comick",
-    "baseUrl": null,
+    "baseUrl": "https://comick.live",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
@@ -65,7 +65,7 @@
   {
     "id": "truyenqqvn",
     "name": "truyenqqvn",
-    "baseUrl": null,
+    "baseUrl": "https://truyenqq.com.vn",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
@@ -78,7 +78,7 @@
   {
     "id": "mangaball",
     "name": "mangaball",
-    "baseUrl": null,
+    "baseUrl": "https://mangaball.net",
     "type": "scrape",
     "auth": "none",
     "pricing": "free",
@@ -107,7 +107,7 @@
     "auth": "none",
     "pricing": "free",
     "status": "healthy",
-    "lastCheckedAt": "2026-09-04",
+    "lastCheckedAt": "2026-09-11",
     "inApp": true,
     "notes": "200 healthy (curl/DNS)."
   },
@@ -146,5 +146,93 @@
     "lastCheckedAt": "2026-09-04",
     "inApp": true,
     "notes": "200 healthy (curl/DNS)."
+  },
+  {
+    "id": "thegioitruyen",
+    "name": "Thế Giới Truyện",
+    "baseUrl": "https://thegioitruyen.vn",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 3888,
+      "note": "Truyện tranh VN, ~3900 truyện"
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /?s=<tên>",
+      "GET /truyen/<slug>/",
+      "GET /truyen/<slug>/chap-<n>/"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "WebSearch + verify curl",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 1400,
+    "inApp": false,
+    "notes": "WordPress riêng, engine tgt- (tgt-card-title/tgt-read-btns), slug sạch, search ?s=. Ảnh qua proxy nội bộ /wp-content/plugins/tgt-comic-sync/qq-img-proxy.php (host=hinhhinh.com) → implement cần imageHeaders/referer thegioitruyen.vn. Kho khác hoàn toàn NetTruyen/TruyenQQ/otruyen. Đủ list+detail+search+chapter."
+  },
+  {
+    "id": "nhattruyen",
+    "name": "NhatTruyen",
+    "baseUrl": "https://nhattruyen.me",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /?s=<tên>",
+      "GET /<slug>/",
+      "GET /<slug>/chapter-<n>/"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi + WebSearch",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 616,
+    "inApp": false,
+    "notes": "WordPress, slugs riêng (con-tim-rung-dong-2...), search ?s=, chapter ./chapter-<n>/. NGHI mirror otruyen: ảnh qua sv1.otruyencdn.com (/uploads/../chapter_<n>/page_<m>.jpg) — chung pipeline scan với otruyen.cc (đã có catalog). Chưa đủ chứng cứ cross-check chương; ghi nghi vấn, đừng tự gộp. Nếu xác nhận mirror otruyen thì chuyển rejected+mirrorOf."
+  },
+  {
+    "id": "doctruyen3q",
+    "name": "DocTruyen3Q",
+    "baseUrl": "https://doctruyen3q.me",
+    "status": "rejected",
+    "foundVia": "keiyoushi src/vi",
+    "notes": "Fresh WordPress blog mặc định (hello-world/sample-page default) — không có nội dung truyện thật. .net trả 400."
+  },
+  {
+    "id": "damconuong",
+    "name": "Đảm Cô Nương",
+    "baseUrl": "https://damconuong.com",
+    "status": "rejected",
+    "foundVia": "keiyoushi src/vi",
+    "notes": "Redirect sang URL tracking/spam torroclk.com → không còn là site truyện."
+  },
+  {
+    "id": "luottruyen17",
+    "name": "Lượt Truyện 17",
+    "baseUrl": "https://luottruyen17.com",
+    "status": "rejected",
+    "foundVia": "keiyoushi src/vi",
+    "notes": "Engine NetTruyen (tim-truyen/... genres, khớp luottruyen16 đã có catalog) — cùng kho, mirror tiềm năng của luottruyen. Không thêm vì trùng kho NetTruyen đã có backended."
+  },
+  {
+    "id": "thienthaitruyen",
+    "name": "Thiên Thái Truyện",
+    "baseUrl": "https://thienthaitruyen.com",
+    "status": "untested",
+    "foundVia": "keiyoushi src/vi",
+    "notes": "Timeout (000) từ môi trường — chưa verify được, retry lượt sau."
   }
 ]

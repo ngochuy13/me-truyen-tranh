@@ -27,3 +27,16 @@
 Kết quả: không có thay đổi. Cả 4 repo ≥10 nguồn healthy.
 ## 2026-09-10 (lượt lặp :07) — health-check: không có thay đổi. ≥10 healthy ở cả 4 repo; truyen-tranh đã re-check mangadex/truyenqq/comick, podcast re-check vnexpress/pinecast/vietnamnet — tất cả 200.
 ## 2026-09-10 (lượt lặp) — health-check xoay vòng: jikan, kitsu, mangadex, vnexpress-rss, pinecast đều 200. Không có thay đổi.
+## 2026-09-11 10:17 — discover · hướng: keiyoushi src/vi + WebSearch site truyện VN
+### ĐẠT
+- **thegioitruyen** (thegioitruyen.vn) — WordPress engine tgt riêng, ~3900 truyện, slug sạch, đủ list+detail+search+chapter. Ảnh qua proxy tgt-comic-sync (referer cần khi implement). Kho khác hẳn NetTruyen/TruyenQQ/otruyen.
+- **nhattruyen** (nhattruyen.me) — WordPress slugs riêng, đủ list+detail+search+chapter. NGHI mirror otruyen (ảnh sv1.otruyencdn.com chung pipeline) — ghi nghi vấn, chưa tự gộp.
+### TRƯỢT / LOẠI
+- **doctruyen3q.me** — WP blog trống (default posts). .net 400.
+- **damconuong.com** — redirect spam torroclk.
+- **luottruyen17.com** — mirror NetTruyen engine (trùng kho luottruyen16 có sẵn).
+- **thienthaitruyen.com** — timeout, chưa verify (untested).
+### Hướng lượt sau
+- Verify thienthaitruyen khi network ổn; dò thêm src/vi còn lại (mimi, vinahentai nsfw bỏ, truyenvn) + kho khác loại (manhwa màu, truyện chữ ngắn). Chưa đạt TARGET=3 (mới 2).
+### Health-check
+- foxtruyen, nettruyenar, suicaodex — 200 (09-11). Không nguồn nào tụt.

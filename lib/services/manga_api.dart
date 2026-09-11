@@ -16,6 +16,7 @@ import 'source/image_headers.dart';
 import 'source/manga_source.dart';
 import 'source/source_backend.dart';
 import 'toptruyenzone2/toptruyenzone2_source.dart';
+import 'thegioitruyen/thegioitruyen_backend.dart';
 import 'truyenqq/truyenqq_source.dart';
 import 'truyenqqvn/truyenqqvn_source.dart';
 import 'vivicomic/vivicomic_source.dart';
@@ -73,6 +74,7 @@ class MangaApi {
     'toptruyenzone2': () => TopTruyenZone2Backend(),
     'vivicomic': () => ViviComicBackend(),
     'yurineko': () => YurinekoBackend(),
+    'thegioitruyen': () => ThegioitruyenBackend(),
   };
 
   final Map<String, SourceBackend Function()> _factories;
@@ -269,7 +271,10 @@ class MangaApi {
   /// lỗi — chỉ quan sát trạng thái, ngoại lệ vẫn ném lên cho caller xử lý như
   /// trước, nên quyết định "nguồn lỗi" trong UI là lặng lẽ, không thay đổi
   /// hành vi đã có.
-  Future<T> _trackHealthy<T>(Future<T> Function() call, {String? sourceId}) async {
+  Future<T> _trackHealthy<T>(
+    Future<T> Function() call, {
+    String? sourceId,
+  }) async {
     // Cờ phải rơi vào đúng backend của lượt gọi: lượt gom đa nguồn chạy song
     // song nhiều nguồn, ghi hết vào backend "đang chọn" là nguồn đang chọn bị
     // đổ oan lỗi của nguồn khác.
@@ -383,8 +388,10 @@ class MangaApi {
     final sid = _idOf(from);
     return _chaptersCache.get(
       _cacheKey(id, from),
-      () =>
-          _trackHealthy(() => _backendFor(sid).fetchChapters(id), sourceId: sid),
+      () => _trackHealthy(
+        () => _backendFor(sid).fetchChapters(id),
+        sourceId: sid,
+      ),
     );
   }
 

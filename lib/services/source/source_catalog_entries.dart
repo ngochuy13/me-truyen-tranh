@@ -242,4 +242,11 @@ const sourceCatalogEntries = <MangaSource>[
     host: 'mangafire.to',
     description: 'Kho truyện tranh EN.',
   ),
+  MangaSource(
+    id: 'thegioitruyen',
+    label: 'Thế Giới Truyện',
+    host: 'thegioitruyen.vn',
+    description: 'Truyện tranh Việt hoá, kho riêng engine tgt-.',
+    hasBackend: true,
+  ),
 ];

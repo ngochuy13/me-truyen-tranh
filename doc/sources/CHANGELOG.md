@@ -40,3 +40,20 @@ Kết quả: không có thay đổi. Cả 4 repo ≥10 nguồn healthy.
 - Verify thienthaitruyen khi network ổn; dò thêm src/vi còn lại (mimi, vinahentai nsfw bỏ, truyenvn) + kho khác loại (manhwa màu, truyện chữ ngắn). Chưa đạt TARGET=3 (mới 2).
 ### Health-check
 - foxtruyen, nettruyenar, suicaodex — 200 (09-11). Không nguồn nào tụt.
+
+## 2026-09-11 10:55 — discover · hướng: keiyoushi src/vi còn lại + WebSearch manhwa màu/webtoon khác kho
+me-truyen-tranh catalog đã rất dày (~37 host truyện VN + 12 backend in-app). Nhắm kho khác loại (đam mỹ, manhwa màu, webtoon).
+
+**ẨN/loại trong lượt này (4 rejected):**
+- `dualeotruyen` — Dưa Leo (đam mỹ/boylove + full màu, kho khác loại thật) nhưng dualeotruyen.com nằm sau parklogic/ad-redirect (router.parklogic.com, ad-block detect, JS redirect); host live đổi tên liên tục (dualeotruyenhx.com→dualeotruyengl.com cũng timeout). Loại, pattern damconuong.
+- `truyenvn` — truyenvn.net shell rỗng 114 bytes (không wp-content/link). Keiyoushi khai Madara nhưng host không phục vụ nội dung. (Catalog app đã có truyenvn.sbs.)
+- `manhuarock` — manhuarock4.site là parked domain: root <title> rỗng + meta referrer parking, detail .html 404, "chapter list" trong search là SEO content-gen. Không phải kho thật.
+- `dtruyenn` — TruyenChu (dtruyenn.com) chỉ là promo truyenchu.app, không có catalog đứng lập; NetTruyen-clone.
+
+**Các nguồn "0 mới" vì rào cản nội dung từ env:** mangak.site, minotruyen, mimi, tuitruyen, truyenvn.vip — 000 from env (không phải chết, nghi geo/env block). valvrareteam/zingtruyennew đã loại lượt ngày 10. thienthaitruyen retry 3 domain đều 000 — giữ `untested`.
+
+**Health-check đúng host code (5 nguồn in-app cũ nhất 09-04):**
+- vivicomic.com 200, nettruyen.gg 200, yurinekoz.com 200, suicaodex.com 200 — healthy.
+- toptruyenzone2 (`www.toptruyenzone10.com`) — 000 ×3 lượt này. Giữ nguyên (đã biết intermittent 200↔000, có nội dung khi 200, không dead — cần 3 fail cách ≥24h mới dead). Theo dõi.
+
+**Hướng lượt sau:** catalog VN truyện tranh đã gần kín; chuyển hướng: (1) verify các host 000 bằng timeout dài/xoay geo để lọc mirror vs kho thật; (2) dò kho manhwa màu/chuyên loại qua vBook-extensions (8ternal, 123truyen, khotruyentranh) thay vì keiyoushi — có thể lộ kho khác loại chưa trong catalog.

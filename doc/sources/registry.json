@@ -233,6 +233,94 @@
     "baseUrl": "https://thienthaitruyen.com",
     "status": "untested",
     "foundVia": "keiyoushi src/vi",
-    "notes": "Timeout (000) từ môi trường — chưa verify được, retry lượt sau."
+    "notes": "Timeout (000) từ môi trường — chưa verify được, retry lượt sau. (2026-09-11 retry .com/.xyz/.vip đều 000 từ env, chưa kết luận.)"
+  },
+  {
+    "id": "dualeotruyen",
+    "name": "Dưa Leo Truyện",
+    "baseUrl": "https://dualeotruyen.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Đam mỹ/boylove + full-màu (Dưa Leo Group)"
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi dualeotruyen + WebSearch",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "dualeotruyen.com sau parklogic/ad-redirect (router.parklogic.com, ad-block detect, JS redirect) → parked. Host live đổi tên miền liên tục (dualeotruyenhx.com→dualeotruyengl.com cũng timeout từ env). Dưa Leo là kho đam mỹ/boylove khác loại nhưng domain-hoppy + JS gate → loại (pattern damconuong)."
+  },
+  {
+    "id": "truyenvn",
+    "name": "truyenvn",
+    "baseUrl": "https://truyenvn.net",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi truyenvn (Madara) + WebSearch",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "truyenvn.net trả shell rỗng 114 bytes (không wp-content, không link truyện) → landing chết. Keiyoushi khai là Madara site nhưng host không phục vụ nội dung. (Chú ý: catalog app đã có truyenvn.sbs — kiểm tra trùng host khi implement.)"
+  },
+  {
+    "id": "manhuarock",
+    "name": "Manhuarock",
+    "baseUrl": "https://manhuarock4.site",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Manhwa/manhua màu (tự nhận)"
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (manhwa màu)",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 950,
+    "inApp": false,
+    "notes": "Parked domain: root trả 200 nhưng <title> rỗng + meta referrer parking; trang detail (.html) 404; 'chapter list' trong search là SEO content-gen. Không phải kho thật → loại (pattern damconuong)."
+  },
+  {
+    "id": "dtruyenn",
+    "name": "TruyenChu (dtruyenn)",
+    "baseUrl": "https://dtruyenn.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (NetTruyen-family)",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 500,
+    "inApp": false,
+    "notes": "Trang 200 nhưng chỉ là promo cho truyenchu.app (link nội bộ trỏ app), không có catalog truyện đứng lập. NetTruyen-clone, không phải kho riêng → loại."
   }
 ]

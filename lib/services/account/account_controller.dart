@@ -31,6 +31,7 @@ class AccountController {
   static const _tokenKey = 'auth_token';
   static const _refreshKey = 'auth_refresh_token';
   static const _uidKey = 'auth_user_id';
+  static const _emailKey = 'auth_login_email';
 
   final ValueNotifier<AppUser?> _user = ValueNotifier(null);
   final ValueNotifier<bool> _busy = ValueNotifier(false);
@@ -91,15 +92,32 @@ class AccountController {
     }
   }
 
+  /// Email của lần đăng nhập gần nhất — biểu mẫu điền sẵn ô Email từ đây, giữ
+  /// lại **qua cả đăng xuất** để lần sau không phải gõ lại địa chỉ.
+  ///
+  /// Chỉ email, không có mật khẩu: mật khẩu để Keychain (iOS) / Autofill
+  /// (Android) giữ, chúng mã hoá theo thiết bị còn SharedPreferences thì không.
+  Future<String> lastEmail() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getString(_emailKey) ?? '';
+  }
+
   /// Đăng nhập bằng email + mật khẩu.
-  Future<void> login(String email, String password) =>
-      _authenticate(() => auth.signIn(email, password));
+  Future<void> login(String email, String password) {
+    final e = email.trim();
+    return _authenticate(() => auth.signIn(e, password), email: e);
+  }
 
   /// Đăng ký tài khoản mới rồi đăng nhập luôn.
-  Future<void> register(String email, String password) =>
-      _authenticate(() => auth.signUp(email, password));
+  Future<void> register(String email, String password) {
+    final e = email.trim();
+    return _authenticate(() => auth.signUp(e, password), email: e);
+  }
 
-  Future<void> _authenticate(Future<FirebaseSession> Function() action) async {
+  Future<void> _authenticate(
+    Future<FirebaseSession> Function() action, {
+    required String email,
+  }) async {
     _setBusy(true);
     try {
       final s = await action();
@@ -109,6 +127,7 @@ class AccountController {
         userId: s.localId,
       );
       await _saveSession();
+      await _saveLoginEmail(email);
       _user.value = AppUser.fromSession(localId: s.localId);
       notifyUser();
     } finally {
@@ -147,6 +166,11 @@ class AccountController {
     await p.setString(_tokenKey, s.idToken);
     await p.setString(_refreshKey, s.refreshToken);
     await p.setString(_uidKey, s.userId);
+  }
+
+  Future<void> _saveLoginEmail(String email) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_emailKey, email);
   }
 
   Future<void> _clearSession() async {

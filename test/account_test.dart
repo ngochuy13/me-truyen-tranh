@@ -119,6 +119,30 @@ void main() {
       expect(p.getString('auth_token'), isNull);
     });
 
+    test('nhớ email đăng nhập, giữ nguyên sau khi đăng xuất', () async {
+      AccountController.instance.forTest(auth: _rest(_fbClient()));
+      await AccountController.instance.login('  a@b.c  ', 'pass');
+      expect(await AccountController.instance.lastEmail(), 'a@b.c');
+      // Đăng xuất chỉ xoá phiên: email còn lại để lần sau điền sẵn.
+      await AccountController.instance.logout();
+      expect(await AccountController.instance.lastEmail(), 'a@b.c');
+    });
+
+    test('login hỏng thì không ghi đè email đã nhớ', () async {
+      AccountController.instance.forTest(
+        auth: _rest(
+          _fbClient(
+            error: {'code': 'INVALID_LOGIN_CREDENTIALS', 'status': 400},
+          ),
+        ),
+      );
+      await expectLater(
+        AccountController.instance.login('go-nham@x.y', 'sai'),
+        throwsA(isA<FirebaseAuthException>()),
+      );
+      expect(await AccountController.instance.lastEmail(), isEmpty);
+    });
+
     test('setEnabled(false) tự đăng xuất', () async {
       AccountController.instance.forTest(auth: _rest(_fbClient()));
       await AccountController.instance.login('a@b.c', 'pass');

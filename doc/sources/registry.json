@@ -322,5 +322,670 @@
     "latencyMs": 500,
     "inApp": false,
     "notes": "Trang 200 nhưng chỉ là promo cho truyenchu.app (link nội bộ trỏ app), không có catalog truyện đứng lập. NetTruyen-clone, không phải kho riêng → loại."
+  },
+  {
+    "id": "loppytoonn",
+    "name": "LoppyToon",
+    "baseUrl": "https://loppytoonn.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Trung Quốc/josei, một ít novel kèm hình"
+    },
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi/loppytoon",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 436,
+    "inApp": false,
+    "endpointsTested": [
+      "GET / (danh sách mới cập nhật)",
+      "GET /danh-sach-truyen/truyen-tranh (browse)",
+      "GET /truyen/<slug> (detail)",
+      "GET /truyen/<slug>/chap-<n> (chapter, ảnh trên sv2.loppytoonn.com)",
+      "GET /api/search-story?keyword=<q> (JSON)"
+    ],
+    "notes": "Kho khác hẳn thể loại truyện VN hiện có (Trung/josei/manhwa full màu, kèm vài truyện hình 'novel'). SSR đầy đủ: list + detail + chapter ảnh thật trên CDN riêng sv2.loppytoonn.com. Có API JSON tìm kiếm sạch (/api/search-story). Đã sample trang mới cập nhật — không trùng slug/kho với NetTruyen/TruyenQQ/otruyen. Ảnh CDN cần Referer/referer khi implement."
+  },
+  {
+    "id": "truyentranhdammyy",
+    "name": "Meomeoteam (Truyện tranh đam mỹ)",
+    "baseUrl": "https://truyentranhdammyy.site",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Đam mỹ / boylove / nam-gia-nữ chuyên sâu"
+    },
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi/truyentranhdammy",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 345,
+    "inApp": false,
+    "endpointsTested": [
+      "GET /manga-genre/dam-my/ (genre browse)",
+      "GET /manga/<slug>/ (detail)",
+      "GET /manga/<slug>/chapter-<n>/ (chapter, ảnh lazy data-src WP-manga/data/...)",
+      "GET /?s=<q> (tìm kiếm WordPress)"
+    ],
+    "notes": "Kho đam mỹ/boylove chuyên sâu — thể loại app chưa cover. Madara WP: chi tiết đầy đủ, ảnh chương lazy `data-src` dạng `WP-manga/data/manga_<id>/...` (đã verify nhiều trang ảnh thật). Tìm kiếm ?s= hoạt động. Lưu ý ảnh lazy-load → parser phải đọc data-src."
+  },
+  {
+    "id": "meosua",
+    "name": "Mèo Sữa",
+    "baseUrl": "https://meosua.org",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Girl-love / yuri chuyên sâu"
+    },
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi/meosua",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 655,
+    "inApp": false,
+    "endpointsTested": [
+      "GET /truyen-moi/ (browse)",
+      "GET /danh-sach-truyen/ (list)",
+      "GET /truyen/<slug>/ (detail)",
+      "GET /<slug>-chap-<n>/ (chapter, ảnh SSR <img src> trên sv-1/uploads)"
+    ],
+    "notes": "Kho girl-love/yuri chuyên sâu — khác loại với nguồn VN hiện có. SSR đầy đủ: list + detail + chapter ảnh thật `<img src>` (không lazy) trên `sv-1/uploads`. CẢNH BÁO: tìm kiếm (?s=) bị Cloudflare 'Just a moment…' chặn từ môi trường test → có thể đánh dấu search bị giới hạn khi implement. Browse/detail/chapter vẫn SSR ổn định. Trang chèn link ad JS (deductgreedyheadroom…) — parser chỉ đọc nội dung chính."
+  },
+  {
+    "id": "fastscan",
+    "name": "Fastscan",
+    "baseUrl": "https://fastscan.org",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Manhwa/manhua vietsub, WordPress, đủ danh-sach theo mọi tiêu chí"
+    },
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi/fastscan",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "endpointsTested": [
+      "GET /",
+      "GET /danh-sach/truyen-moi-cap-nhat",
+      "GET /<slug>-<id> (detail)",
+      "GET /<slug>/chuong-<n> (chapter)"
+    ],
+    "notes": "Kho KHÁC loại, không mirror NetTruyen/OTruyen. Danh-sach theo mọi tiêu chí (truyen-con-gai/trai/full/moi-cap-nhat/ngau-nhien). Detail `/<slug>-<id>` (vd /30-nam-da-troi-qua-ke-tu-phan-mo-dau-8911), chapter `/<slug>/chuong-<n>`. Ảnh thật trên CDN riêng `imgvip.site`. SSR đầy đủ. Không login."
+  },
+  {
+    "id": "thohamngu",
+    "name": "Thỏ Ham Ngủ",
+    "baseUrl": "https://thohamngu.xyz",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Truyện tranh + truyện chữ, reader có ảnh chap"
+    },
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi/thohamngu",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "endpointsTested": [
+      "GET /",
+      "GET /<truyen>-chuong-<n>/ (chapter)",
+      "GET /bang-xep-hang/"
+    ],
+    "notes": "Kho KHÁC loại, reader riêng (Thỏ Ham Ngủ). Mỗi URL là 1 chương (`/ac-nu-muon-che-giau-su-giau-sang-chuong-72/`), có điều hướng Trước/Sau + theo dõi. Ảnh chap thật trên `wp-content/uploads/...webp` (~95 ảnh/chương). Không login. Trộn truyện chữ + tranh."
+  },
+  {
+    "id": "gantzvn",
+    "name": "GANTZVN (scanlation group)",
+    "baseUrl": "https://gantzvn.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Scanlation team tự host, WordPress Madara"
+    },
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi/gantzvn",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 1057,
+    "inApp": false,
+    "endpointsTested": [
+      "GET / (danh sách mới cập nhật, 194KB)",
+      "GET /truyen/<slug>/ (detail, wp-manga Madara)",
+      "GET /truyen/<slug>/chap-<n>/ (chapter, ảnh thật trên i.imgur.com)",
+      "GET /?s=<q>&post_type=wp-manga (search)"
+    ],
+    "notes": "Kho KHÁC loại: nhóm scanlation tự host (GANTZ VN), WordPress wp-manga (Madara). Danh sách + detail + chapter ảnh thật (~27 ảnh/chương) đều SSR; search ?s= trả truyện thật. KHÔNG mirror NetTruyen/OTruyen/truyenfull (engine + CDN i.imgur.com riêng). Nội dung chủ yếu là bộ scan độc quyền/nhóm dịch (gantz, gigant...) — lấp kho 'truyện nhóm dịch gốc'. Không login."
+  },
+  {
+    "id": "kamicomi",
+    "name": "KamiComi",
+    "baseUrl": "https://kamicomi.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi/kamicomic",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 1579,
+    "inApp": false,
+    "notes": "Root 200 nhưng body chỉ 114B với script `window.location.href=\"/lander\"` — ad-stub (pattern mtrey.net/thichtruyen). Không phải catalog truyện thật → loại cửa 4/5."
+  },
+  {
+    "id": "moetruyen",
+    "name": "MoeTruyen",
+    "baseUrl": "https://moetruyen.net",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Numeric-id /manga/<id>-<slug>/chapters/<n>, engine riêng"
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi/moetruyen",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 734,
+    "inApp": false,
+    "notes": "Kho riêng (numeric-id /manga/<id>-<slug>/chapters/<n> — khác hẳn NetTruyen/OTruyen/truyenfull), home + detail SSR đầy đủ. NHƯNG chapter reader dùng **IMGX protection** (`data-reader-imgx-access-url`, cần imgx-v4-reader.js chạy JS để decrypt ảnh client-side) — ảnh chương không có trong SSR. → cửa 5 (JS challenge chống scrape), không đưa vào. Ghi nhận kho riêng đáng chú ý nếu sau có reader giải IMGX."
+  },
+  {
+    "id": "cuutruyen",
+    "name": "Cứu Truyện",
+    "baseUrl": "https://cuutruyen.moe",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi/cuutruyen",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 533,
+    "inApp": false,
+    "notes": "Root trả 'Kuro Neko Gatekeeper' (gate/JS challenge chống bot) — không lấy được nội dung SSR. Cửa 5 → loại (đã ghi nghi vấn SPA ở lượt 09-30, xác nhận là gate)."
+  },
+  {
+    "id": "nettruyenviet",
+    "name": "NetTruyenViet",
+    "baseUrl": "https://nettruyenviet10.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "nettruyengg",
+    "foundVia": "keiyoushi src/vi/nettruyenviet",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 356,
+    "inApp": false,
+    "notes": "Title 'NetTruyen Mới - NetTruyenViet' — mirror họ NetTruyen (cùng engine, đã có nettruyengg/nettruyenar trong code) → loại cửa 2."
+  },
+  {
+    "id": "truyengg",
+    "name": "TruyenGG",
+    "baseUrl": "https://truyengg.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "foxtruyen",
+    "foundVia": "kotatsu vi/TruyenGG (config domain foxtruyen.com)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 677,
+    "inApp": false,
+    "notes": "truyengg.com → 301 → foxtruyen2.com — mirror của nguồn `foxtruyen` đã có trong code (baseUrl foxtruyen2.com). Loại cửa 2."
+  },
+  {
+    "id": "seikowo",
+    "name": "Seikowo app",
+    "baseUrl": "https://seikowo-app.blogspot.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "keiyoushi src/vi/seikowo",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 2322,
+    "inApp": false,
+    "notes": "baseUrl là blogspot link-landing cho app đọc (1.5MB, không trích được link truyện — SPA). Nội dung manga thật nằm ở app/API khác, không SSR qua trang này. Cửa 5 → loại."
+  },
+  {
+    "id": "truyentranhtuan",
+    "name": "truyentranhtuan",
+    "baseUrl": "https://truyentranhtuan.me",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /yeu-than-ky/",
+      "GET /yeu-than-ky/chapter-937"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "nhattruyen",
+    "foundVia": "WebSearch site VN truyện tranh",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "WordPress Madara. MIRROR nhattruyen (cửa 2): cùng slug /yeu-than-ky/, ảnh chương cùng URL sv1.otruyencdn.com/uploads/20260607/d566.../chapter_683/page_N.jpg, detail+chapter giống hệt. mirrorOf nhattruyen."
+  },
+  {
+    "id": "cmangavn",
+    "name": "cmangavn",
+    "baseUrl": "https://cmangavn.com",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "root redirect 200 → educanada.com.mx (domain nước ngoài, parked) → không phải site truyện VN, cửa 4."
+  },
+  {
+    "id": "truyendex",
+    "name": "truyendex",
+    "baseUrl": "https://truyendex.cc",
+    "type": "catalog",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "mangadex",
+    "foundVia": "WebSearch (github M1ke193/truyendex)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Frontend đọc truyện VN proxy API MangaDex (api.truyendex.cc → mangadex.org). Mirror mangadex, cửa 2. Giao diện VN nhưng kho = MangaDex đã có in-app."
+  },
+  {
+    "id": "vietmanhwa",
+    "name": "vietmanhwa",
+    "baseUrl": "https://vietmanhwa.com",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Manhwa 18+ vietsub (NTR/rape/mind-control) → không phù hợp catalog general, cửa 4."
+  },
+  {
+    "id": "manhwa_vn",
+    "name": "manhwa",
+    "baseUrl": "https://manhwa.vn",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "000 từ env (geo/net block), chưa verify được content."
+  },
+  {
+    "id": "goctruyen_vn",
+    "name": "goctruyen",
+    "baseUrl": "https://goctruyen.com.vn",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "000 từ env, chưa verify được content."
+  },
+  {
+    "id": "mi2manga",
+    "name": "mi2manga",
+    "baseUrl": "https://mi2manga.net",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "000 từ env, chưa verify được content."
+  },
+  {
+    "id": "truyentranhlh",
+    "name": "truyentranhlh",
+    "baseUrl": "https://truyentranhlh.com",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "redirect 200 → click-v4.junclikrmedi.com (ad click network) → cửa 4."
+  },
+  {
+    "id": "hamtruyen",
+    "name": "hamtruyen",
+    "baseUrl": "https://hamtruyen.com",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "body 114B window.location.href=/lander → ad-stub, cửa 4/5 (pattern mtrey/thichtruyen/kamicomi)."
+  },
+  {
+    "id": "mangatoon",
+    "name": "MangaToon VN",
+    "baseUrl": "https://mangatooncom.vn",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "freemium",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "webtoon platform"
+    },
+    "endpointsTested": [
+      "GET / (list)",
+      "GET /vi/<slug>?content_id=<id> (detail)",
+      "GET /vi/watch/<id>/<chapter> (reader)"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 461,
+    "inApp": false,
+    "notes": "Webtoon VN thật (canonical/hreflang vi, itoon.org CDN). List + detail SSR đủ (poster ảnh thật trên cn-e-pic.itoon.org). NHƯNG reader page chỉ trả poster, ảnh trang truyện load qua api.itoon.org (app/JS + Cloudflare) → cửa 5."
+  },
+  {
+    "id": "vlogtruyen",
+    "name": "Vlogtruyen",
+    "baseUrl": "https://vlogtruyen66.com",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "group scanlation"
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 5442,
+    "inApp": false,
+    "notes": "Root trả SPA parking (lander.parity.domains + window.plau...), domain parked → dead, cửa 4."
+  },
+  {
+    "id": "webtruyen",
+    "name": "WEBTRUYEN",
+    "baseUrl": "https://webtruyen.cc",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "nettruyengg",
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Mirror họ NetTruyen (home mini thể loại Nettruyennew, chapter .html) → cửa 2."
+  },
+  {
+    "id": "nettruyennew",
+    "name": "Nettruyennew",
+    "baseUrl": "https://nettruyennew.com",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "NetTruyen clone"
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "nettruyengg",
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Title 'Nettruyen - Nettruyennew 2026', thể loại NetTruyen (Echi/Smut/Hentai...) → mirror họ NetTruyen, cửa 2."
+  },
+  {
+    "id": "manhuavn",
+    "name": "Manhuavn (nhóm dịch manhuavn)",
+    "baseUrl": "https://manhuavn2.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Nhóm dịch manhua full màu VN, self-host admin.manhuavn2.com CDN riêng"
+    },
+    "endpointsTested": [
+      "GET /vo-luyen-dinh-phong-0.html",
+      "GET /doc-truyen/<slug>-chapter-<n>.html"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch 'truyện tranh màu manhua' + probe host thật",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 600,
+    "inApp": false,
+    "notes": "List + detail + chapter đều SSR 200 (detail 66KB, chapter 378KB, đủ chapter list + prev/next). NHƯNG trang chương KHÔNG có URL ảnh trang trong HTML tĩnh — reader dùng AES-CBC + PBKDF2 decrypt client-side (CryptoJS.AES.decrypt, password/IV từ base64 trong /scripts/reading.js?v=16, kèm aes.js/sha256.js/pbkdf2.js). Ảnh thật (admin.manhuavn2.com/Pictures/...) chỉ là thumbnail gợi ý. -> cửa 5 (JS-decrypt reader), reject. Kho manhua full màu tự host đáng chú ý nếu sau có reader giải AES."
+  },
+  {
+    "id": "truyentranhmau",
+    "name": "TruyenTranhMau.com",
+    "baseUrl": "https://truyentranhmau.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Kho chuyên truyện tranh FULL MÀU (manhwa/manhua/webtoon), 7000+ truyện"
+    },
+    "endpointsTested": [
+      "GET / (home render qua web_fetch)"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "WebSearch 'truyện tranh màu vietsub' + probe",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Home 200 (grid web_fetch render được, thấy list truyện màu hot + truyện mới cập nhật: Toàn Dân Chuyển Chức Ngự Long Sư, Hướng Dẫn Sinh Tồn, Hiệp Sĩ Sống Vì Ngày Hôm Nay...). Kho chuyên biệt truyện full màu, distinct với cụm NetTruyen/OTruyen/VN hiện có. NHƯNG curl từ env này 000 toàn bộ (home + detail đều 000), web_fetch detail trả CRAWL_UNKNOWN_ERROR -> chưa verify được detail + chapter content SSR. Giữ untested, chưa đếm healthy. Retry khi mạng/geo ổn hoặc verify qua proxy khác."
   }
 ]
